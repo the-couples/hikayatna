@@ -25,7 +25,8 @@
   }
 
   /* Native push (FCM). Only active when the build includes Firebase config. */
-  if(Push&&window.__FCM){
+  /* iOS push needs Firebase Messaging + an APNs key; until then FCM push is Android-only. */
+  if(Push&&window.__FCM&&C.getPlatform&&C.getPlatform()==='android'){
     var lang=document.documentElement.lang==='en'?'en':'ar';
     function save(tok){
       var t0=Date.now(),iv=setInterval(function(){
