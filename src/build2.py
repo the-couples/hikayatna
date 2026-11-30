@@ -4,7 +4,7 @@ from extract import units,chunks_of
 D=os.path.dirname(os.path.abspath(__file__))
 keys=json.load(open(D+'/keys.json',encoding='utf-8'))
 tr={}
-for f in ['tr1.tsv','tr2.tsv','tr3.tsv','tr4.tsv','tr5.tsv','tr6.tsv','tr7.tsv','tr8.tsv','tr9.tsv','tr10.tsv','tr11.tsv','tr12.tsv','tr13.tsv','tr14.tsv','tr15.tsv','tr16.tsv','tr17.tsv','tr18.tsv','tr19.tsv','tr20.tsv','tr21.tsv']:
+for f in ['tr1.tsv','tr2.tsv','tr3.tsv','tr4.tsv','tr5.tsv','tr6.tsv','tr7.tsv','tr8.tsv','tr9.tsv','tr10.tsv','tr11.tsv','tr12.tsv','tr13.tsv','tr14.tsv','tr15.tsv','tr16.tsv','tr17.tsv','tr18.tsv','tr19.tsv','tr20.tsv','tr21.tsv','tr22.tsv']:
     for line in open(D+'/'+f,encoding='utf-8').read().split('\n'):
         if not line.strip(): continue
         p=line.split('\t')
@@ -44,7 +44,8 @@ for o,n in [("(e.years===1?' first':' the'+e.years)","(' ('+e.years+')')"),
              (".fvi{display:block;text-align:right",".fvi{display:block;text-align:start"),
              (".cb.tx .tm{position:absolute;left:10px;",".cb.tx .tm{position:absolute;right:10px;"),
              (".favrm{position:absolute;top:9px;left:10px;",".favrm{position:absolute;top:9px;right:10px;"),
-             (".fvi .fh{padding-left:78px}",".fvi .fh{padding-right:78px}")]:
+             (".fvi .fh{padding-left:78px}",".fvi .fh{padding-right:78px}"),
+             ("padding:4px 2px 2px;direction:rtl}","padding:4px 2px 2px;direction:ltr}")]:
     c=en.count(o)
     assert c>=1,o
     en=en.replace(o,n)

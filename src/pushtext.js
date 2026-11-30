@@ -3,7 +3,7 @@ window.__pushText=(kind,en,nm,fem,ofem)=>{
  if(kind==='kiss')return en?['💋 '+nm,nm+' sent you a big kiss 😘']:['💋 '+nm,(fem?'أرسلت':'أرسل')+' لك قبلة قوية 😘'];
  if(!kind)return null;
  if(kind.chat){const m=kind.chat;
-  const b=m.stk?(en?'🌟 Sticker':'🌟 ملصق'):m.aud?(en?'🎤 Voice message':'🎤 رسالة صوتية'):m.img?(m.text?'📷 '+m.text:(en?'📷 Photo':'📷 صورة')):String(m.text||'').slice(0,160);
+  const b=m.stk?(en?'🌟 Sticker':'🌟 ملصق'):m.aud?(en?'🎤 Voice message':'🎤 رسالة صوتية'):m.afile?'🎵 '+String(m.aname||(en?'Audio file':'ملف صوتي')).slice(0,80):m.vid?(m.text?'🎥 '+m.text:(en?'🎥 Video':'🎥 فيديو')):m.img?(m.text?'📷 '+m.text:(en?'📷 Photo':'📷 صورة')):String(m.text||'').slice(0,160);
   return ['💬 '+nm,b]}
  if(kind.game){const G={wyr:['ماذا تفضّل؟','Would you rather'],draw:['نرسم معًا 🎨','Let us draw 🎨'],touch:['لمسة عن بُعد 🤍','Remote touch 🤍'],tod:['صراحة أم جرأة 🎲','Truth or dare 🎲']}[kind.game]||['لعبة','a game'];
   return en?['🎮 '+nm,nm+' opened «'+G[1]+'», come play together']:['🎮 '+nm,(fem?'دخلت':'دخل')+' إلى لعبة «'+G[0]+'»، '+(ofem?'تعالي والعبي':'تعال والعب')+' '+(fem?'معها':'معه')]}

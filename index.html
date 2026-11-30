@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>(function(){try{var w=localStorage.getItem('hk-lang'),here=document.documentElement.lang;if(w&&w!==here&&!/[?&]stay/.test(location.search)){location.replace(w==='en'?'en.html':'./');}}catch(e){}})();window.__setLang=function(l){try{localStorage.setItem('hk-lang',l)}catch(e){}location.href=l==='en'?'en.html':'./'};</script>
-<meta name="app-ver" content="2026-11-28.110">
+<meta name="app-ver" content="2026-11-28.116">
 <script>try{var n=navigator;if((n.maxTouchPoints>1&&/Macintosh/.test(n.userAgent)||/iPad/.test(n.userAgent))&&(n.standalone||matchMedia("(display-mode: standalone)").matches))document.documentElement.classList.add("ipad")}catch(e){}</script>
 <style>.nosp #splash{display:none!important}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -317,7 +317,7 @@ textarea.in{min-height:84px;resize:vertical}
 .cm-t{background:linear-gradient(150deg,#3f7bf0,#2448a8)}.cm-d{background:linear-gradient(150deg,#ff6a3d,#c2261a)}
 .cmgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.cmgrid button{min-height:78px;font-size:13px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16)}.cmgrid i{font-size:22px}
 .cmgrid button[disabled]{opacity:.45}
-.cmc{position:relative;margin:8px 0 12px;border-radius:22px;padding:18px 16px 14px;text-align:center;color:#fff;box-shadow:0 14px 30px -12px rgba(0,0,0,.6);animation:cmIn .5s cubic-bezier(.2,.9,.3,1.15)}
+.cmc{position:relative;margin:8px 0 12px;border-radius:22px;padding:18px 16px 14px;text-align:center;color:#fff;box-shadow:0 14px 30px -12px rgba(0,0,0,.6)}.cmc.cmnew{animation:cmIn .5s cubic-bezier(.2,.9,.3,1.15)}
 @keyframes cmIn{0%{transform:perspective(700px) rotateY(80deg) scale(.9);opacity:0}100%{transform:none;opacity:1}}
 .spchip{position:absolute;top:16px;left:16px;font:800 12.5px Tajawal,sans-serif;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:5px 10px;opacity:.75;transition:all .2s}.spchip.on{background:linear-gradient(135deg,#ff4d4d,#c2185b);border-color:transparent;opacity:1;box-shadow:0 4px 12px rgba(194,24,91,.4)}
 .cmc.cmsp{background:linear-gradient(150deg,#e0245e,#7a0f3a)!important}.gcard.wsp{background:radial-gradient(70% 60% at 85% 0%,rgba(255,60,90,.45),transparent 70%),linear-gradient(160deg,#5a1235,#1e0c24 75%)}
@@ -514,7 +514,18 @@ textarea.in{min-height:84px;resize:vertical}
 .chrow .ib{transition:background .2s,color .2s,transform .15s}.chrow .ib:active{transform:scale(.88)}
 .chrow .ib[aria-pressed=true]{background:var(--soft);color:var(--rose)}
 .chstk .tabs button{transition:background .25s,color .25s}
-.chbell{transition:color .2s,background .2s}.chbell.on{color:var(--rose)}
+.chbell{transition:color .2s,background .2s}.chbell.on i{color:var(--rose)}
+.chtop{position:relative}
+.chtop .x.xi{background:transparent;width:42px;height:42px;color:var(--ink)}
+.chtop .x.xi:active{background:var(--soft)}
+#chmore[aria-expanded=true]{background:var(--soft)}
+.chdd{position:absolute;top:calc(100% - 6px);left:10px;z-index:30;min-width:210px;padding:6px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 18px 40px -10px rgba(0,0,0,.45);transform-origin:top left;animation:chmIn .18s cubic-bezier(.2,.9,.3,1.2)}
+.chdd[hidden]{display:none}
+@keyframes chmIn{from{opacity:0;transform:scale(.9) translateY(-6px)}to{opacity:1;transform:none}}
+.chdd button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 12px;border-radius:12px;font:700 15.5px Tajawal,system-ui,sans-serif;color:var(--ink);text-align:start}
+.chdd button:active{background:var(--soft)}
+.chdd i{display:grid;place-items:center;width:22px;height:22px;font-style:normal;color:var(--mute)}
+.chdd i svg{width:21px;height:21px}
 .swt{position:relative;width:52px;height:31px;border-radius:99px;background:var(--line);transition:background .25s;flex:none}
 .swt::after{content:'';position:absolute;top:3px;right:3px;width:25px;height:25px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .25s cubic-bezier(.3,1.3,.5,1)}
 .swt[aria-pressed=true]{background:var(--rose)}.swt[aria-pressed=true]::after{transform:translateX(-21px)}
@@ -705,6 +716,17 @@ body.kbopen .bnav{transform:translateY(120%)}
 .callv.min{opacity:0;transform:translateY(-30px) scale(.96);pointer-events:none}
 .cpill{position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:86;display:flex;align-items:center;gap:7px;padding:8px 16px;border-radius:999px;background:#34c759;color:#fff;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;box-shadow:0 10px 26px -10px rgba(0,0,0,.45);animation:cpin .3s cubic-bezier(.2,.85,.25,1)}
 .cpill[hidden]{display:none}
+.cafl{display:flex;align-items:center;gap:10px;min-width:230px;max-width:100%;padding:4px 2px 2px;direction:rtl}
+.cafl .afb{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--rose);color:var(--on);box-shadow:0 4px 12px -4px rgba(0,0,0,.35)}
+.cm.me .cafl .afb{background:color-mix(in srgb,var(--on) 18%,transparent);color:inherit}
+.cafl .afb svg{width:20px;height:20px}.cafl .afb .afr{width:40px;height:40px;transform:rotate(-90deg)}
+.cafl .afr circle{fill:none;stroke:currentColor;stroke-width:3.4;opacity:.25}.cafl .afr .fg{opacity:1;stroke-linecap:round;transition:stroke-dashoffset .2s}
+.cafl .afi{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.cafl .afi b{font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:auto;text-align:start}
+.cafl .afbar{display:block;height:5px;border-radius:9px;background:color-mix(in srgb,currentColor 22%,transparent);overflow:hidden;cursor:pointer;padding:0}
+.cafl .afbar i{display:block;height:100%;border-radius:9px;background:currentColor;transition:width .2s linear}
+.cafl .afm{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;opacity:.8}
+.cafl .afic{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:18px;background:color-mix(in srgb,currentColor 12%,transparent)}
 #callrv,#calllv,.cvsh{display:none}
 .callv.vid #callrv{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:0}
 .callv.vid .cvsh{display:block;position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(rgba(0,0,0,.55),transparent 26%,transparent 62%,rgba(0,0,0,.65))}
@@ -888,7 +910,7 @@ body.chat-open.kbopen main,body.chat-open.kbopen header,body.chat-open.kbopen .f
 .wod{flex:none;width:56px;height:56px;border-radius:16px;background:var(--soft);color:var(--rose);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rose) 14%,transparent)}
 .wod b{font-size:20px;font-weight:800;line-height:1}
 .wod span{font-size:11.5px;font-weight:700;line-height:1.2;white-space:nowrap}
-.attg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0}
+.attg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0}
 .attg button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 0;font:inherit;color:inherit;background:none;border:0}
 .attg b{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;box-shadow:0 8px 20px -10px rgba(0,0,0,.5);transition:transform .15s}
 .attg b svg{width:28px;height:28px}
@@ -1155,13 +1177,13 @@ body.chat-open #scrim.on{z-index:80}
 <div class="dvidea" id="dvi" hidden></div>
 <div class="dva" id="dva"><canvas id="dvc"></canvas><canvas id="dvl"></canvas><div class="dvhint" id="dvhint">ارسما بإصبعيكما هنا، كلٌّ من هاتفه، وسيرى كلٌّ منكما رسمة الآخر وهو يرسمها ✨</div><span class="dvpen" id="dvpen"></span></div>
 <div class="dvbar"><div class="dvcols" id="dvcols"></div><div class="dvtools"><button class="sz" data-sz="0" aria-label="رفيع"><i style="width:6px;height:6px"></i></button><button class="sz" data-sz="1" aria-label="وسط"><i style="width:11px;height:11px"></i></button><button class="sz" data-sz="2" aria-label="عريض"><i style="width:18px;height:18px"></i></button><span class="sep"></span><button id="dvundo" aria-label="تراجع عن آخر خط">↩️</button><button id="dvclr" aria-label="امسح اللوحة">🗑️</button><button id="dvsave" aria-label="احفظ في ألبومنا">📸</button></div></div></div>
-<div class="ch" id="ch" aria-hidden="true"><div class="chtop"><button class="x" id="chx" aria-label="رجوع"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button><div class="chav" id="chav"></div><div class="nm"><b id="chnm"></b><span id="chst"></span></div><button class="x" id="chfav" aria-label="المفضّلة"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></button><button class="x" id="chcall" aria-label="اتصال صوتي"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M6.6 3.5h3l1.6 4.4-2.1 1.4a11.5 11.5 0 0 0 5.6 5.6l1.4-2.1 4.4 1.6v3a2 2 0 0 1-2.1 2A16.8 16.8 0 0 1 4.6 5.6a2 2 0 0 1 2-2.1z"/></svg></button><button class="x" id="chvcall" aria-label="مكالمة فيديو"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg></button><button class="x" id="chsrb" aria-label="بحث"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button class="x chbell" id="chbell" aria-label="الإشعارات"></button></div><div class="chsr" id="chsr" hidden><input id="chsq" type="search" enterkeyhint="search" placeholder="ابحث في المحادثة…" autocomplete="off"><span id="chsn"></span><button class="x" id="chsup" aria-label="أقدم"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><button class="x" id="chsdn" aria-label="أحدث"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button class="x" id="chsx" aria-label="أغلق البحث">✕</button></div>
+<div class="ch" id="ch" aria-hidden="true"><div class="chtop"><button class="x" id="chx" aria-label="رجوع"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button><div class="chav" id="chav"></div><div class="nm"><b id="chnm"></b><span id="chst"></span></div><button class="x xi" id="chvcall" aria-label="مكالمة فيديو"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg></button><button class="x xi" id="chcall" aria-label="اتصال صوتي"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M6.6 3.5h3l1.6 4.4-2.1 1.4a11.5 11.5 0 0 0 5.6 5.6l1.4-2.1 4.4 1.6v3a2 2 0 0 1-2.1 2A16.8 16.8 0 0 1 4.6 5.6a2 2 0 0 1 2-2.1z"/></svg></button><button class="x xi" id="chmore" aria-label="المزيد" aria-haspopup="true" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg></button><div class="chdd" id="chdd" hidden role="menu"><button type="button" id="chfav" role="menuitem"><i><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></i><span>الرسائل المفضّلة</span></button><button type="button" id="chsrb" role="menuitem"><i><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></i><span>البحث في المحادثة</span></button><button type="button" class="chbell" id="chbell" role="menuitem"><i id="chbelli"></i><span id="chbelll">الإشعارات</span></button></div></div><div class="chsr" id="chsr" hidden><input id="chsq" type="search" enterkeyhint="search" placeholder="ابحث في المحادثة…" autocomplete="off"><span id="chsn"></span><button class="x" id="chsup" aria-label="أقدم"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><button class="x" id="chsdn" aria-label="أحدث"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button class="x" id="chsx" aria-label="أغلق البحث">✕</button></div>
 <div class="chpush" id="chpush" hidden><span>🔔</span><div id="chpusht">فعّل الإشعارات لتصلك الرسائل حتى لو كان التطبيق مغلقًا</div><button id="chpushb">فعّل</button><button class="x" id="chpushx" aria-label="لاحقًا">✕</button></div>
 <div class="chlist" id="chlist"></div>
 <div class="chbar"><button class="chjump" id="chjump" hidden aria-label="إلى آخر رسالة">⬇️</button><div class="chreply" id="chrp" hidden><div id="chrpt"></div><button id="chrpx" aria-label="إلغاء الرد">✕</button></div><div class="chquick" id="chq"></div><div class="chemo" id="chemo" hidden></div><div class="chstk" id="chstk" hidden></div><input type="file" id="stkfile" accept="image/*" hidden>
 <div class="chrow"><button class="ib" id="chemob" aria-label="رموز تعبيرية">😊</button><button class="ib" id="chstkb" aria-label="ملصقات"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 21H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v6.5z"/><path d="M14.5 21v-3.5a3 3 0 0 1 3-3H21"/><circle cx="9" cy="10" r=".9" fill="currentColor"/><circle cx="15" cy="10" r=".9" fill="currentColor"/><path d="M8.8 13.6c1.6 1.3 4 1.3 5.4 0"/></svg></button><button class="ib" id="chpic" aria-label="صورة"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg></button><div class="chinw"><textarea id="chin" rows="1" placeholder="اكتب رسالة…" maxlength="2000"></textarea><button class="chdict" id="chdict" hidden type="button" aria-label="حوّل كلامك إلى كتابة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/><path d="M19.5 2.5v3M18 4h3" stroke-width="1.6"/></svg><i class="spin"></i></button><button class="chcam" id="chcam" type="button" aria-label="الكاميرا"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.6"/></svg></button></div><button class="chmic" id="chmic" aria-label="سجّل رسالة صوتية"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button><button class="chsend hid" id="chsend" aria-label="أرسل"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5L3.6 10.6c-.8.3-.8 1.5.1 1.7l6.3 1.7 1.7 6.3c.2.9 1.4 1 1.7.1L20.5 3.5z" transform="scale(-1,1) translate(-24,0)"/></svg></button></div>
 <div class="chrec" id="chrec" hidden><button class="ib" id="chrecx" aria-label="إلغاء" style="width:44px;height:44px;font-size:20px">🗑️</button><div class="recst"><i class="rdot"></i><b class="dictl">أستمع إليك…</b><span id="chrect">0:00</span><span class="lv" id="chlv"><canvas id="chlvc"></canvas></span></div><button class="chsend" id="chrecs" aria-label="أرسل الصوت"><svg class="ck" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><svg class="pl" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5L3.6 10.6c-.8.3-.8 1.5.1 1.7l6.3 1.7 1.7 6.3c.2.9 1.4 1 1.7.1L20.5 3.5z" transform="scale(-1,1) translate(-24,0)"/></svg></button></div>
-<input type="file" id="chfile" accept="image/*" multiple hidden><input type="file" id="chcamf" accept="image/*,video/*" capture="environment" hidden><input type="file" id="chvidf" accept="video/*" multiple hidden></div></div>
+<input type="file" id="chfile" accept="image/*" multiple hidden><input type="file" id="chcamf" accept="image/*,video/*" capture="environment" hidden><input type="file" id="chaudf" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.opus,.flac" hidden><input type="file" id="chvidf" accept="video/*" multiple hidden></div></div>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tbtn"></button></div>
 
 <script>
@@ -1320,18 +1342,18 @@ function cmAct(a,cat){if(a==='spicy'){const d=cmDoc();const v=!spOn();chMeta.cm=
 function spChip(){return ''}
 function cmHtml(){const d=cmDoc(),f=G[me]==='f';let h='<div class="gcard cmcard" id="cmcard"><h2>صراحة أم جرأة 🎲</h2>'+spChip();
  const ok=d.by&&CMD[d.cat]&&CMD[d.cat][d.i]!=null;
- if(ok){const sp=d.cat.length>1,c=CMC[d.cat[0]],mine=d.by===me;h+='<div class="cmc cm-'+d.cat[0]+'" data-rid="'+(d.rid||'')+'"><span class="cmtag">'+c[0]+' '+c[1]+' · '+(mine?(f?'لك':'لك'):(document.documentElement.lang==='en'?'for ':'لـ')+WHO[d.by])+'</span><div class="cmq">'+esc(cmTx(d.cat,d.i,d.by))+'</div></div>'}
+ if(ok){const sp=d.cat.length>1,c=CMC[d.cat[0]],mine=d.by===me;h+='<div class="cmc cm-'+d.cat[0]+(d.rid!==cmFirstRid&&cmLastRid0?' cmnew':'')+'" data-rid="'+(d.rid||'')+'"><span class="cmtag">'+c[0]+' '+c[1]+' · '+(mine?(f?'لك':'لك'):(document.documentElement.lang==='en'?'for ':'لـ')+WHO[d.by])+'</span><div class="cmq">'+esc(cmTx(d.cat,d.i,d.by))+'</div></div>'}
  else h+='<p>'+(f?'اختاري':'اختر')+' صراحة أو جرأة، وستظهر لك بطاقة. تظهر البطاقة عند كليكما.</p>';
  h+='<div class="cmtd"><button data-cm="draw" data-c="t" class="cm-t"><i>💬</i>صراحة</button><button data-cm="draw" data-c="d" class="cm-d"><i>🔥</i>جرأة</button></div>';
  return h+'</div>'}
-let cmSig='';
+let cmSig='',cmFirstRid=undefined,cmLastRid0=false,cmLastHtml='',cmEl=null;setTimeout(()=>{cmLastRid0=true;cmFirstRid=(cmDoc()||{}).rid},1500);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-cm]');if(!b||!me||!db)return;cmAct(b.dataset.cm,b.dataset.c)});
 
 function renderGames(){const el=$('#games');if(!el||!me)return;const o=other(me),od=touchDocs[o]||{},here=od.here&&Date.now()-od.here<15000;
  const dd=drawLive[o]||{},dhere=dd.here&&Date.now()-dd.here<15000;
  let h='<div class="gcard"><h2>نرسم معًا 🎨</h2><p>لوحة واحدة لكما معًا. يرسم كلٌّ منكما من هاتفه، وتشاهدان الرسمة وهي تُرسم مباشرة. يمكنكما حفظها في ألبومنا.</p><div class="gpres'+(dhere?' on':'')+'"><i></i>'+(dhere?WHO[o]+' يرسم الآن'.replace('يرسم',G[o]==='f'?'ترسم':'يرسم'):WHO[o]+' ليس داخل اللوحة')+'</div><br><button class="gbtn" id="gDraw">هيا نرسم</button></div>';
  h+='<div class="gcard"><h2>لمسة عن بُعد</h2><p>ضعا إصبعيكما على الشاشة في الوقت نفسه. عندما يلتقيان، تضيء الشاشة وتظهر القلوب.</p><div class="gpres'+(here?' on':'')+'"><i></i>'+(here?WHO[o]+' داخل اللعبة الآن':WHO[o]+' ليس داخل اللعبة')+'</div><br><button class="gbtn" id="gTouch">ابدأ</button></div>';
- h+=cmHtml();h+='<div class="gcard" id="wcard"><h2>ماذا تفضّل؟</h2>';
+ const cmh=cmHtml();h+='<div id="cmslot"></div>';h+='<div class="gcard" id="wcard"><h2>ماذا تفضّل؟</h2>';
  const qi=wyr&&wyr.qi!=null?wyr.qi:null;
  const WP=wyr&&wyr.sp?WYRS:WYR;
  if(qi==null||!WP[qi]){h+='<p>يظهر لكما السؤال نفسه. يختار كلٌّ منكما، وتنكشف الإجابات عندما يجيب الاثنان.</p><button class="gbtn" id="wNew">ابدآ</button>'}
@@ -1345,7 +1367,7 @@ function renderGames(){const el=$('#games');if(!el||!me)return;const o=other(me)
  const tot=wyrLog.length,mt=wyrLog.filter(x=>x.match).length;
  if(tot)h+='<div class="wstat">اتفقتما في '+mt+' من '+tot+' سؤال ('+Math.round(mt/tot*100)+'٪)</div>';
  h+='<div class="wburst" id="wburst"></div></div>';
- el.innerHTML=h;
+ const oldCm=document.getElementById('cmcard');el.innerHTML=h;{const sl=document.getElementById('cmslot');if(oldCm&&cmh===cmLastHtml)sl.replaceWith(oldCm);else{sl.outerHTML=cmh;cmLastHtml=cmh}}
  if(qi!=null&&wyr['a_hassan']&&wyr['a_leen']&&!seenReveal[wyr.rid]){seenReveal[wyr.rid]=1;if(Date.now()-(wyr.t||0)<600000)(wyr.a_hassan===wyr.a_leen?Music.sfx.win:Music.sfx.diff)();if(wyr.a_hassan===wyr.a_leen){$('#wburst').innerHTML=burst(14,0,120).replace('class="kburst"','class="kburst" style="left:50%;top:40%"');try{navigator.vibrate&&navigator.vibrate([20,40,20])}catch(x){}}}
 }
 function wyrMaybeLog(){if(!wyr||!wyr.rid||logged[wyr.rid])return;if(!(wyr.a_hassan&&wyr.a_leen))return;logged[wyr.rid]=1;
@@ -1386,12 +1408,12 @@ function chStatus(fromRender){const o=other(me),om=chMeta[o]||{};const act=chAct
  el.className=act==='rec'?'ty rec':act?'ty':'';el.textContent=typing?chActTxt(act):(om.seen&&Date.now()-om.seen<60000?(G[o]==='f'?'داخل المحادثة الآن 💛':'داخل المحادثة الآن 💛'):'')}
 function chMsgHtml(m,prevBy,oread){const mine=m.by===me;let inner='';
  if(m.del)inner='<div class="cb del">🚫 حُذفت هذه الرسالة</div>';
- else{const big=!m.img&&!m.aud&&!m.reply&&isBigEmo(m.text);
+ else{const big=!m.img&&!m.aud&&!m.afile&&!m.reply&&isBigEmo(m.text);
   const rp=m.reply?'<span class="crp" data-goto="'+esc(m.reply.id||'')+'"><b>'+esc(WHO[m.reply.by]||'')+'</b><span class="crt">'+esc((m.reply.text||'📷 صورة').slice(0,80))+'</span></span>':'';
   const im=m.vid?vidHtml(m):m.img?'<img alt="صورة" decoding="async" data-cimg="'+esc(m.id)+'" src="'+m.img+'"'+imgDim(m)+'>':'';
-  const au=m.aud?audHtml(m):'';
+  const au=m.aud?audHtml(m):m.afile?aflHtml(m):'';
   const tk=mine?(m._p?'<span class="tk pd">🕓</span>':'<span class="tk'+((oread||0)>=(m.t||0)?' rd':'')+'">✓✓</span>'):'';
-  const tmh=(m.edited?'<i class="ed">معدّلة</i> ':'')+hm(m.t)+' '+tk,tx=!!m.text&&!big&&!m.aud;
+  const tmh=(m.edited?'<i class="ed">معدّلة</i> ':'')+hm(m.t)+' '+tk,tx=!!m.text&&!big&&!m.aud&&!m.afile;
   inner=m.stk?'<div class="cb stk" data-chm="'+esc(m.id)+'">'+(m.reply?rp:'')+'<span class="sk">'+stkHtml(m.stk)+'</span>'+'<span class="tm">'+tmh+'</span></div>':'<div class="cb'+(big?' big':'')+(tx?' tx':'')+'" data-chm="'+esc(m.id)+'">'+rp+im+au+(m.text?linkify(esc(m.text)):'')+(tx?'<span class="tsp" aria-hidden="true">'+tmh+'</span>':'')+'<span class="tm">'+tmh+'</span></div>'}
  const rx=m.react&&!m.del?Object.values(m.react).filter(Boolean):[];
  if(rx.length)inner=inner.replace(/<\/div>$/,'<span class="crx">'+rx.join('')+'</span></div>');
@@ -1669,7 +1691,7 @@ function chMerge(){const mp=new Map();chOlder.forEach(m=>mp.set(m.id,m));chLive.
 function onChat(docs){const before=chSeenIds;chLive=docs;if(!chOlder.length)chNoMore=docs.length<chLimit;chat=chMerge();
  if(before){const fresh=chat.filter(m=>!before.has(m.id)&&m.by&&m.by!==me&&!m.del&&(m.t||0)>chLoadT);
   if(fresh.length){try{CSnd.recv()}catch(x){}if(chOpen&&!chStick)chNew+=fresh.length;const m=fresh[fresh.length-1];
-   if(!chOpen)toast('💬 '+(WHO[m.by]||'')+': '+(m.stk?'🌟 ملصق':m.aud?'🎤 رسالة صوتية':m.img?'📷 صورة':(m.text||'').slice(0,40)),'افتح',openChat)}}
+   if(!chOpen)toast('💬 '+(WHO[m.by]||'')+': '+(m.stk?'🌟 ملصق':m.aud?'🎤 رسالة صوتية':m.afile?'🎵 ملف صوتي':m.img?'📷 صورة':(m.text||'').slice(0,40)),'افتح',openChat)}}
  chSeenIds=new Set(chat.map(m=>m.id));renderChat()}
 let chMetaSig='';
 function onChatMeta(docs){chMeta={};docs.forEach(d=>chMeta[d.id]=d);try{avRender()}catch(x){}try{moodRender()}catch(x){}try{if(chMeta.call)callOnDoc(chMeta.call)}catch(x){}try{const cs=JSON.stringify(chMeta.cm||null);if(cs!==cmSig){const first=!cmSig;cmSig=cs;if(!first||chMeta.cm)renderGames()}}catch(x){}if(chOpen){chStatus();const sg=((chMeta[other(me)]||{}).read||0)+'|'+chAct();if(sg!==chMetaSig){chMetaSig=sg;renderChat()}}else{chMetaSig='';chBadge()}navAct()}
@@ -1732,15 +1754,15 @@ setInterval(()=>{if(chOpen)chStatus();navAct()},1500);
 let chEdit=null;
 function clrDraft(){chin.value='';chGrow();try{localStorage.removeItem('hl-chat-draft')}catch(x){}}
 function setEdit(m){chReply=null;chEdit=m;$('#chrp').hidden=false;$('#chrpt').innerHTML='<b>✏️ تعديل الرسالة</b> · '+esc((m.text||'').slice(0,80));chin.value=m.text||'';chGrow();chin.focus();try{chin.setSelectionRange(chin.value.length,chin.value.length)}catch(x){}}
-function setReply(m){if(chEdit){chEdit=null;clrDraft()}chReply=m?{id:m.id,by:m.by,text:m.stk?'🌟 ملصق':m.aud?'🎤 رسالة صوتية':m.img&&!m.text?'📷 صورة':(m.text||'').slice(0,120)}:null;$('#chrp').hidden=!chReply;if(chReply)$('#chrpt').innerHTML='<b>ردّ على '+esc(WHO[m.by]||'')+'</b> · '+esc(chReply.text)}
+function setReply(m){if(chEdit){chEdit=null;clrDraft()}chReply=m?{id:m.id,by:m.by,text:m.stk?'🌟 ملصق':m.aud?'🎤 رسالة صوتية':m.afile?'🎵 '+(m.aname||'ملف صوتي'):m.img&&!m.text?'📷 صورة':(m.text||'').slice(0,120)}:null;$('#chrp').hidden=!chReply;if(chReply)$('#chrpt').innerHTML='<b>ردّ على '+esc(WHO[m.by]||'')+'</b> · '+esc(chReply.text)}
 $('#chrpx').onclick=()=>{if(chEdit){chEdit=null;$('#chrp').hidden=true;clrDraft()}else setReply(null)};
 function chGrow(){chin.style.height='44px';chin.style.height=Math.min(120,chin.scrollHeight+2)+'px';const has=!!chin.value.trim();$('#chsend').classList.toggle('hid',!has);$('#chmic').classList.toggle('hid',has)}
 chin.addEventListener('input',()=>{chGrow();try{localStorage.setItem('hl-chat-draft',chin.value)}catch(x){}if(db&&me&&Date.now()-chTypT>2500&&chin.value.trim()){chTypT=Date.now();db.doc('chatmeta/'+me).set({...(chMeta[me]||{}),typing:Date.now(),seen:Date.now()}).catch(()=>{})}});
 chin.addEventListener('focus',()=>{chClosePanels();window.scrollTo(0,0)});
-async function chSend(text,img,extra){text=(text||'').trim();if(!text&&!img&&!(extra&&(extra.aud||extra.stk)))return;if(needMe())return;
+async function chSend(text,img,extra){text=(text||'').trim();if(!text&&!img&&!(extra&&(extra.aud||extra.stk||extra.afile)))return;if(needMe())return;
  const m={by:me,text,t:Date.now(),cid:me[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...(extra||{})};if(chReply)m.reply=chReply;if(img)m.img=img;
  const tmp={...m,id:'tmp'+m.t,_p:1};chat.push(tmp);setReply(null);chStick=true;renderChat();try{CSnd.send()}catch(x){}
- try{await db.collection('chat').add(m);notifyOther('💬 '+(WHO[me]||''),m.stk?'🌟 ملصق':m.aud?'🎤 رسالة صوتية':m.vid?(m.text?'🎥 '+m.text:'🎥 فيديو'):m.img?(m.text?'📷 '+m.text:'📷 صورة'):m.text,'chat','chat',{chat:m});if(chMeta[me]&&chMeta[me].typing)db.doc('chatmeta/'+me).set({...chMeta[me],typing:0}).catch(()=>{})}
+ try{await db.collection('chat').add(m);notifyOther('💬 '+(WHO[me]||''),m.stk?'🌟 ملصق':m.aud?'🎤 رسالة صوتية':m.afile?'🎵 '+(m.aname||'ملف صوتي'):m.vid?(m.text?'🎥 '+m.text:'🎥 فيديو'):m.img?(m.text?'📷 '+m.text:'📷 صورة'):m.text,'chat','chat',{chat:m});if(chMeta[me]&&chMeta[me].typing)db.doc('chatmeta/'+me).set({...chMeta[me],typing:0}).catch(()=>{})}
  catch(e){chat=chat.filter(x=>x!==tmp);if(text&&!chin.value){chin.value=text;chGrow()}renderChat();toast(e&&e.code==='permission-denied'?'يجب إضافة «chat» لقواعد Firestore':'لم تُرسل الرسالة، حاول مرة أخرى')}}
 $('#chsend').onclick=()=>{if(chEdit){const m=chEdit,nt=chin.value.trim();chEdit=null;$('#chrp').hidden=true;clrDraft();if(nt&&nt!==m.text){m.text=nt;m.edited=Date.now();renderChat();try{CSnd.send()}catch(x){}db.collection('chat').doc(m.id).update({text:nt,edited:m.edited}).catch(()=>toast('لم تُعدَّل الرسالة، حاول مرة أخرى'))}return}const t=chin.value;chin.value='';chGrow();try{localStorage.removeItem('hl-chat-draft')}catch(x){}chStick=true;chSend(t);chin.focus()};
 chin.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!('ontouchstart' in window)){e.preventDefault();$('#chsend').click()}});
@@ -1749,9 +1771,35 @@ const chKeepKb=()=>{if(chKbWas&&document.activeElement!==chin){try{chin.focus({p
 $('#chq').onclick=e=>{const b=e.target.closest('[data-qe]');if(!b)return;chKeepKb();const em=b.dataset.qe,st=chin.selectionStart??chin.value.length,en=chin.selectionEnd??st;chin.value=chin.value.slice(0,st)+em+chin.value.slice(en);try{chin.setSelectionRange(st+em.length,st+em.length)}catch(x){}chin.dispatchEvent(new Event('input',{bubbles:true}));try{CSnd.tap()}catch(x){}b.animate([{transform:'scale(1.35)'},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,1.4,.4,1)'})};
 $('#chemob').onclick=()=>{const p=$('#chemo'),op=pOpen(p);panelAnim($('#chstk'),false);if(!op)chin.blur();panelAnim(p,!op)};
 $('#chemo').onclick=e=>{const b=e.target.closest('[data-ee]');if(!b)return;chKeepKb();const st=chin.selectionStart??chin.value.length;chin.value=chin.value.slice(0,st)+b.dataset.ee+chin.value.slice(chin.selectionEnd??st);chGrow();try{CSnd.tap()}catch(x){}};
-$('#chpic').onclick=()=>{let o=$('#attov');if(!o){o=document.createElement('div');o.id='attov';o.className='attov';o.innerHTML='<div class="attp"><div class="attg"><button data-att="img"><b style="background:linear-gradient(145deg,#a78bfa,#7c3aed)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg></b><span>صور</span></button><button data-att="vid"><b style="background:linear-gradient(145deg,#fb7185,#e11d48)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/></svg></b><span>فيديوهات</span></button><button data-att="cam"><b style="background:linear-gradient(145deg,#38bdf8,#0284c7)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.6"/></svg></b><span>الكاميرا</span></button></div></div>';document.body.appendChild(o);
-  o.addEventListener('click',e=>{const b=e.target.closest('[data-att]');o.classList.remove('on');if(b){const k=b.dataset.att;$(k==='img'?'#chfile':k==='vid'?'#chvidf':'#chcamf').click()}})}
+$('#chpic').onclick=()=>{let o=$('#attov');if(!o){o=document.createElement('div');o.id='attov';o.className='attov';o.innerHTML='<div class="attp"><div class="attg"><button data-att="img"><b style="background:linear-gradient(145deg,#a78bfa,#7c3aed)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg></b><span>صور</span></button><button data-att="vid"><b style="background:linear-gradient(145deg,#fb7185,#e11d48)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/></svg></b><span>فيديوهات</span></button><button data-att="aud"><b style="background:linear-gradient(145deg,#fbbf24,#ea580c)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></b><span>ملف صوتي</span></button><button data-att="cam"><b style="background:linear-gradient(145deg,#38bdf8,#0284c7)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.6"/></svg></b><span>الكاميرا</span></button></div></div>';document.body.appendChild(o);
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-att]');o.classList.remove('on');if(b){const k=b.dataset.att;$(k==='img'?'#chfile':k==='vid'?'#chvidf':k==='aud'?'#chaudf':'#chcamf').click()}})}
  void o.offsetWidth;o.classList.add('on');try{CSnd.tap()}catch(x){}};
+/* ---- audio files ---- */
+const AFPLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L8.5 3.94A1 1 0 0 0 7 4.8z"/></svg>',AFPAUSE='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.2" height="15" rx="1.4"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4"/></svg>';
+const fmtSz=b=>b>=1e6?(b/1e6).toFixed(1)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
+let afEl=null,afId='';
+function aflHtml(m){const up=m._up!=null,on=afId===m.id&&afEl&&!afEl.paused;const nm=(m.aname||'ملف صوتي').replace(/\.[a-z0-9]{2,5}$/i,'');
+ return '<span class="cafl'+(on?' on':'')+'" data-afl="'+esc(m.id)+'"><button type="button" class="afb" aria-label="تشغيل">'+(up?'<svg class="afr" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/><circle class="fg" cx="20" cy="20" r="16" stroke-dasharray="100.5" stroke-dashoffset="'+(100.5*(1-(m._up||0))).toFixed(1)+'"/></svg>':(on?AFPAUSE:AFPLAY))+'</button><span class="afi"><b>'+esc(nm)+'</b><span class="afbar"><i style="width:'+(afId===m.id&&afEl&&afEl.duration?(afEl.currentTime/afEl.duration*100).toFixed(1):0)+'%"></i></span><span class="afm"><span class="aft">'+fmtDur(Math.round(afId===m.id&&afEl?afEl.currentTime:(m.adur||0)))+'</span>'+(m.asz?'<span>'+fmtSz(m.asz)+'</span>':'')+'</span></span><span class="afic">🎵</span></span>'}
+function aflUI(){if(!afId)return;const el=chl.querySelector('[data-afl="'+afId+'"]');if(!el||!afEl)return;const d=afEl.duration||0,c=afEl.currentTime||0;el.classList.toggle('on',!afEl.paused);el.querySelector('.afb').innerHTML=afEl.paused?AFPLAY:AFPAUSE;const bar=el.querySelector('.afbar i');if(bar)bar.style.width=(d?c/d*100:0).toFixed(1)+'%';const t=el.querySelector('.aft');if(t)t.textContent=fmtDur(Math.round(afEl.paused&&!c?(d||0):c))}
+function aflPlay(m,seek){if(!m||!m.afile||m.afile==='local')return;try{if(auEl&&!auEl.paused)auEl.pause()}catch(x){}
+ if(!afEl){afEl=new Audio();afEl.preload='auto';afEl.setAttribute('playsinline','');['timeupdate','play','pause','loadedmetadata'].forEach(ev=>afEl.addEventListener(ev,aflUI));afEl.addEventListener('ended',()=>{afEl.currentTime=0;aflUI()})}
+ if(afId!==m.id){const prev=afId;afEl.pause();afId=m.id;afEl.src=PUSH_URL+'/vid/'+encodeURIComponent(m.afile);if(prev){const pe=chl.querySelector('[data-afl="'+prev+'"]');if(pe){pe.classList.remove('on');pe.querySelector('.afb').innerHTML=AFPLAY}}}
+ if(seek!=null){const go=()=>{if(afEl.duration)afEl.currentTime=seek*afEl.duration};afEl.duration?go():afEl.addEventListener('loadedmetadata',go,{once:true});if(afEl.paused)afEl.play().catch(()=>{});return}
+ if(afEl.paused)afEl.play().catch(()=>toast('تعذّر تشغيل الملف'));else afEl.pause()}
+chl.addEventListener('click',e=>{const el=e.target.closest('[data-afl]');if(!el)return;e.stopPropagation();const m=chat.find(x=>x.id===el.dataset.afl);const bar=e.target.closest('.afbar');
+ if(bar&&afId===el.dataset.afl){const r=bar.getBoundingClientRect();let f=(e.clientX-r.left)/r.width;if(getComputedStyle(bar).direction==='rtl')f=1-f;aflPlay(m,Math.max(0,Math.min(1,f)));return}
+ aflPlay(m)});
+function aflMeta(file){return new Promise(res=>{const u=URL.createObjectURL(file),a=new Audio();let done=false;const fin=d=>{if(done)return;done=true;try{URL.revokeObjectURL(u)}catch(x){}res(isFinite(d)?d:0)};a.preload='metadata';a.onloadedmetadata=()=>fin(a.duration);a.onerror=()=>fin(0);setTimeout(()=>fin(0),5000);a.src=u})}
+async function sendAudioFile(file){if(needMe()||!db)return;if(file.size>25e6){toast('الملف كبير جدًا، الحد الأقصى ٢٥ ميغابايت');return}
+ const dur=await aflMeta(file);const name=(file.name||'ملف صوتي').slice(0,80);
+ const tmp={by:me,text:'',t:Date.now(),id:'tmpa'+Date.now(),_p:1,_up:0,afile:'local',aname:name,adur:Math.round(dur),asz:file.size};
+ chat.push(tmp);chStick=true;renderChat();
+ const setP=p=>{tmp._up=p;const e=chl.querySelector('[data-afl="'+tmp.id+'"] .fg');if(e)e.setAttribute('stroke-dashoffset',(100.5*(1-p)).toFixed(1))};
+ try{const ft=file.type||(/\.m4a$/i.test(name)?'audio/mp4':/\.wav$/i.test(name)?'audio/wav':/\.ogg|\.opus$/i.test(name)?'audio/ogg':'audio/mpeg');
+  const id=await vidUpload(file.type?file:new Blob([file],{type:ft}),setP);chat=chat.filter(x=>x!==tmp);
+  await chSend('','',{afile:id,at:ft,aname:name,adur:Math.round(dur),asz:file.size})}
+ catch(e){chat=chat.filter(x=>x!==tmp);renderChat();toast(e&&e.message==='size'?'الملف كبير جدًا':'لم يُرسَل الملف، حاول مرة أخرى')}}
+$('#chaudf').onchange=async e=>{const fs=[...(e.target.files||[])].slice(0,5);e.target.value='';for(const f of fs)await sendAudioFile(f)};
 $('#chvidf').onchange=e=>{const fs=[...(e.target.files||[])];e.target.value='';chPickFiles(fs)};
 /* ---- video messages (WhatsApp-like) ---- */
 const VPLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L8.5 3.94A1 1 0 0 0 7 4.8z"/></svg>';
@@ -1974,7 +2022,7 @@ function chInfo(m){const o=other(me),on=WHO[o]||'',mine=m.by===me,rd=(chMeta[o]|
  return '<div class="inf">'+rows.map(r=>'<div><span>'+r[0]+'</span><b class="'+(r[1]===NOTYET?'no':'')+'">'+esc(r[1])+'</b></div>').join('')+'</div>'}
 function chMenu(id){const m=chat.find(x=>x.id===id);if(!m||m.del||!m.id||m._p)return;const mine=m.by===me;const my=(m.react||{})[me]||'';
  const w=document.createElement('div');w.className='chmenu';
- w.innerHTML='<div class="rx">'+CREACT.map(r=>'<button data-r="'+r+'" class="'+(r===my?'on':'')+'">'+r+'</button>').join('')+'</div><div class="pv">'+(m.stk?'🌟 ملصق ':'')+(m.aud?'🎤 رسالة صوتية ':'')+(m.img?'📷 صورة ':'')+esc((m.text||'').slice(0,200))+'</div>'+chInfo(m)+'<div class="ac"><button data-a="reply">↩️ ردّ</button><button data-a="fav">'+((m.fav||{})[me]?'⭐ إزالة من المفضّلة':'⭐ مفضّلة')+'</button>'+(m.text?'<button data-a="copy">📋 انسخ</button>':'')+(mine&&m.text&&!m.aud&&!m.stk?'<button data-a="edit">✏️ عدّل</button>':'')+(mine?'<button data-a="del" class="dl">🗑️ احذف</button>':'')+'</div>';
+ w.innerHTML='<div class="rx">'+CREACT.map(r=>'<button data-r="'+r+'" class="'+(r===my?'on':'')+'">'+r+'</button>').join('')+'</div><div class="pv">'+(m.stk?'🌟 ملصق ':'')+(m.aud?'🎤 رسالة صوتية ':'')+(m.afile?'🎵 '+esc(m.aname||'ملف صوتي')+' ':'')+(m.img?'📷 صورة ':'')+esc((m.text||'').slice(0,200))+'</div>'+chInfo(m)+'<div class="ac"><button data-a="reply">↩️ ردّ</button><button data-a="fav">'+((m.fav||{})[me]?'⭐ إزالة من المفضّلة':'⭐ مفضّلة')+'</button>'+(m.text?'<button data-a="copy">📋 انسخ</button>':'')+(mine&&m.text&&!m.aud&&!m.stk?'<button data-a="edit">✏️ عدّل</button>':'')+(mine?'<button data-a="del" class="dl">🗑️ احذف</button>':'')+'</div>';
  document.body.appendChild(w);['contextmenu','selectstart'].forEach(n=>w.addEventListener(n,e=>e.preventDefault()));
  w.onclick=async e=>{const r=e.target.closest('[data-r]'),a=e.target.closest('[data-a]');
   if(r){w.remove();const nv=r.dataset.r===my?'':r.dataset.r;m.react={...(m.react||{}),[me]:nv};renderChat();try{CSnd.react()}catch(x){}try{await db.collection('chat').doc(m.id).update({['react.'+me]:nv})}catch(x){try{await db.collection('chat').doc(m.id).update({react:m.react})}catch(y){}}return}
@@ -2011,8 +2059,12 @@ async function disablePush(){try{localStorage.setItem('hl-push-off','1')}catch(x
  try{const reg=swReg||(pushOK()?await navigator.serviceWorker.getRegistration():null);const sub=reg&&await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(x){}
  try{if(db&&me)await db.doc('push/'+me).delete()}catch(x){}toast('أُطفئت الإشعارات 🔕');pushUI();pushBanner()}
 function togglePush(){if(pushIsOn())disablePush();else enablePush()}
-function pushUI(){const on=pushIsOn(),b=$('#chbell');if(b){b.innerHTML=on?'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>':'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 9.5-4.9M18 9c0 6 2.5 7.5 2.5 7.5H8"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/><path d="M3 3l18 18"/></svg>';b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}const t=$('#s-push');if(t)t.setAttribute('aria-pressed',on)}
-$('#chbell').onclick=togglePush;
+function pushUI(){const on=pushIsOn(),b=$('#chbell');if(b){const bi=$('#chbelli')||b,bl=$('#chbelll');if(bl)bl.textContent=on?'الإشعارات مفعّلة':'الإشعارات متوقفة';bi.innerHTML=on?'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>':'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 9.5-4.9M18 9c0 6 2.5 7.5 2.5 7.5H8"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/><path d="M3 3l18 18"/></svg>';b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}const t=$('#s-push');if(t)t.setAttribute('aria-pressed',on)}
+$('#chbell').onclick=()=>{chDD(false);togglePush()};
+function chDD(on){const m=$('#chdd'),b=$('#chmore');if(!m)return;if(on==null)on=m.hidden;m.hidden=!on;b.setAttribute('aria-expanded',String(on));if(on)try{navigator.vibrate&&navigator.vibrate(6)}catch(x){}}
+$('#chmore').addEventListener('click',e=>{e.stopPropagation();chDD()});
+$('#chfav').addEventListener('click',()=>chDD(false),true);$('#chsrb').addEventListener('click',()=>chDD(false),true);
+document.addEventListener('pointerdown',e=>{const m=$('#chdd');if(m&&!m.hidden&&!e.target.closest('#chdd,#chmore'))chDD(false)},true);
 function pushBanner(){const b=$('#chpush');if(!b)return;if(pushOffLocal()){b.hidden=true;return}let dis=0;try{dis=+localStorage.getItem('hl-push-later')||0}catch(x){}
  const need=window.__nativePush?!window.__NATPUSH:pushOK()?Notification.permission!=='granted':!isStandalone()&&/iPhone|iPad/.test(navigator.userAgent);
  b.hidden=!need||Date.now()-dis<3*864e5||(pushOK()&&Notification.permission==='denied'&&Date.now()-dis<30*864e5);
@@ -2775,7 +2827,7 @@ async function chFavOpen(){if(needMe()||!db)return;const ov=document.createEleme
  list.sort((a,b)=>(b.fav[me]||0)-(a.fav[me]||0));
  const FL=ov.querySelector('.favl');
  if(!list.length){FL.innerHTML='<div class="favem"><div style="font-size:44px">⭐</div><b>لا توجد رسائل مفضّلة بعد</b><span>اضغط مطوّلًا على أي رسالة تحبّها واختر «⭐ مفضّلة»</span></div>';return}
- FL.innerHTML=list.map(m=>{const mine=m.by===me,ty=m.vid?'🎥 فيديو':m.aud?'🎤 رسالة صوتية · '+fmtDur(m.dur||0):m.stk?'🌟 ملصق':m.img&&!m.text?'📷 صورة':'';
+ FL.innerHTML=list.map(m=>{const mine=m.by===me,ty=m.vid?'🎥 فيديو':m.afile?'🎵 '+(m.aname||'ملف صوتي'):m.aud?'🎤 رسالة صوتية · '+fmtDur(m.dur||0):m.stk?'🌟 ملصق':m.img&&!m.text?'📷 صورة':'';
   return '<div class="fvi '+(mine?'me':'ot')+'" role="button" data-fid="'+esc(m.id)+'"><button class="favrm" data-frm="'+esc(m.id)+'" aria-label="إزالة من المفضّلة"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>إزالة</button><div class="fh"><b>'+esc(WHO[m.by]||'')+'</b><span>'+new Date(m.t).toLocaleDateString(L,{day:'numeric',month:'short',year:'numeric'})+' · '+hm(m.t)+'</span></div>'+(m.img&&!m.stk?'<img src="'+m.img+'" alt="">':'')+'<div class="fx">'+(m.text?esc(m.text):ty)+'</div></div>'}).join('')}
 $('#chfav').onclick=chFavOpen;
 
@@ -3634,7 +3686,7 @@ window.__pushText=(kind,en,nm,fem,ofem)=>{
  if(kind==='kiss')return en?['💋 '+nm,nm+' sent you a big kiss 😘']:['💋 '+nm,(fem?'\u0623\u0631\u0633\u0644\u062a':'\u0623\u0631\u0633\u0644')+' \u0644\u0643 \u0642\u0628\u0644\u0629 \u0642\u0648\u064a\u0629 😘'];
  if(!kind)return null;
  if(kind.chat){const m=kind.chat;
-  const b=m.stk?(en?'🌟 Sticker':'🌟 \u0645\u0644\u0635\u0642'):m.aud?(en?'🎤 Voice message':'🎤 \u0631\u0633\u0627\u0644\u0629 \u0635\u0648\u062a\u064a\u0629'):m.img?(m.text?'📷 '+m.text:(en?'📷 Photo':'📷 \u0635\u0648\u0631\u0629')):String(m.text||'').slice(0,160);
+  const b=m.stk?(en?'🌟 Sticker':'🌟 \u0645\u0644\u0635\u0642'):m.aud?(en?'🎤 Voice message':'🎤 \u0631\u0633\u0627\u0644\u0629 \u0635\u0648\u062a\u064a\u0629'):m.afile?'🎵 '+String(m.aname||(en?'Audio file':'\u0645\u0644\u0641 \u0635\u0648\u062a\u064a')).slice(0,80):m.vid?(m.text?'🎥 '+m.text:(en?'🎥 Video':'🎥 \u0641\u064a\u062f\u064a\u0648')):m.img?(m.text?'📷 '+m.text:(en?'📷 Photo':'📷 \u0635\u0648\u0631\u0629')):String(m.text||'').slice(0,160);
   return ['💬 '+nm,b]}
  if(kind.game){const G={wyr:['\u0645\u0627\u0630\u0627 \u062a\u0641\u0636\u0651\u0644\u061f','Would you rather'],draw:['\u0646\u0631\u0633\u0645 \u0645\u0639\u064b\u0627 🎨','Let us draw 🎨'],touch:['\u0644\u0645\u0633\u0629 \u0639\u0646 \u0628\u064f\u0639\u062f 🤍','Remote touch 🤍'],tod:['\u0635\u0631\u0627\u062d\u0629 \u0623\u0645 \u062c\u0631\u0623\u0629 🎲','Truth or dare 🎲']}[kind.game]||['\u0644\u0639\u0628\u0629','a game'];
   return en?['🎮 '+nm,nm+' opened «'+G[1]+'», come play together']:['🎮 '+nm,(fem?'\u062f\u062e\u0644\u062a':'\u062f\u062e\u0644')+' \u0625\u0644\u0649 \u0644\u0639\u0628\u0629 «'+G[0]+'»\u060c '+(ofem?'\u062a\u0639\u0627\u0644\u064a \u0648\u0627\u0644\u0639\u0628\u064a':'\u062a\u0639\u0627\u0644 \u0648\u0627\u0644\u0639\u0628')+' '+(fem?'\u0645\u0639\u0647\u0627':'\u0645\u0639\u0647')]}

@@ -15,6 +15,7 @@
     App.addListener('backButton',function(){
       try{
         var menu=q('.chmenu');if(menu){menu.click();return}
+        var dd=q('#chdd');if(dd&&!dd.hidden){dd.hidden=true;var mb=q('#chmore');if(mb)mb.setAttribute('aria-expanded','false');return}
         var scrim=q('.scrim.on');if(scrim){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));return}
         if(document.body.classList.contains('chat-open')){var x=q('#chx');if(x){x.click();return}}
         var cur=q('.tabs [aria-selected="true"]');
