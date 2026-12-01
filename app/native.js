@@ -27,8 +27,8 @@
   }
 
   /* Native push (FCM). Only active when the build includes Firebase config. */
-  /* iOS push needs Firebase Messaging + an APNs key; until then FCM push is Android-only. */
-  if(Push&&window.__FCM&&C.getPlatform&&C.getPlatform()==='android'){
+  /* iOS: AppDelegate converts the APNs token to an FCM token, so both platforms register the same way. */
+  if(Push&&window.__FCM&&C.getPlatform&&(C.getPlatform()==='android'||C.getPlatform()==='ios')){
     var lang=({en:'en',tr:'tr'})[document.documentElement.lang]||'ar';
     function save(tok){
       var t0=Date.now(),iv=setInterval(function(){
