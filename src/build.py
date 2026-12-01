@@ -31,6 +31,7 @@ rep(".g-moments{background:linear-gradient(145deg,#8a63f2,#4b3aa8)}",".g-moments
 rep("'عم يتصل فيك'+(G[me]==='f'?'ي':'')","'عم يتصل فيك'")
 css=open(D+'/features.css',encoding='utf-8').read()+'\n'+open(D+'/paywall.css',encoding='utf-8').read()+'\n'+open(D+'/couple.css',encoding='utf-8').read();js=open(D+'/features.js',encoding='utf-8').read()+'\n'+open(D+'/paywall.js',encoding='utf-8').read()+'\n'+open(D+'/couple.js',encoding='utf-8').read()
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/pushtext.js',encoding='utf-8').read())
+js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/autosave.js',encoding='utf-8').read())
 i=s.rfind('</style>',0,s.find('</head>'));s=s[:i]+css+s[i:]
 i=s.find('<script type="module">');s=s[:i]+'<script>\n'+js+'\n</script>\n'+s[i:]
 # ---- native shell (Capacitor) hooks: inert on the web
@@ -154,6 +155,11 @@ rep("function vidUpload(file,onp){return new Promise((res,rej)=>{const x=new XML
 rep("x.send(file)})}","x.send(file)}))}")
 rep("const PUSH_URL='","const PUSH_URL=window.__PUSH_URL='")
 rep('<input type="file" id="chcamf" accept="image/*,video/*"','<input type="file" id="chcamf" accept="image/*"')
+# ---- auto-save received media (store app): hand the partner's fresh messages to autosave.js
+rep("if(fresh.length){try{CSnd.recv()}catch(x){}","if(fresh.length){try{window.__autoSave&&window.__autoSave(fresh,db)}catch(x){}try{CSnd.recv()}catch(x){}")
+# ---- no personal names in download file names
+rep("'hassan-leen-chat-'+(m.t||0)+'.jpg'","'hikayatna-chat-'+(m.t||0)+'.jpg'")
+rep("const photoName=(p,i)=>'hassan-leen-'+","const photoName=(p,i)=>'hikayatna-'+")
 i=s.rfind('</style>',0,s.find('</head>'));s=s[:i]+"\nhtml.novid #attov [data-att=vid],html.novid #attov [data-att=aud]{display:none!important}\n"+s[i:]
 k=s.rfind('</body>')
 s=s[:k]+"""<script>(function(){var h=document.documentElement,K='hk-vid';function on(v){h.classList.toggle('novid',!v);var c=document.getElementById('chcamf');if(c)c.accept=v?'image/*,video/*':'image/*';try{localStorage.setItem(K,v?'1':'0')}catch(e){}}
