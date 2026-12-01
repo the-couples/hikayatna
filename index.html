@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <script>(function(){try{var w=localStorage.getItem('hk-lang'),here=document.documentElement.lang;if(w&&w!==here&&!/[?&]stay/.test(location.search)){location.replace(w==='en'?'en.html':'./');}}catch(e){}})();window.__setLang=function(l){try{localStorage.setItem('hk-lang',l)}catch(e){}location.href=l==='en'?'en.html':'./'};</script>
-<meta name="app-ver" content="2026-11-28.116">
+<meta name="app-ver" content="2026-11-28.116-h1">
 <script>try{var n=navigator;if((n.maxTouchPoints>1&&/Macintosh/.test(n.userAgent)||/iPad/.test(n.userAgent))&&(n.standalone||matchMedia("(display-mode: standalone)").matches))document.documentElement.classList.add("ipad")}catch(e){}</script>
-<style>.nosp #splash{display:none!important}</style>
+<script>document.documentElement.classList.add("nosp")</script><style>.nosp #splash{display:none!important}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>حكايتنا</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3098,7 +3098,7 @@ let spDone=false;
 function fillSplash(){const sp=$('#splash');if(!sp||spDone)return;if(!COUPLE){spDone=true;window.__spDone=true;sp.classList.add('gone');return}const ph=window.__skyForce||phaseOf(new Date().getHours());
  let who=me;if(!who){try{who=localStorage.getItem('hl-me-cache')||''}catch(x){}}
  if(sp.dataset.ph!==ph){sp.dataset.ph=ph;$('#spsky').innerHTML=skySvg(ph)}
- if(who==='hassan'&&(!COUPLE||COUPLE.legacy)){spDone=true;window.__spDone=true;sp.classList.add('gone');document.documentElement.classList.add('nosp');setTimeout(()=>{try{checkKisses()}catch(x){}},600);return}
+ if(true){spDone=true;window.__spDone=true;sp.classList.add('gone');document.documentElement.classList.add('nosp');setTimeout(()=>{try{checkKisses()}catch(x){}},600);return}
  const g=GREET[ph],fem=G[who]==='f';
  if(sp.dataset.who!==who){sp.dataset.who=who;const list=(COUPLE&&!COUPLE.legacy?[WHO[who]||'']:PET[who])||[''];const nm=list[Math.floor(Math.random()*list.length)];
   $('#spgreet').textContent=who?g.h.replace('NAME',nm):g.h.replace(' يا NAME','');

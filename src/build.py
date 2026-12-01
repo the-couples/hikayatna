@@ -108,5 +108,9 @@ rep("document.addEventListener('click',e=>{if(e.target.closest('#chav')&&me&&!do
 # ---- truth or dare (hasan-leen v110): gendered verb as whole words; English "for <name>" tag
 rep("'<p>اختار'+(f?'ي':'')+' صراحة","'<p>'+(f?'اختاري':'اختار')+' صراحة")
 rep("'لـ'+WHO[d.by]","(document.documentElement.lang==='en'?'for ':'لـ')+WHO[d.by]")
+# ---- no welcome splash for anyone (2026-12-01)
+rep(" if(who==='hassan'&&(!COUPLE||COUPLE.legacy)){spDone=true;"," if(true){spDone=true;")
+rep('<style>.nosp #splash{display:none!important}</style>','<script>document.documentElement.classList.add("nosp")</script><style>.nosp #splash{display:none!important}</style>')
+s=re.sub(r'(<meta name="app-ver" content=")([^"]+)"',lambda m:m.group(1)+m.group(2)+'-h1"',s,count=1)
 open(D+'/merged.html','w',encoding='utf-8').write(s)
 print('merged',len(s))
