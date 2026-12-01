@@ -1,0 +1,165 @@
+3999	=	Secret chat
+4000	ابدآ أول لعبة شطرنج معًا	Start your first chess game together
+4001	فزت بآخر لعبة 🏆	You won the last game 🏆
+4002	فازت	won
+4003	فاز	won
+4004	بآخر لعبة	the last game
+4005	انتهت آخر لعبة بالتعادل 🤝	The last game was a draw 🤝
+4006	دورك في اللعب ♟️	Your move ♟️
+4007	=	Waiting for
+4008	=	Chess ♟️
+4009	أكمل اللعبة	Continue the game
+4010	=	Open the board
+4011	تعذّر تحميل اللعبة، حاول مرة أخرى	Couldn’t load the game, try again
+4012	=	Options
+4013	=	♻️ New game
+4014	=	🏳️ Resign
+4015	لم يُحفظ، حاول مرة أخرى	Not saved, try again
+4016	=	Her turn
+4017	دوره	His turn
+4018	=	Your turn
+4019	🏆 فزت	🏆 You won
+4020	=	Checkmate
+4021	=	resigned
+4022	=	resigned
+4023	=	by checkmate
+4024	=	(you resigned)
+4025	=	🤝 Draw
+4026	(لا توجد حركات)	(stalemate)
+4027	=	⚠️ Check!
+4028	دورك في اللعب	Your move
+4029	=	(white)
+4030	=	(black)
+4031	=	New game
+4032	ليس دورك، بانتظار	Not your turn, waiting for
+4033	لم تُحفظ الحركة، حاول مرة أخرى	Move not saved, try again
+4034	فازت عليك بكش مات! 😏	beat you by checkmate! 😏
+4035	فاز عليك بكش مات! 😏	beat you by checkmate! 😏
+4036	انتهت اللعبة بالتعادل 🤝	The game ended in a draw 🤝
+4037	=	played
+4038	=	played
+4039	=	— your turn
+4040	هل تريد بدء لعبة جديدة وإلغاء هذه؟	Start a new game and cancel this one?
+4041	هل أنت متأكد من الاستسلام؟	Are you sure you want to resign?
+4042	استسلمت، لقد فزت! 🏆	resigned, you win! 🏆
+4043	استسلم، لقد فزت! 🏆	resigned, you win! 🏆
+4044	ابدآ أول لعبة داما معًا	Start your first game of Dama together
+4045	دورك في اللعب ⚪	Your move ⚪
+4046	=	Dama ⚫⚪
+4047	=	📖 Rules
+4048	=	resigned)
+4049	=	resigned)
+4050	⚠️ يجب أن تأكل	⚠️ You must capture
+4051	=	pieces)
+4052	يجب أن تأكل	You must capture
+4053	بالحجر المضيء	with the highlighted piece
+4054	فازت عليك في الداما! 😏	beat you at Dama! 😏
+4055	فاز عليك في الداما! 😏	beat you at Dama! 😏
+4056	=	captured
+4057	=	pieces
+4058	حجرًا	piece
+4059	=	Dama rules
+4060	• يتحرك الحجر مربعًا واحدًا إلى الأمام أو اليمين أو اليسار، ولا يعود إلى الخلف.	• A piece moves one square forward, left or right, never backwards.
+4061	• يكون الأكل بالقفز فوق حجر الخصم، ويمكنك متابعة الأكل في الدور نفسه.	• Capture by jumping over an opponent’s piece; you can keep capturing in the same turn.
+4062	• الأكل إجباري، ويجب اختيار الطريق الذي يأكل أكبر عدد من الأحجار.	• Capturing is mandatory, and you must take the path that captures the most pieces.
+4063	• عندما يصل حجرك إلى الصف الأخير يصبح «داما» 👑 ويتحرك أي مسافة في خط مستقيم.	• When your piece reaches the last row it becomes a «Dama» 👑 and moves any distance in a straight line.
+4064	• يفوز من يأكل كل أحجار الآخر أو يسدّ عليه كل الحركات.	• You win by capturing all the other player’s pieces or blocking all their moves.
+4065	استسلمت في الداما، لقد فزت! 🏆	resigned at Dama, you win! 🏆
+4066	استسلم في الداما، لقد فزت! 🏆	resigned at Dama, you win! 🏆
+4067	=	Red
+4068	=	Yellow
+4069	=	Green
+4070	=	Blue
+4071	ابدآ أول جولة معًا	Start your first round together
+4072	فزت بآخر جولة 🏆	You won the last round 🏆
+4073	بآخر جولة	the last round
+4074	دورك في اللعب 🃏	Your move 🃏
+4075	=	UNO 🃏
+4076	أكمل الجولة	Continue the round
+4077	=	Open the table
+4078	=	♻️ New round
+4079	بطاقة	card
+4080	بطاقات	cards
+4081	=	UNO!
+4082	اسحب بطاقة	Draw a card
+4083	بالجولة!	the round!
+4084	بالجولة	the round
+4085	يمكنك لعب البطاقة التي سحبتها أو التمرير	You can play the card you drew or pass
+4086	لا شيء يمكن لعبه، مرّر	Nothing to play, pass
+4087	، اختاري بطاقة	, pick a card
+4088	، اختر بطاقة	, pick a card
+4089	، لا شيء لديك للعب، اسحب	, nothing to play, draw a
+4090	=	New round
+4091	=	Pass ⏭️
+4092	أمسكتُ بها! نسيت أن تقول أونو 🙊	Caught her! She forgot to say UNO 🙊
+4093	أمسكتُ به! نسي أن يقول أونو 🙊	Caught him! He forgot to say UNO 🙊
+4094	⊘ دور إضافي	⊘ Extra turn
+4095	=	UNO! 🔥
+4096	اختاري لونًا	Pick a color
+4097	اختر لونًا	Pick a color
+4098	فازت بجولة أونو! 😏	won the UNO round! 😏
+4099	فاز بجولة أونو! 😏	won the UNO round! 😏
+4100	جعلتك تسحب +2 😈	made you draw +2 😈
+4101	جعلك تسحب +2 😈	made you draw +2 😈
+4102	جعلتك تسحب +4 😈	made you draw +4 😈
+4103	جعلك تسحب +4 😈	made you draw +4 😈
+4104	هل تريد بدء جولة جديدة وإلغاء هذه؟	Start a new round and cancel this one?
+4105	=	UNO rules
+4106	• العب بطاقة من اللون نفسه أو الرقم أو الرمز نفسه.	• Play a card of the same color, number or symbol.
+4107	• ⊘ و⇄: تلعب دورًا إضافيًا.	• ⊘ and ⇄: you play again.
+4108	• +2: يسحب الآخر بطاقتين وتكمل أنت.	• +2: the other player draws two and you go again.
+4109	• البطاقة الملوّنة: تختار اللون. +4: يسحب الآخر ٤ بطاقات وتختار اللون.	• Wild card: you pick the color. +4: the other player draws 4 and you pick the color.
+4110	• إذا لم يكن لديك ما تلعبه، اسحب بطاقة، وإن كانت مناسبة تلعبها أو تمرّر.	• If you have nothing to play, draw a card; if it fits you can play it, or pass.
+4111	• عندما تبقى معك بطاقتان، اضغط «أونو!» قبل أن تلعب. إذا نسيت وأمسك بك الآخر، تسحب ٢.	• When you have two cards left, tap «UNO!» before you play. If you forget and get caught, you draw 2.
+4112	• أول من يُنهي بطاقاته يفوز.	• The first to get rid of all their cards wins.
+4113	سحبت بطاقة، العبها أو مرّر	You drew a card, play it or pass
+4114	أمسكت بك! نسيت أن تقول أونو، +2	caught you! You forgot to say UNO, +2
+4115	أمسك بك! نسيت أن تقول أونو، +2	caught you! You forgot to say UNO, +2
+4116	جهازك لا يدعم التشفير	Your device doesn’t support encryption
+4117	=	🔒 Secret chat
+4118	مشفّرة بين الطرفين	End-to-end encrypted
+4119	=	Lock
+4120	=	Secret message…
+4121	اختارا كلمة سر	Choose a password
+4122	=	Enter
+4123	تُشفَّر الرسائل هنا على الهاتف قبل إرسالها، ولا يستطيع أحد قراءتها غيركما. اتفقا على كلمة سر واحدة، ويكتبها كل منكما مرة واحدة على جهازه.	Messages here are encrypted on the phone before they are sent, and no one but the two of you can read them. Agree on one password; each of you enters it once on your own device.
+4124	اختارت كلمة السر	chose the password
+4125	=	chose the password
+4126	=	. Enter
+4127	الكلمة نفسها لفتح المحادثة.	the same password to open the chat.
+4128	كلمة السر (٦ أحرف أو أكثر)	Password (6+ characters)
+4129	=	Confirm password
+4130	اعتمدها	Set password
+4131	⚠️ إذا نسيتما كلمة السر، فلا توجد أي طريقة لاستعادة الرسائل السرية.	⚠️ If you forget the password, there is no way to recover the secret messages.
+4132	🔒 تعذّر فك تشفيرها	🔒 Couldn’t decrypt this
+4133	لا توجد رسائل سرية بعد.	No secret messages yet.
+4134	كل ما تكتبانه هنا مشفّر.	Everything you write here is encrypted.
+4135	يجب أن تتكون كلمة السر من ٦ أحرف أو أكثر	The password must be 6 or more characters
+4136	الكلمتان غير متطابقتين	The passwords don’t match
+4137	كلمة السر خاطئة	Wrong password
+4138	🔓 فُتحت المحادثة السرية	🔓 Secret chat unlocked
+4139	=	New secret message
+4140	لم تُرسل، حاول مرة أخرى	Not sent, try again
+4141	هل تريد قفل المحادثة السرية على هذا الجهاز؟ ستحتاج إلى كلمة السر لفتحها مرة أخرى.	Lock the secret chat on this device? You’ll need the password to open it again.
+4142	هل تريد حذف هذه الرسالة السرية؟	Delete this secret message?
+4143	ملصق جديد 🌟	New sticker 🌟
+4144	ملصق جاهز	Ready-made sticker
+4145	اصنع من صورة	Make from a photo
+4146	«ملصق جاهز»: صورة بخلفية شفافة مثل ملصقات واتساب، تُضاف كما هي.	«Ready-made sticker»: an image with a transparent background, like WhatsApp stickers, added as is.
+4147	ملصقاتنا	Our stickers
+4148	ملصق جديد	New sticker
+4149	أُزيل من ملصقاتكما، ويبقى في المحادثة 🗑️	Removed from your stickers; it stays in the chat 🗑️
+4150	لم يُحذف، حاول مرة أخرى	Not deleted, try again
+4151	أنت صنعته	You made it
+4152	صنعته	made it
+4153	صنعه	made it
+4154	احذف الملصق	Delete sticker
+4155	تعذّرت إضافة الملصق	Couldn’t add the sticker
+4156	أُضيف	Added
+4157	ملصقات 🌟	stickers 🌟
+4158	أُضيف الملصق 🌟	Sticker added 🌟
+4159	رسائل	messages
+4160	لحظة جميلة	lovely moment
+4161	لحظات جميلة	lovely moments
+4162	=	favorites
+4163	مناسبات قادمة	upcoming

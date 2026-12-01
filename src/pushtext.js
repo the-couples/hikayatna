@@ -9,6 +9,10 @@ window.__pushText=(kind,en,nm,fem,ofem)=>{
   if(kind.note){const th=kind.note==='thanks',t=String(kind.text||'').slice(0,120);return [(th?'💐 ':'📝 ')+nm,nm+(th?' sana teşekkür etti: ':' sana bir not yazdı: ')+t]}
   if(kind.call){const v=!!kind.video;return [(v?'📹 ':'📞 ')+nm,nm+(v?' seni görüntülü arıyor, cevaplamak için dokun':' seni arıyor, cevaplamak için dokun')]}
   if(kind.plike){const r=kind.reason?' · '+kind.reason:'';return ['❤️ '+nm,nm+' verdiğin puanları beğendi'+r]}
+  if(kind.secret)return ['🔒 '+nm,'Yeni gizli mesaj'];
+  if(kind.bg){const b=kind.bg,e=kind.ev,I={chess:'♟️ ',dama:'⚫⚪ ',uno:'🃏 '}[b]||'🎮 ',N={chess:'satranç',dama:'dama',uno:'UNO'}[b]||'';
+   const t=e==='won'?(b==='uno'?nm+' UNO elini kazandı! 😏':nm+(b==='chess'?' seni şah matla yendi! 😏':' seni damada yendi! 😏')):e==='draw'?'Oyun berabere bitti 🤝':e==='resign'?nm+' '+N+' oyununda pes etti, kazandın! 🏆':e==='caught'?nm+' seni yakaladı! UNO demeyi unuttun, +2':e==='d2'||e==='d4'?nm+' sana '+(e==='d2'?'+2':'+4')+' çektirdi 😈':e==='played'?nm+' oynadı':b==='chess'&&kind.san?nm+' '+kind.san+' oynadı — sıra sende':kind.caps?nm+' '+kind.caps+' taş aldı — sıra sende':'Sıra sende';
+   return [(e==='caught'?'🙊 ':I)+nm,t]}
   if(kind.missed)return ['📞 '+nm,'Cevapsız arama'];
   return null}
  if(kind==='kiss')return en?['💋 '+nm,nm+' sent you a big kiss 😘']:['💋 '+nm,(fem?'أرسلت':'أرسل')+' لك قبلة قوية 😘'];
@@ -27,5 +31,10 @@ window.__pushText=(kind,en,nm,fem,ofem)=>{
   return [(th?'💐 ':'📝 ')+nm,(th?(fem?'أرسلت لك شكرًا: ':'أرسل لك شكرًا: '):(fem?'كتبت لك ملاحظة: ':'كتب لك ملاحظة: '))+t]}
  if(kind.call){const v=!!kind.video,ic=v?'📹 ':'📞 ';return en?[ic+nm,nm+(v?' is video calling you, tap to answer':' is calling you, tap to answer')]:[ic+nm,(v?'مكالمة فيديو · ':'')+(fem?'تتصل':'يتصل')+' بك، '+(ofem?'اضغطي':'اضغط')+' للرد']}
  if(kind.plike){const r=kind.reason?' · '+kind.reason:'';return en?['❤️ '+nm,nm+' loved the points you gave'+r]:['❤️ '+nm,(fem?'أعجبتها':'أعجبته')+' النقاط التي منحتها'+r]}
+ if(kind.secret)return en?['🔒 '+nm,'New secret message']:['🔒 '+nm,'رسالة سرية جديدة'];
+ if(kind.bg){const b=kind.bg,e=kind.ev,I={chess:'♟️ ',dama:'⚫⚪ ',uno:'🃏 '}[b]||'🎮 ',ti=(e==='caught'?'🙊 ':I)+nm;
+  if(en){const t=e==='won'?(b==='uno'?nm+' won the UNO round! 😏':nm+(b==='chess'?' beat you by checkmate! 😏':' beat you at Dama! 😏')):e==='draw'?'The game ended in a draw 🤝':e==='resign'?nm+' resigned, you win! 🏆':e==='caught'?nm+' caught you! You forgot to say UNO, +2':e==='d2'||e==='d4'?nm+' made you draw '+(e==='d2'?'+2':'+4')+' 😈':e==='played'?nm+' played':b==='chess'&&kind.san?nm+' played '+kind.san+' — your turn':kind.caps?nm+' captured '+kind.caps+(kind.caps>1?' pieces':' piece')+' — your turn':'Your turn';return [ti,t]}
+  const F=(f,m)=>fem?f:m,k=kind.caps,t=e==='won'?(b==='uno'?F('فازت','فاز')+' بجولة أونو! 😏':F('فازت','فاز')+(b==='chess'?' عليك بكش مات! 😏':' عليك في الداما! 😏')):e==='draw'?'انتهت اللعبة بالتعادل 🤝':e==='resign'?F('استسلمت','استسلم')+(b==='dama'?' في الداما':'')+'، لقد فزت! 🏆':e==='caught'?F('أمسكت','أمسك')+' بك! نسيت أن تقول أونو، +2':e==='d2'||e==='d4'?F('جعلتك','جعلك')+' تسحب '+(e==='d2'?'+2':'+4')+' 😈':e==='played'?F('لعبت','لعب'):b==='chess'&&kind.san?F('لعبت ','لعب ')+kind.san+' — حان دورك':k?F('أكلت ','أكل ')+(k===1?'حجرًا':k===2?'حجرين':k+(k<=10?' أحجار':' حجرًا'))+' — حان دورك':'حان دورك';
+  return [ti,t]}
  if(kind.missed)return en?['📞 '+nm,'Missed call']:['📞 '+nm,'مكالمة فائتة'];
  return null};

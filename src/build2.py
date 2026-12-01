@@ -4,7 +4,7 @@ from extract import units,chunks_of
 D=os.path.dirname(os.path.abspath(__file__))
 keys=json.load(open(D+'/keys.json',encoding='utf-8'))
 tr={}
-for f in ['tr1.tsv','tr2.tsv','tr3.tsv','tr4.tsv','tr5.tsv','tr6.tsv','tr7.tsv','tr8.tsv','tr9.tsv','tr10.tsv','tr11.tsv','tr12.tsv','tr13.tsv','tr14.tsv','tr15.tsv','tr16.tsv','tr17.tsv','tr18.tsv','tr19.tsv','tr20.tsv','tr21.tsv','tr22.tsv']:
+for f in ['tr1.tsv','tr2.tsv','tr3.tsv','tr4.tsv','tr5.tsv','tr6.tsv','tr7.tsv','tr8.tsv','tr9.tsv','tr10.tsv','tr11.tsv','tr12.tsv','tr13.tsv','tr14.tsv','tr15.tsv','tr16.tsv','tr17.tsv','tr18.tsv','tr19.tsv','tr20.tsv','tr21.tsv','tr22.tsv','tr23.tsv']:
     for line in open(D+'/'+f,encoding='utf-8').read().split('\n'):
         if not line.strip(): continue
         p=line.split('\t')
@@ -61,6 +61,13 @@ def ltr(x,lang,loc,man):
         c=x.count(o)
         assert c>=1,(lang,o)
         x=x.replace(o,n)
+    # Arabic feminine suffix fragments have no meaning outside Arabic
+    x=re.sub(r"\((?:G\[[a-z.()]+\]==='f'|f)\?'ي':''\)","''",x)
+    x=x.replace("+(f?'':'ي'),","+'',").replace("+(f?'':'ي'):","+'':")
+    # count words: Arabic dual/plural rule only fits Arabic; English n!==1, Turkish keeps the singular after numbers
+    o2="function arN(n,a,b){return n+' '+(n>=3&&n<=10?b:a)}"
+    assert x.count(o2)==1
+    x=x.replace(o2,"function arN(n,a,b){return n+' '+(n===1?a:b)}" if lang=='en' else "function arN(n,a,b){return n+' '+a}")
     if lang=='tr':
         x,c=re.subn(r"\(e\.years===1\?' [^']*':' [^']*'\+e\.years\)","(' ('+e.years+'.)')",x)
         assert c>=1,'years'
