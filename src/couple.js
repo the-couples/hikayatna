@@ -169,3 +169,14 @@ document.addEventListener('change',async e=>{
   catch(x){a.toast('لم نتمكن من قراءة الصورة، جرّب صورة أخرى')}
 });
 })();
+
+/* ---------- performance: pause the animated sky whenever it is not visible ---------- */
+(function(){
+  let heroVis=true;
+  const upd=()=>{const off=document.hidden||!heroVis||document.body.classList.contains('chat-open');document.documentElement.classList.toggle('skyoff',off)};
+  const start=()=>{const h=document.getElementById('hero')||document.getElementById('sky');if(!h)return setTimeout(start,500);
+    try{new IntersectionObserver(es=>{heroVis=es[0].isIntersecting;upd()}).observe(h)}catch(x){}
+    try{new MutationObserver(upd).observe(document.body,{attributes:true,attributeFilter:['class']})}catch(x){}
+    document.addEventListener('visibilitychange',upd);upd()};
+  start();
+})();

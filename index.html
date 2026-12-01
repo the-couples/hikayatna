@@ -1170,6 +1170,13 @@ body.chat-open.kbopen main,body.chat-open.kbopen header,body.chat-open.kbopen .f
 /* moods: card style (#moodc); hide the older strip */
 #moods{display:none!important}
 
+/* ---------- performance: skip layout/paint of off-screen list items ---------- */
+#list .card,#plist .card,#v-us .card,#v-house .card,#v-wish .card,#v-cal .evr{content-visibility:auto;contain-intrinsic-size:auto 96px}
+/* decorative sky pauses when it can't be seen (scrolled away, chat open, app in background) */
+html.skyoff .sky,html.skyoff .sky *{animation-play-state:paused!important}
+/* moment cards: never split the weekday name across lines */
+.card .date{width:66px}.card .date span{display:block;white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
+
 .pw{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,6,24,.72);backdrop-filter:blur(8px);padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .pw[hidden]{display:none}
 html.pw-on body{overflow:hidden}
@@ -2996,7 +3003,7 @@ function renderAlbum(){queueFeed();
  const list=albList();
  $('#albn').textContent=photos.length?arN(photos.length,'صورة','صور'):'';$('#albdl').hidden=!list.length;
  if(!list.length){el.innerHTML='<div class="empty"><h3>'+(albF==='fav'&&photos.length?'لا توجد مفضّلة بعد':'ألبوم ذكرياتكما')+'</h3>'+(albF==='fav'&&photos.length?'افتحا صورة واضغطا على القلب':'اضغطا على + واختارا أجمل صوركما معًا')+'</div>';return}
- el.innerHTML='<div class="alb">'+list.map(p=>'<button class="ph" data-ph="'+esc(p.id)+'" aria-label="'+esc(p.caption||'صورة')+'">'+(okImg(p.thumb)?'<img loading="lazy" alt="" src="'+p.thumb+'">':'')+(p.fav?'<svg><use href="#h"/></svg>':'')+'</button>').join('')+'</div>';
+ el.innerHTML='<div class="alb">'+list.map(p=>'<button class="ph" data-ph="'+esc(p.id)+'" aria-label="'+esc(p.caption||'صورة')+'">'+(okImg(p.thumb)?'<img loading="lazy" decoding="async" alt="" src="'+p.thumb+'">':'')+(p.fav?'<svg><use href="#h"/></svg>':'')+'</button>').join('')+'</div>';
 }
 function shrink(file,max,q,limit,square){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),img=new Image();
  img.onload=()=>{let w=img.naturalWidth,h=img.naturalHeight,sx=0,sy=0,sw=w,sh=h;
@@ -3304,7 +3311,7 @@ function close(){clearTimeout(sheetT);sheet.classList.remove('drag');sheet.style
 }
 function animateTab(t){const sec=$('#v-'+t);if(!sec)return;
  const items=[...sec.querySelectorAll('.tools,.albh,.month,.card,.sec,.ph,.empty,.pp')].slice(0,16);
- items.forEach(el=>el.classList.remove('pop-in'));void sec.offsetWidth;items.forEach((el,i)=>{el.style.animationDelay=(i*35)+'ms';el.classList.add('pop-in')});
+ items.forEach(el=>el.classList.remove('pop-in'));requestAnimationFrame(()=>requestAnimationFrame(()=>items.forEach((el,i)=>{el.style.animationDelay=(i*35)+'ms';el.classList.add('pop-in')})));
  setTimeout(()=>items.forEach(el=>{el.classList.remove('pop-in');el.style.animationDelay=''}),1200)}
 scrim.addEventListener('click',e=>{if(e.target===scrim)close()});
 const catChips=sel=>'<div class="chips" style="flex-wrap:wrap" id="fcat">'+CATS.map(c=>'<button type="button" class="chip" data-c="'+c.k+'" aria-pressed="'+(sel===c.k)+'"><i class="dot" style="background:'+c.c+'"></i>'+c.n+'</button>').join('')+'</div>';
@@ -3573,7 +3580,7 @@ document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.cl
  ['home',...TABS.map(t=>t[0])].forEach(v=>{const el=$('#v-'+v);if(el)el.hidden=v!==tab});$('#fab').classList.toggle('hide',tab==='stats'||tab==='games'||tab==='home');syncNav();window.scrollTo({top:0,behavior:'instant'});if(tab==='home')renderHome();animateTab(tab);try{Music.duck(tab==='games'||tvOpen||dvOpen)}catch(x){}});
 $('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;renderFilters();renderMoments()});
 $('#recapHint').addEventListener('click',()=>{const t=pd(today());sumM=new Date(t.getFullYear(),t.getMonth()-1,1);goTab('stats')});
-$('#q').addEventListener('input',e=>{q=e.target.value;renderMoments()});
+{let qT=0;$('#q').addEventListener('input',e=>{q=e.target.value;clearTimeout(qT);qT=setTimeout(renderMoments,140)})}
 $('#list').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;const m=moments.find(x=>x.id===b.dataset.edit);if(m&&m.cat==='sport')openWorkout(m);else openMoment(m)});
 $('#plist').addEventListener('click',async e=>{
  const ed=e.target.closest('[data-pedit]');if(ed)return openPlan(plans.find(p=>p.id===ed.dataset.pedit));
@@ -4228,6 +4235,17 @@ document.addEventListener('change',async e=>{
   try{const d=await shrink(f);await save({[a.me]:d});a.toast('حُفظت صورتك ✅')}
   catch(x){a.toast('لم نتمكن من قراءة الصورة، جرّب صورة أخرى')}
 });
+})();
+
+/* ---------- performance: pause the animated sky whenever it is not visible ---------- */
+(function(){
+  let heroVis=true;
+  const upd=()=>{const off=document.hidden||!heroVis||document.body.classList.contains('chat-open');document.documentElement.classList.toggle('skyoff',off)};
+  const start=()=>{const h=document.getElementById('hero')||document.getElementById('sky');if(!h)return setTimeout(start,500);
+    try{new IntersectionObserver(es=>{heroVis=es[0].isIntersecting;upd()}).observe(h)}catch(x){}
+    try{new MutationObserver(upd).observe(document.body,{attributes:true,attributeFilter:['class']})}catch(x){}
+    document.addEventListener('visibilitychange',upd);upd()};
+  start();
 })();
 
 /* \u0646\u0635 \u0627\u0644\u0625\u0634\u0639\u0627\u0631 \u0628\u0644\u063a\u0629 \u0627\u0644\u0634\u0631\u064a\u0643 \u0627\u0644\u0645\u0633\u062a\u0642\u0628\u0650\u0644 (fem: \u0627\u0644\u0645\u0631\u0633\u0644 \u0623\u0646\u062b\u0649\u060c ofem: \u0627\u0644\u0645\u0633\u062a\u0642\u0628\u0650\u0644 \u0623\u0646\u062b\u0649) */

@@ -88,6 +88,16 @@ rep("const FIC={kiss:","const FIC={scale:'<rect x=\"4\" y=\"4\" width=\"16\" hei
 rep("const en=ps.lang==='en',nm=WHO[me]||'';","const en=ps.lang==='tr'?'tr':ps.lang==='en',nm=WHO[me]||'';")
 rep("url:(en?'./en.html':'./')+'?open='","url:(en==='tr'?'./tr.html':en?'./en.html':'./')+'?open='")
 
+# ---- performance & smoothness (Hikayatna layer)
+# tab entrance: no forced synchronous reflow — restart the stagger on the next frame
+rep("items.forEach(el=>el.classList.remove('pop-in'));void sec.offsetWidth;items.forEach((el,i)=>{el.style.animationDelay=(i*35)+'ms';el.classList.add('pop-in')});",
+    "items.forEach(el=>el.classList.remove('pop-in'));requestAnimationFrame(()=>requestAnimationFrame(()=>items.forEach((el,i)=>{el.style.animationDelay=(i*35)+'ms';el.classList.add('pop-in')})));")
+# moments search: debounce so long lists don't re-render on every keystroke
+rep("$('#q').addEventListener('input',e=>{q=e.target.value;renderMoments()});",
+    "{let qT=0;$('#q').addEventListener('input',e=>{q=e.target.value;clearTimeout(qT);qT=setTimeout(renderMoments,140)})}")
+# album thumbnails decode off the main thread
+rep("'<img loading=\"lazy\" alt=\"\" src=\"'+p.thumb+'\">'","'<img loading=\"lazy\" decoding=\"async\" alt=\"\" src=\"'+p.thumb+'\">'")
+
 # ---- mood cards: neutral "(you)" in MSA
 rep("(mine?' (إنت'+(f?'ي':'')+')':'')","(mine?' (إنت)':'')")
 # chat info panel (v73): locale + simpler "not yet"

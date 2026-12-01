@@ -30,3 +30,10 @@
 .pushbar .px{border:0;background:none;color:inherit;opacity:.7;font-size:14px;padding:4px}
 /* moods: card style (#moodc); hide the older strip */
 #moods{display:none!important}
+
+/* ---------- performance: skip layout/paint of off-screen list items ---------- */
+#list .card,#plist .card,#v-us .card,#v-house .card,#v-wish .card,#v-cal .evr{content-visibility:auto;contain-intrinsic-size:auto 96px}
+/* decorative sky pauses when it can't be seen (scrolled away, chat open, app in background) */
+html.skyoff .sky,html.skyoff .sky *{animation-play-state:paused!important}
+/* moment cards: never split the weekday name across lines */
+.card .date{width:66px}.card .date span{display:block;white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
