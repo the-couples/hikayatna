@@ -9,6 +9,7 @@ const DAY=864e5;
 const A=()=>window.__app;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const native=()=>!!window.__NATIVE;
+const isIOS=()=>{try{return !!(window.Capacitor&&Capacitor.getPlatform&&Capacitor.getPlatform()==='ios')}catch(x){return false}};
 const P=()=>{const C=window.Capacitor;return C&&C.Plugins&&C.Plugins.Purchases};
 let couple=null,rcReady=false,pkgs=null,shown=false,busy=false;
 
@@ -43,7 +44,7 @@ async function syncInfo(info){
   if(!e)return false;
   const until=Date.parse(e.expirationDate||'')||Date.now()+35*DAY;
   if(!couple||!couple.premium||Math.abs((couple.premium.until||0)-until)>6e4){
-    try{await A().coupleSet({premium:{until,product:e.productIdentifier||'',store:'google',by:A().me||'',t:Date.now()}})}catch(x){}
+    try{await A().coupleSet({premium:{until,product:e.productIdentifier||'',store:isIOS()?'apple':'google',by:A().me||'',t:Date.now()}})}catch(x){}
   }
   return true;
 }
@@ -95,6 +96,9 @@ function paint(){
    <p class="pw-legal">يتجدد الاشتراك تلقائيًا ويمكن إلغاؤه في أي وقت من إعدادات Google Play. <a href="https://the-couples.github.io/hikayatna/legal/terms.html" target="_blank" rel="noopener">الشروط</a> · <a href="https://the-couples.github.io/hikayatna/legal/privacy.html" target="_blank" rel="noopener">الخصوصية</a></p>
    ${accHtml}
   </div>`;
+  if(isIOS())el.querySelectorAll('.pw-legal,.pw-note').forEach(n=>{n.innerHTML=n.innerHTML.replace(/Google Play/g,'App Store')});
+  /* the "≈ 50 TL / month" hint only makes sense when the store price is in lira */
+  const yp=pkgs&&pkgs.y&&pkgs.y.product;if(yp&&yp.currencyCode&&yp.currencyCode!=='TRY'){const sm=el.querySelector('.pw-plan.best small');if(sm)sm.hidden=true}
 }
 function show(block){
   blocking=!!block;

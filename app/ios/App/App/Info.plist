@@ -61,6 +61,7 @@
 	<string>يحفظ حكايتنا الصور التي تختار تنزيلها في معرض صورك.</string>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>audio</string>
 		<string>remote-notification</string>
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
