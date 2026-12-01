@@ -124,7 +124,8 @@ async function sendFcm(token, msg, open, env) {
   const r = await fetch('https://fcm.googleapis.com/v1/projects/' + sa.project_id + '/messages:send', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await fcmToken(env) },
     body: JSON.stringify({ message: { token, notification: { title: msg.title, body: msg.body }, data: { open: String(open || 'chat') },
-      android: { priority: 'high', notification: { tag: msg.tag, sound: 'default' } } } }) });
+      android: { priority: 'high', notification: { tag: msg.tag, sound: 'default' } },
+      apns: { headers: Object.assign({ 'apns-priority': '10' }, msg.tag ? { 'apns-collapse-id': String(msg.tag).slice(0, 64) } : {}), payload: { aps: { sound: 'default' } } } } }) });
   return r.status;
 }
 
