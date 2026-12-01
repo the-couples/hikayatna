@@ -1,0 +1,31 @@
+{
+  "name": "Hikayatna",
+  "short_name": "Hikayatna",
+  "description": "Sen ve partnerin için özel bir uygulama: anlar, fotoğraflar, planlar, evimiz ve daha fazlası.",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "./tr.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090c24",
+  "theme_color": "#1a2052",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

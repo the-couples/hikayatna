@@ -10,7 +10,7 @@ const en=()=>document.documentElement.lang==='en';
 
 const GET_URL='https://the-couples.github.io/hikayatna/get.html';
 function inviteText(){
-  const link=GET_URL+'?c='+encodeURIComponent(code())+(en()?'&lang=en':'');
+  const link=GET_URL+'?c='+encodeURIComponent(code())+(document.documentElement.lang!=='ar'?'&lang='+document.documentElement.lang:'');
   return 'انضمّ إليّ في حكايتنا 💞\nكود الدعوة: '+code()+'\nحمّل التطبيق من هنا: '+link;
 }
 async function copyCode(){

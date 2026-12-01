@@ -7,7 +7,7 @@ const W=k=>(A().WHO[k]||'');const fem=k=>A().G[k]==='f';const other=k=>k==='hass
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const todayIso=()=>iso(new Date());
 const pdate=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
-const LOC=()=>document.documentElement.lang==='en'?'en-GB':'ar-u-nu-latn';
+const LOC=()=>({en:'en-GB',tr:'tr-TR'})[document.documentElement.lang]||'ar-u-nu-latn';
 const fmtD=(s,o)=>pdate(s).toLocaleDateString(LOC(),o||{weekday:'long',day:'numeric',month:'long'});
 const save=(fn,ok)=>A().write(fn,ok);
 

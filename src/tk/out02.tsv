@@ -1,0 +1,300 @@
+602	Saat
+603	Mektubun «
+604	mektuplarından
+605	Görüntüle
+606	senden
+608	ulaştı,
+609	henüz açmadı
+610	henüz açmadı
+611	açılış:
+612	✓ açtı
+613	Ulaştı! Şimdi açabilirsin
+614	Kilitli · açılmasına
+615	Aç
+616	Geleceğe mektuplar
+617	Henüz sana mektup yok.
+618	Senin gönderdiklerin
+619	Mektup yaz
+620	Seçtiğin tarihe kadar kilitli kalır ve o zamana kadar kimse okuyamaz, denese bile.
+621	Mektubu düzenle
+622	geleceğe
+623	Başlık
+624	<input class="in" id="lt-t" maxlength="80" placeholder="ör. Düğün gecemiz için" value="
+625	Açılış tarihi
+626	Mektup
+627	İçinden geldiği gibi yaz…
+628	Kilitle ve gönder
+629	Mektup yükleniyor…
+630	Kaydedildi
+631	Kilitlendi ve gönderildi
+632	Kaydedilemedi. Firestore kurallarını kontrol et
+633	Silinemedi
+634	daha
+635	gün var açılmasına
+636	Mektup açılıyor…
+637	senin için
+638	Şu an açılamadı, sonra dene.
+639	→ 
+640	Puanlarımız
+641	Puan ver
+642	Henüz puan yok. İlk güzel davranış bir puanı hak ediyor!
+643	Birbirimize notlar
+644	">Açık (
+645	">Çözüldü (
+646	Not yaz
+647	Kişiden değil durumdan bahset ve bunun yerine ne istediğini söyle.
+648	Teşekkür
+649	Teşekkürler, anladım
+650	Anladım, dikkat edeceğim
+651	Açık not yok. Harika!
+652	Burada henüz bir şey yok
+653	Bir saniye, seni tanıyoruz…
+654	Kaç puan?
+655	Neden?
+656	ör. sabah kahvesiyle beni şaşırttı
+657	Ver
+658	Gönderilen
+659	Alınan
+660	Notu düzenle
+661	Ne tür?
+662	">Üzerinde çalışılacak bir şey
+663	">Teşekkür
+664	Ne söylemek istiyorsun?
+665	ör. haber vermeden geciktiğinde endişeleniyorum, lütfen mesaj at
+666	Not gönderildi
+667	Anladım
+668	Dikkat edeceğim
+669	Yanıtlamak ister misin? (isteğe bağlı)
+670	ör. haklısın, özür dilerim
+671	Tamam
+672	Güzel, çözülenlere taşındı
+673	Puanlar silindi
+674	Anı düzenle
+675	Yeni an
+676	Ne yaptınız?
+677	<input class="in" id="f-t" required maxlength="120" placeholder="ör. Deniz kenarında akşam yemeği" value="
+678	Hangi tür? ör. parti, alışveriş…
+679	Kim?
+680	Ne kadar güzeldi?
+681	Hatırlanacak bir şey
+682	Küçük bir detay, birinin söylediği bir şey, ne sipariş ettiğiniz…
+683	Ekle
+684	Değişiklikler kaydedildi
+685	Yeni an eklendi
+686	Planı düzenle
+687	Yapmak istediğimiz bir şey
+688	Nedir?
+689	<input class="in" id="p-t" required maxlength="120" placeholder="ör. Japon restoranını denemek" value="
+690	Tür
+691	Hangi tür?
+692	Varsa tarih (isteğe bağlı)
+693	Listeye eklendi
+694	Ayarlarımız
+695	🎨 Uygulamayı özelleştir (isimler, logo, bölümler)
+696	Doğum günün
+697	Uygulama sürümü:
+698	Giriş yaptığın kişi:
+699	. Her biriniz kendi doğum gününü, kilosunu ve boyunu düzenler.
+700	Henüz kim olduğunu seçmedin.
+701	Yedekleme
+702	Çıkış yap
+703	Hesabımı sil
+704	Hesabını silmek istediğine emin misin? Bu geri alınamaz
+705	Yedek hazırlanıyor…
+706	«Dosyalara Kaydet»i seç
+707	Yedek kaydedildi
+708	Merhaba! Sen kimsin?
+709	Not: seçtikten sonra hesabına bağlı kalır.
+710	Evet, benim
+711	Hoş geldin
+712	Olmadı, bu isim zaten alınmış olabilir
+713	Bu hesap tanınmıyor.
+714	Şu an kaydetmek için bağlantı yok
+715	Bu hesabın izni yok. Firestore kurallarını kontrol et.
+716	Depolama dolu
+717	Kaydedilemedi, tekrar dene
+718	Yaşasın! An olarak kaydedelim mi?
+719	Evet
+720	Sen
+721	Sen
+722	, hesap senin adına bağlandı
+723	Günaydın NAME ☀️🌸
+724	Günün senin kadar güzel geçsin 🤍
+725	Günün senin kadar parlak geçsin 🤍
+726	Hadi güne başlayalım ☀️
+727	Güzel bir gün geçir NAME 🌤️💙
+728	Sabahtan beri seni özledim 🥰
+729	Hoş geldin 💙
+730	İyi akşamlar NAME 🌅🧡
+731	Gün batımı seninle daha güzel ✨
+732	Gün batımı seninle daha güzel ✨
+733	Akşama doğru 🧡
+734	İyi geceler NAME 🌙✨
+735	Yıldızlar senin gözlerin gibi parlamıyor 💫
+736	Hoş geldin 🌙
+737	Hoş geldin 🌙
+738	NAME
+739	gün 💞
+741	>Erkek
+742	>Kadın
+743	Uygulamanı özelleştir
+744	Birinci isim
+745	İkinci isim
+746	Üstte görünen başlık (isteğe bağlı)
+747	İlişkiniz
+748	Nişanlı
+749	Evli
+750	Flört
+751	Logo (isteğe bağlı)
+752	Logo yükle
+753	Logo yok
+754	İstediğiniz bölümler
+755	>Sohbet
+756	>Öpücük butonu
+757	Partnerin için davet kodu
+758	Görsel okunamadı
+759	En az bir bölüm seç
+760	Özelleştirme kaydedildi
+761	Yeni bir sürüm mevcut
+762	Güncelle
+763	Verilerinize ulaşılamadı.
+764	Verilerinize ulaşılmaya çalışılıyor… internetini kontrol et.
+765	Bağlantı koptu. Uygulamayı kapatıp yeniden aç.
+766	Sadece görüntüleme iznin var. Partnerinden düzenleme izni iste.
+767	Mutlu
+768	Mutlu
+769	Seni özlüyorum
+770	Seni özlüyorum
+771	Rahat
+772	Rahat
+773	Yorgun
+774	Yorgun
+775	Stresli
+776	Stresli
+777	Üzgün
+778	Üzgün
+779	Hasta
+780	Hasta
+781	Bugün nasılsın?
+782	Henüz seçilmedi
+784	ruh halini görecek. Bir gün sonra kaybolur.
+785	Küçük bir not (isteğe bağlı)
+786	<input class="in" id="md-n" maxlength="80" placeholder="ör. uzun bir gün, seni özledim" value="
+787	Önce ruh halini seç
+788	Ruh halin gönderildi:
+789	🛒 Alışveriş
+790	🍲 Haftalık yemekler
+791	⏰ Hatırlatıcılar
+792	Listeye dön
+793	Aldım
+794	Acil
+795	Alan:
+796	İsteyen:
+797	Neye ihtiyacımız var? ör. ekmek, süt…
+798	Ekle
+799	ürün gerekli
+800	ürün gerekli
+801	Liste boş 🎉
+802	Evin neye ihtiyacı varsa yaz,
+803	anında görecek.
+804	Gizle
+805	Göster
+806	aldıklarımız (
+807	Alınanların hepsini temizle
+808	Eklendi
+809	ürün
+810	Listeye eklendi
+811	alınan ürün?
+812	Ürünü düzenle
+813	Ürün
+814	Miktar
+815	<input class="in" id="se-q" maxlength="20" placeholder="ör. 2 kg" value="
+816	<input class="in" id="se-n" maxlength="60" placeholder="Tür, marka…" value="
+817	> Acil
+818	Kaydedildi
+819	Silindi
+820	Haftanın yemeklerini planlayın ve malzemeleri tek dokunuşla alışverişe ekleyin.
+821	Yarın
+822	Öğle yemeği
+823	Akşam yemeği
+824	Henüz karar verilmedi · planlamak için dokun
+825	<input class="in" id="m-l" maxlength="60" placeholder="ör. Makluba" value="
+826	<input class="in" id="m-d" maxlength="60" placeholder="ör. Börek ve salata" value="
+827	Gereken malzemeler
+828	Virgülle ayır: pirinç, patlıcan, yoğurt
+830	🛒 Malzemeleri alışverişe ekle
+831	Önce malzemeleri yaz
+832	Eklendi:
+833	alışverişe
+834	Tüm malzemeler zaten listede
+835	Fatura
+836	Doktor
+837	İlaç
+838	Evrak ve yenilemeler
+839	Aile günü
+840	Diğer
+841	Tamam
+842	Gecikme:
+843	" aria-label="Tamam">
+844	Haftalık
+845	Aylık
+846	Yıllık
+847	Henüz hatırlatıcı yok
+848	Faturalar, doktor ziyaretleri, ilaçlar, yenilemeler ve aile günleri… hepsi tek yerde.
+849	Hatırlatıcıyı düzenle
+850	Yeni hatırlatıcı
+851	Neyi hatırlamalıyız?
+852	<input class="in" id="r-t" maxlength="80" required placeholder="ör. Elektrik faturası" value="
+853	Tür
+854	Saat (isteğe bağlı)
+855	Tekrar
+856	Bir kez
+857	Kimin görevi?
+858	İkimizin
+859	Hatırlatıcı eklendi
+860	Aferin 👏
+861	Tamam, bir dahaki sefere tekrar gelecek
+862	Evde patlamış mısır ve battaniyeyle film gecesi
+863	Daha önce hiç denemediğiniz bir yemeği birlikte pişirin
+864	Evde mum ışığında akşam yemeği
+865	Oyun gecesi: kartlar, Uno veya yapboz
+866	Eski fotoğraflara bakıp hikâyelerini anlatın
+867	Her biriniz diğerine bir mektup yazıp yüksek sesle okusun
+868	Sevdiğimiz eski şarkılar gecesi
+869	Yüz maskeleriyle bakım gecesi
+870	Yüksek bir yerden gün batımını izleyin
+871	Yeni bir kafe deneyin
+872	Deniz kenarında veya parkta uzun yürüyüş
+873	Dondurma turu: herkes diğerine bir tat seçsin
+874	Bowling veya bilardo
+875	Sepetle doğada piknik
+876	Sinema ve ardından akşam yemeği
+877	Semt pazarı, birbirinize küçük bir şey alın
+878	Hayallerimizi planlarken balkonda çay
+879	Çalma listemizle hedefsiz bir araba gezisi
+880	Bir kitap seçip birlikte okuyun
+881	Birlikte spor, ardından sağlıklı bir kahvaltı
+882	Uygulamada birlikte çizin ve çizimi saklayın
+883	Birbirimizde sevdiğimiz 10 şeyi yazın
+884	Turist gibi yakındaki bir otelde bir gece
+885	Kısa bir hafta sonu kaçamağı planlayın
+886	Sebepsiz sürpriz çiçek ve küçük bir hediye
+887	Şık giyinip özel bir akşam yemeği
+888	Birimizin diğeri için planladığı koca bir gün
+889	Evde
+890	Dışarıda
+891	Neredeyse bedava
+892	Özel gün
+893	✨ Buluşma fikirleri
+894	🎁 Dilekler ve hediyeler
+895	Bu akşam ne yapacağınızdan emin değil misiniz?
+896	Başka bir fikir
+897	Fikir öner
+898	Planlarımıza ekle
+899	">+ Plan
+900	«Planlar»a eklendi 💫
+901	" target="_blank" rel="noopener noreferrer">Bağlantı ↗
+902	🤫 Sen ayırttın
+903	Ayırtmayı kaldır
+904	Ben hediye edeceğim 🎁
+905	Dilekleri:

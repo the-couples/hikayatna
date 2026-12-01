@@ -11,6 +11,16 @@ for f in ['tr1.tsv','tr2.tsv','tr3.tsv','tr4.tsv','tr5.tsv','tr6.tsv','tr7.tsv',
         i=int(p[0]);ar=p[1] if len(p)>1 else '=';en=p[2] if len(p)>2 else ''
         k=keys[i]
         tr[k]=(k if ar=='=' else ar, k if en=='=' else en)
+import glob
+trk={}
+for f in sorted(glob.glob(D+'/tk/out*.tsv')):
+    for line in open(f,encoding='utf-8').read().split('\n'):
+        if not line.strip(): continue
+        p=line.split('\t',1);i=int(p[0]);v=p[1] if len(p)>1 else ''
+        trk[keys[i]]=v
+for k in list(tr):
+    v=trk.get(k,'=')
+    tr[k]=(tr[k][0],tr[k][1],tr[k][1] if v=='=' else v)
 missing=[k for k in keys if k not in tr]
 if missing: print('MISSING',len(missing),missing[:5]);sys.exit(1)
 src=open(D+'/merged.html',encoding='utf-8').read()
@@ -21,43 +31,57 @@ def localize(s,li):
         out.append(s[pos:a])
         new=[];p=0
         for x,y in chunks_of(t):
-            k=t[x:y];v=tr.get(k,(k,k))[li]
-            if li==1: v=v.replace("'",'’')
+            k=t[x:y];v=tr.get(k,(k,k,k))[li]
+            if li>=1: v=v.replace("'",'’')
             if q in "'`" and q in v: v=v.replace(q,'’')
             new.append(t[p:x]);new.append(v);p=y
         new.append(t[p:]);out.append(''.join(new));pos=b
     out.append(s[pos:]);return ''.join(out)
-LANGSW='''<script>(function(){try{var w=localStorage.getItem('hk-lang'),here=document.documentElement.lang;if(w&&w!==here&&!/[?&]stay/.test(location.search)){location.replace(w==='en'?'en.html':'./');}}catch(e){}})();window.__setLang=function(l){try{localStorage.setItem('hk-lang',l)}catch(e){}location.href=l==='en'?'en.html':'./'};</script>'''
+LANGSW='''<script>(function(){try{var w=localStorage.getItem('hk-lang'),here=document.documentElement.lang;if(w&&w!==here&&!/[?&]stay/.test(location.search)){location.replace(w==='en'?'en.html':w==='tr'?'tr.html':'./');}}catch(e){}})();window.__setLang=function(l){try{localStorage.setItem('hk-lang',l)}catch(e){}location.href=l==='en'?'en.html':l==='tr'?'tr.html':'./'};</script>'''
 def common(s,lang):
     s=s.replace('<meta charset="utf-8">','<meta charset="utf-8">\n'+LANGSW,1)
     return s
 ar=common(localize(src,0),'ar')
-en=localize(src,1)
-en=en.replace('<html lang="ar" dir="rtl">','<html lang="en" dir="ltr">',1)
-assert "const L='ar-u-nu-latn'" in en
-en=en.replace("const L='ar-u-nu-latn'","const L='en-GB'")
-en=en.replace('href="manifest.json"','href="manifest-en.json"')
-for o,n in [("(e.years===1?' first':' the'+e.years)","(' ('+e.years+')')"),
-             ("relLbl().replace('Date','Anniversary')","relLbl().replace(' date',' anniversary').replace('Date we met','Anniversary of meeting')"),
-             ("' &'+","' & '+"),
-             ("'<!DOCTYPE html><html lang=\"ar\" dir=\"rtl\">","'<!DOCTYPE html><html lang=\"en\" dir=\"ltr\">"),
-             (".fvi{display:block;text-align:right",".fvi{display:block;text-align:start"),
-             (".cb.tx .tm{position:absolute;left:10px;",".cb.tx .tm{position:absolute;right:10px;"),
-             (".favrm{position:absolute;top:9px;left:10px;",".favrm{position:absolute;top:9px;right:10px;"),
-             (".fvi .fh{padding-left:78px}",".fvi .fh{padding-right:78px}"),
-             ("padding:4px 2px 2px;direction:rtl}","padding:4px 2px 2px;direction:ltr}")]:
-    c=en.count(o)
-    assert c>=1,o
-    en=en.replace(o,n)
+def ltr(x,lang,loc,man):
+    x=x.replace('<html lang="ar" dir="rtl">','<html lang="'+lang+'" dir="ltr">',1)
+    assert "const L='ar-u-nu-latn'" in x
+    x=x.replace("const L='ar-u-nu-latn'","const L='"+loc+"'")
+    x=x.replace('href="manifest.json"','href="'+man+'"')
+    fx=[("' &'+","' & '+"),
+        ("'<!DOCTYPE html><html lang=\"ar\" dir=\"rtl\">","'<!DOCTYPE html><html lang=\""+lang+"\" dir=\"ltr\">"),
+        (".fvi{display:block;text-align:right",".fvi{display:block;text-align:start"),
+        (".cb.tx .tm{position:absolute;left:10px;",".cb.tx .tm{position:absolute;right:10px;"),
+        (".favrm{position:absolute;top:9px;left:10px;",".favrm{position:absolute;top:9px;right:10px;"),
+        (".fvi .fh{padding-left:78px}",".fvi .fh{padding-right:78px}"),
+        ("padding:4px 2px 2px;direction:rtl}","padding:4px 2px 2px;direction:ltr}")]
+    if lang=='en':
+        fx=[("(e.years===1?' first':' the'+e.years)","(' ('+e.years+')')"),
+            ("relLbl().replace('Date','Anniversary')","relLbl().replace(' date',' anniversary').replace('Date we met','Anniversary of meeting')")]+fx
+    for o,n in fx:
+        c=x.count(o)
+        assert c>=1,(lang,o)
+        x=x.replace(o,n)
+    if lang=='tr':
+        x,c=re.subn(r"\(e\.years===1\?' [^']*':' [^']*'\+e\.years\)","(' ('+e.years+'.)')",x)
+        assert c>=1,'years'
+    return x
+en=ltr(localize(src,1),'en','en-GB','manifest-en.json')
+trh=ltr(localize(src,2),'tr','tr-TR','manifest-tr.json')
 en=common(en,'en')
-# language switch buttons
-for name,s,lbl,to in [('ar',ar,'English','en'),('en',en,'العربية','ar')]:
+trh=common(trh,'tr')
+# language switch buttons (the two other languages)
+NAMES={'ar':'العربية','en':'English','tr':'Türkçe'}
+def sw(s,name):
+    others=[l for l in ['ar','en','tr'] if l!=name]
     o='<button type="button" class="lsw" id="l-fg" style="opacity:.7">'
     assert o in s, 'no l-fg in '+name
-    s=s.replace('</form></div><div class="onb"','<br><button type="button" class="lsw" onclick="__setLang(\''+to+'\')" style="text-decoration:none;opacity:.85">🌐 '+lbl+'</button></form></div><div class="onb"',1)
-    s=s.replace('<p class="small" style="opacity:.6">','<p class="small"><button type="button" class="chip" onclick="__setLang(\\\''+to+'\\\')">🌐 '+lbl+'</button></p><p class="small" style="opacity:.6">',1)
-    if name=='ar': ar=s
-    else: en=s
+    b1=''.join('<button type="button" class="lsw" onclick="__setLang(\''+l+'\')" style="text-decoration:none;opacity:.85;margin:0 6px">🌐 '+NAMES[l]+'</button>' for l in others)
+    s=s.replace('</form></div><div class="onb"','<br>'+b1+'</form></div><div class="onb"',1)
+    b2=' '.join('<button type="button" class="chip" onclick="__setLang(\\\''+l+'\\\')">🌐 '+NAMES[l]+'</button>' for l in others)
+    s=s.replace('<p class="small" style="opacity:.6">','<p class="small">'+b2+'</p><p class="small" style="opacity:.6">',1)
+    return s
+ar=sw(ar,'ar');en=sw(en,'en');trh=sw(trh,'tr')
 open(D+'/../index.html','w',encoding='utf-8').write(ar)
 open(D+'/../en.html','w',encoding='utf-8').write(en)
-print('ok',len(ar),len(en))
+open(D+'/../tr.html','w',encoding='utf-8').write(trh)
+print('ok',len(ar),len(en),len(trh))

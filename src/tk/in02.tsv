@@ -1,0 +1,300 @@
+602	Time
+603	Your letter «
+604	from your letters
+605	View
+606	from you
+608	arrived,
+609	has not opened it yet
+610	has not opened it yet
+611	opens
+612	✓ opened it
+613	It arrived! You can open it now
+614	Locked · opens in
+615	Open it
+616	Letters to the future
+617	No letters for you yet.
+618	Sent by you
+619	Write a letter
+620	It locks until a date you choose, and no one can read it before then, even if they try.
+621	Edit letter
+622	to the future
+623	Title
+624	<input class="in" id="lt-t" maxlength="80" placeholder="e.g. For our wedding night" value="
+625	Opens on
+626	Letter
+627	Write from your heart…
+628	Lock & send
+629	Loading letter…
+630	Saved
+631	Locked & sent
+632	Could not save. Check Firestore rules
+633	Could not delete
+634	still
+635	days until it opens
+636	Opening letter…
+637	for you
+638	Could not open it now, try later.
+639	to
+640	Our points
+641	Give points
+642	No points yet. The first nice thing deserves a point!
+643	Notes to each other
+644	">Open (
+645	">Resolved (
+646	Write a note
+647	Talk about the situation, not the person, and say what you would like instead.
+648	Thanks
+649	Thank you, got it
+650	Understood, I will pay attention
+651	No open notes. Great!
+652	Nothing here yet
+653	One moment, getting to know you…
+654	How many points?
+655	Why?
+656	e.g. surprised me with morning coffee
+657	Give
+658	Sent
+659	Taken
+660	Edit note
+661	What kind?
+662	">Something to work on
+663	">Thanks
+664	What do you want to say?
+665	e.g. when you are late without telling me I worry, please text me
+666	Note sent
+667	Got it
+668	I will pay attention
+669	Want to reply? (optional)
+670	e.g. you are right, sorry
+671	OK
+672	Nice, moved to resolved
+673	Points deleted
+674	Edit moment
+675	New moment
+676	What did you do?
+677	<input class="in" id="f-t" required maxlength="120" placeholder="e.g. Dinner by the sea" value="
+678	What type? e.g. party, shopping…
+679	Who?
+680	How lovely was it?
+681	Something to remember
+682	A small detail, something someone said, what you ordered…
+683	Add it
+684	Changes saved
+685	New moment added
+686	Edit plan
+687	Something we want to do
+688	What is it?
+689	<input class="in" id="p-t" required maxlength="120" placeholder="e.g. Try the Japanese restaurant" value="
+690	Type
+691	What type?
+692	Date if any (optional)
+693	Added to the list
+694	Our settings
+695	🎨 Customize the app (names, logo, sections)
+696	Your birthday
+697	App version:
+698	You are signed in as
+699	. Each of you edits their own birthday, weight and height.
+700	You have not chosen who you are yet.
+701	Backup
+702	Sign out
+703	Delete my account
+704	Are you sure you want to delete your account? This cannot be undone
+705	Preparing backup…
+706	Choose «Save to Files»
+707	Backup saved
+708	Hi! Who are you?
+709	Note: once you choose, it stays linked to your account.
+710	Yes, I am
+711	Welcome
+712	Did not work, this name may already be taken
+713	This account is not recognized.
+714	No connection to save right now
+715	This account has no permission. Check Firestore rules.
+716	Storage is full
+717	Could not save, try again
+718	Yay! Log it as a moment?
+719	Yes
+720	You are
+721	You are
+722	, and the account is linked to your name
+723	Good morning NAME ☀️🌸
+724	May your day be as lovely as you 🤍
+725	May your day be as bright as you 🤍
+726	Let us start our day ☀️
+727	Have a lovely day NAME 🌤️💙
+728	Missed you since this morning 🥰
+729	Come in 💙
+730	Good evening NAME 🌅🧡
+731	Sunset is prettier with you in it ✨
+732	Sunset is better with you in it ✨
+733	On to the evening 🧡
+734	Good evening NAME 🌙✨
+735	The stars do not shine like your eyes 💫
+736	Come in 🌙
+737	Come in 🌙
+738	NAME
+739	days 💞
+741	>Man
+742	>Woman
+743	Customize your app
+744	First name
+745	Second name
+746	Title shown at the top (optional)
+747	Your relationship
+748	Engaged
+749	Married
+750	Dating
+751	Logo (optional)
+752	Upload logo
+753	No logo
+754	Sections you want
+755	>Chat
+756	>Kiss button
+757	Invite code for your partner
+758	Could not read the image
+759	Choose at least one section
+760	Customization saved
+761	A new version is available
+762	Update
+763	Could not reach your data.
+764	Trying to reach your data… check your internet.
+765	Connection lost. Close and reopen the app.
+766	You have view-only access. Ask your partner for edit access.
+767	Happy
+768	Happy
+769	Missing you
+770	Missing you
+771	Relaxed
+772	Relaxed
+773	Tired
+774	Tired
+775	Stressed
+776	Stressed
+777	Sad
+778	Sad
+779	Sick
+780	Sick
+781	How are you today?
+782	Not set yet
+784	will see your mood. It disappears after a day.
+785	A little note (optional)
+786	<input class="in" id="md-n" maxlength="80" placeholder="e.g. long day, I miss you" value="
+787	Pick your mood first
+788	Your mood was sent to
+789	🛒 Shopping
+790	🍲 Weekly meals
+791	⏰ Reminders
+792	Back to the list
+793	Bought it
+794	Urgent
+795	Bought by
+796	Requested by
+797	What do we need? e.g. bread, milk…
+798	Add
+799	item needed
+800	items needed
+801	The list is empty 🎉
+802	Write what the house needs, and
+803	will see it instantly.
+804	Hide
+805	Show
+806	what we bought (
+807	Clear all bought
+808	Added
+809	items
+810	Added to the list
+811	bought items?
+812	Edit item
+813	Item
+814	Quantity
+815	<input class="in" id="se-q" maxlength="20" placeholder="e.g. 2 kg" value="
+816	<input class="in" id="se-n" maxlength="60" placeholder="Type, brand…" value="
+817	> Urgent
+818	Saved
+819	Deleted
+820	Plan the week meals and add ingredients to shopping in one tap.
+821	Tomorrow
+822	Lunch
+823	Dinner
+824	Not decided yet · tap to plan
+825	<input class="in" id="m-l" maxlength="60" placeholder="e.g. Maqluba" value="
+826	<input class="in" id="m-d" maxlength="60" placeholder="e.g. Pastries and salad" value="
+827	Ingredients we need
+828	Separate with commas: rice, eggplant, yogurt
+830	🛒 Add ingredients to shopping
+831	Write the ingredients first
+832	Added
+833	to shopping
+834	All ingredients are already on the list
+835	Bill
+836	Doctor
+837	Medicine
+838	Papers & renewals
+839	Family occasion
+840	Other
+841	Done
+842	Overdue by
+843	" aria-label="Done">
+844	Weekly
+845	Monthly
+846	Yearly
+847	No reminders yet
+848	Bills, doctor visits, medicine, renewals and family occasions… all in one place.
+849	Edit reminder
+850	New reminder
+851	What should we remember?
+852	<input class="in" id="r-t" maxlength="80" required placeholder="e.g. Electricity bill" value="
+853	Type
+854	Time (optional)
+855	Repeat
+856	Once
+857	Whose task?
+858	Both of us
+859	Reminder added
+860	Well done 👏
+861	Done, it will come back next time
+862	Movie night at home with popcorn and a blanket
+863	Cook a dish together you have never tried
+864	Candlelight dinner at home
+865	Game night: cards, Uno or a puzzle
+866	Browse old photos and tell their stories
+867	Each writes a letter to the other and reads it aloud
+868	Night of old songs we love
+869	Self-care night with face masks
+870	Watch the sunset from a high place
+871	Try a new café
+872	Long walk by the sea or in a park
+873	Ice cream tour: each picks a flavor for the other
+874	Bowling or billiards
+875	Picnic in nature with a basket
+876	Cinema and dinner after
+877	Local market, buy each other something small
+878	Tea on the balcony while planning our dreams
+879	A drive with no destination and our playlist
+880	Pick a book and read it together
+881	Work out together then a healthy breakfast
+882	Draw together in the app and keep the drawing
+883	Write 10 things we love about each other
+884	A night at a nearby hotel like tourists
+885	Plan a short weekend getaway
+886	Surprise flowers and a small gift for no reason
+887	Fancy dinner, dressed up
+888	A whole day planned by one of us for the other
+889	At home
+890	Going out
+891	Almost free
+892	Special occasion
+893	✨ Date ideas
+894	🎁 Wishes & gifts
+895	Not sure what to do tonight?
+896	Another idea
+897	Suggest an idea
+898	Add to our plans
+899	">+ Plan
+900	Added to «Plans» 💫
+901	" target="_blank" rel="noopener noreferrer">Link ↗
+902	🤫 Reserved by you
+903	Unreserve
+904	I will gift it 🎁
+905	Wishes of

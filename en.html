@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<script>(function(){try{var w=localStorage.getItem('hk-lang'),here=document.documentElement.lang;if(w&&w!==here&&!/[?&]stay/.test(location.search)){location.replace(w==='en'?'en.html':'./');}}catch(e){}})();window.__setLang=function(l){try{localStorage.setItem('hk-lang',l)}catch(e){}location.href=l==='en'?'en.html':'./'};</script>
+<script>(function(){try{var w=localStorage.getItem('hk-lang'),here=document.documentElement.lang;if(w&&w!==here&&!/[?&]stay/.test(location.search)){location.replace(w==='en'?'en.html':w==='tr'?'tr.html':'./');}}catch(e){}})();window.__setLang=function(l){try{localStorage.setItem('hk-lang',l)}catch(e){}location.href=l==='en'?'en.html':l==='tr'?'tr.html':'./'};</script>
 <meta name="app-ver" content="2026-11-28.116-h1">
 <script>try{var n=navigator;if((n.maxTouchPoints>1&&/Macintosh/.test(n.userAgent)||/iPad/.test(n.userAgent))&&(n.standalone||matchMedia("(display-mode: standalone)").matches))document.documentElement.classList.add("ipad")}catch(e){}</script>
 <script>document.documentElement.classList.add("nosp")</script><style>.nosp #splash{display:none!important}</style>
@@ -1159,7 +1159,7 @@ body.chat-open #scrim.on{z-index:80}
 <div class="login" id="login"><form id="lf"><div class="lheart">💞</div><h1 id="l-t">Hikayatna</h1><p id="l-sub" style="opacity:.75;margin:-8px 0 16px;font-size:14px">Sign in to your account</p>
 <input class="in" id="l-e" type="email" autocomplete="username" placeholder="Email" required dir="ltr">
 <input class="in" id="l-p" type="password" autocomplete="current-password" placeholder="Password" required dir="ltr">
-<button class="btn" type="submit" id="l-b">Sign in</button><div class="err" id="l-err"></div><button type="button" class="lsw" id="l-sw">No account? Create one</button><br><button type="button" class="lsw" id="l-fg" style="opacity:.7">Forgot your password?</button><br><button type="button" class="lsw" onclick="__setLang('ar')" style="text-decoration:none;opacity:.85">🌐 العربية</button></form></div><div class="onb" id="onb"><div class="box" id="onbx"></div></div>
+<button class="btn" type="submit" id="l-b">Sign in</button><div class="err" id="l-err"></div><button type="button" class="lsw" id="l-sw">No account? Create one</button><br><button type="button" class="lsw" id="l-fg" style="opacity:.7">Forgot your password?</button><br><button type="button" class="lsw" onclick="__setLang('ar')" style="text-decoration:none;opacity:.85;margin:0 6px">🌐 العربية</button><button type="button" class="lsw" onclick="__setLang('tr')" style="text-decoration:none;opacity:.85;margin:0 6px">🌐 Türkçe</button></form></div><div class="onb" id="onb"><div class="box" id="onbx"></div></div>
 <div class="viewer" id="viewer" role="dialog" aria-modal="true">
  <div class="vtop"><button class="vbtn" id="vx" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
  <div><button class="vbtn" id="vdl" aria-label="Download photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button><button class="vbtn" id="vfav" aria-label="Favorite"><svg><use href="#h"/></svg></button><button class="vbtn" id="ved" aria-label="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button><button class="vbtn" id="vdel" aria-label="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div></div>
@@ -1342,7 +1342,7 @@ function cmAct(a,cat){if(a==='spicy'){const d=cmDoc();const v=!spOn();chMeta.cm=
 function spChip(){return ''}
 function cmHtml(){const d=cmDoc(),f=G[me]==='f';let h='<div class="gcard cmcard" id="cmcard"><h2>Truth or dare 🎲</h2>'+spChip();
  const ok=d.by&&CMD[d.cat]&&CMD[d.cat][d.i]!=null;
- if(ok){const sp=d.cat.length>1,c=CMC[d.cat[0]],mine=d.by===me;h+='<div class="cmc cm-'+d.cat[0]+(d.rid!==cmFirstRid&&cmLastRid0?' cmnew':'')+'" data-rid="'+(d.rid||'')+'"><span class="cmtag">'+c[0]+' '+c[1]+' · '+(mine?(f?'for you':'for you'):(document.documentElement.lang==='en'?'for ':'to')+WHO[d.by])+'</span><div class="cmq">'+esc(cmTx(d.cat,d.i,d.by))+'</div></div>'}
+ if(ok){const sp=d.cat.length>1,c=CMC[d.cat[0]],mine=d.by===me;h+='<div class="cmc cm-'+d.cat[0]+(d.rid!==cmFirstRid&&cmLastRid0?' cmnew':'')+'" data-rid="'+(d.rid||'')+'"><span class="cmtag">'+c[0]+' '+c[1]+' · '+(mine?(f?'for you':'for you'):(document.documentElement.lang==='en'?'for ':document.documentElement.lang==='tr'?'':'to')+WHO[d.by])+'</span><div class="cmq">'+esc(cmTx(d.cat,d.i,d.by))+'</div></div>'}
  else h+='<p>'+(f?'Choose':'Choose')+' truth or dare and you will get a card. The card shows up for both of you.</p>';
  h+='<div class="cmtd"><button data-cm="draw" data-c="t" class="cm-t"><i>💬</i>Truth</button><button data-cm="draw" data-c="d" class="cm-d"><i>🔥</i>Dare</button></div>';
  return h+'</div>'}
@@ -2075,9 +2075,9 @@ setInterval(()=>{if(!document.hidden)fgPing(true)},15000);setTimeout(()=>fgPing(
 document.addEventListener('visibilitychange',()=>fgPing(!document.hidden));addEventListener('pagehide',()=>fgPing(false));
 const gNot={};function notifyGame(g,name){const n=Date.now();if(gNot[g]&&n-gNot[g]<600000)return;gNot[g]=n;const f=G[me]==='f';notifyOther('🎮 '+(WHO[me]||''),(f?'opened':'opened')+' the game «'+name+'», '+(f?'come play':'come play'),'game-'+g,g,{game:g})}
 function notifyOther(title,body,tag,target,kind){(async()=>{try{const o=other(me),ps=pushSubs[o];if(!ps||(!ps.sub&&!ps.fcm)||!PUSH_URL.startsWith('https'))return;{const om=chMeta[o]||{},n=Date.now();if((om.fg&&n-om.fg<25000)||(om.seen&&n-om.seen<20000&&om.fg!==0))return}
- const en=ps.lang==='en',nm=WHO[me]||'';const P=window.__pushText;if(P&&kind){const t=P(kind,en,nm,G[me]==='f',G[o]==='f');if(t){title=t[0];body=t[1]}}
+ const en=ps.lang==='tr'?'tr':ps.lang==='en',nm=WHO[me]||'';const P=window.__pushText;if(P&&kind){const t=P(kind,en,nm,G[me]==='f',G[o]==='f');if(t){title=t[0];body=t[1]}}
  const tok=await window.__idToken();
- const r=await fetch(PUSH_URL+'/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({subs:ps.sub?[ps.sub]:[],fcm:ps.fcm?[ps.fcm]:[],open:target||'chat',title,body,tag:tag||'chat',url:(en?'./en.html':'./')+'?open='+encodeURIComponent(target||'chat')}),keepalive:true});
+ const r=await fetch(PUSH_URL+'/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({subs:ps.sub?[ps.sub]:[],fcm:ps.fcm?[ps.fcm]:[],open:target||'chat',title,body,tag:tag||'chat',url:(en==='tr'?'./tr.html':en?'./en.html':'./')+'?open='+encodeURIComponent(target||'chat')}),keepalive:true});
  const j=await r.json().catch(()=>({}));if(j&&j.gone&&j.gone.length)db.doc('push/'+o).delete().catch(()=>{})}catch(x){}})()}
 function onPushDocs(docs){pushSubs={};docs.forEach(d=>pushSubs[d.id]=d);pushRefresh()}
 {const om=location.search.match(/[?&]open=([a-z:0-9_-]+)/i);if(om){const tg=decodeURIComponent(om[1]),t0=Date.now(),iv=setInterval(()=>{if(me&&db&&(window.__spDone||me==='hassan')){clearInterval(iv);setTimeout(()=>goTarget(tg),tg==='chat'?0:900);try{history.replaceState(null,'',location.pathname)}catch(x){}}else if(Date.now()-t0>15000)clearInterval(iv)},400)}}
@@ -2867,7 +2867,7 @@ function openSettings(){
  (me?'<label class="l" for="s-b">Your birthday</label><input class="in" id="s-b" type="date" value="'+esc(bdayOf(me))+'">':'')+
  (me?'<div class="srow savr"><span class="sava" id="s-ava" role="button" aria-label="Change your photo">'+(WHO[me]||'?').charAt(0)+'<i>📷</i></span><div><b>My profile photo</b><span>'+((WHO[other(me)]||'')+(G[other(me)]==='f'?' sees it':' sees it'))+'</span></div><div class="sbt"><button type="button" class="btn" id="s-avrm" style="padding:9px 12px">Remove</button><button type="button" class="btn" id="s-avch" style="padding:9px 14px">Change</button></div></div>':'')+'<div class="srow"><div><b>💾 Chat backup</b><span>All our messages and photos in one file saved to your phone</span></div><button type="button" class="btn" id="s-bak" style="flex:none;padding:9px 14px">Download</button></div>'+
  '<div class="srow"><div><b>🔔 Notifications</b></div><button type="button" class="swt" id="s-push" aria-label="Notifications" aria-pressed="'+(typeof pushIsOn==='function'&&pushIsOn())+'"></button></div>'+
- '<p class="small"><button type="button" class="chip" onclick="__setLang(\'ar\')">🌐 العربية</button></p><p class="small" style="opacity:.6">App version: '+APP_VER+(me&&(chMeta[other(me)]||{}).ver?' · version of '+WHO[other(me)]+': '+chMeta[other(me)].ver:'')+'</p>'+(me?'':'<p class="small">You have not chosen who you are yet.</p>')+'<div class="acts"><button class="btn pri" type="submit">Save</button></div><div class="acts" style="margin-top:10px"><button type="button" class="btn" id="bk">Backup</button><button type="button" class="btn del" id="lo">Sign out</button></div>'+(COUPLE&&!COUPLE.legacy?'<div class="acts" style="margin-top:10px"><button type="button" class="btn del" id="delacc" style="opacity:.8">Delete my account</button></div>':'')+'</form>');
+ '<p class="small"><button type="button" class="chip" onclick="__setLang(\'ar\')">🌐 العربية</button> <button type="button" class="chip" onclick="__setLang(\'tr\')">🌐 Türkçe</button></p><p class="small" style="opacity:.6">App version: '+APP_VER+(me&&(chMeta[other(me)]||{}).ver?' · version of '+WHO[other(me)]+': '+chMeta[other(me)].ver:'')+'</p>'+(me?'':'<p class="small">You have not chosen who you are yet.</p>')+'<div class="acts"><button class="btn pri" type="submit">Save</button></div><div class="acts" style="margin-top:10px"><button type="button" class="btn" id="bk">Backup</button><button type="button" class="btn del" id="lo">Sign out</button></div>'+(COUPLE&&!COUPLE.legacy?'<div class="acts" style="margin-top:10px"><button type="button" class="btn del" id="delacc" style="opacity:.8">Delete my account</button></div>':'')+'</form>');
  $('#cust').onclick=openCustomize;
  {const d=$('#delacc');if(d)d.onclick=()=>{close();toast('Are you sure you want to delete your account? This cannot be undone','Delete',()=>window.__deleteAccount&&window.__deleteAccount())}}
  $('#bk').onclick=()=>{close();backup()};try{avRender()}catch(x){}
@@ -3200,7 +3200,7 @@ const W=k=>(A().WHO[k]||'');const fem=k=>A().G[k]==='f';const other=k=>k==='hass
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const todayIso=()=>iso(new Date());
 const pdate=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
-const LOC=()=>document.documentElement.lang==='en'?'en-GB':'ar-u-nu-latn';
+const LOC=()=>({en:'en-GB',tr:'tr-TR'})[document.documentElement.lang]||'ar-u-nu-latn';
 const fmtD=(s,o)=>pdate(s).toLocaleDateString(LOC(),o||{weekday:'long',day:'numeric',month:'long'});
 const save=(fn,ok)=>A().write(fn,ok);
 
@@ -3521,7 +3521,7 @@ const en=()=>document.documentElement.lang==='en';
 
 const GET_URL='https://the-couples.github.io/hikayatna/get.html';
 function inviteText(){
-  const link=GET_URL+'?c='+encodeURIComponent(code())+(en()?'&lang=en':'');
+  const link=GET_URL+'?c='+encodeURIComponent(code())+(document.documentElement.lang!=='ar'?'&lang='+document.documentElement.lang:'');
   return 'Join me on Hikayatna 💞\nInvite code: '+code()+'\\nGet the app here: '+link;
 }
 async function copyCode(){
@@ -3683,6 +3683,17 @@ document.addEventListener('change',async e=>{
 
 /* \u0646\u0635 \u0627\u0644\u0625\u0634\u0639\u0627\u0631 \u0628\u0644\u063a\u0629 \u0627\u0644\u0634\u0631\u064a\u0643 \u0627\u0644\u0645\u0633\u062a\u0642\u0628\u0650\u0644 (fem: \u0627\u0644\u0645\u0631\u0633\u0644 \u0623\u0646\u062b\u0649\u060c ofem: \u0627\u0644\u0645\u0633\u062a\u0642\u0628\u0650\u0644 \u0623\u0646\u062b\u0649) */
 window.__pushText=(kind,en,nm,fem,ofem)=>{
+ if(en==='tr'){
+  if(kind==='kiss')return ['💋 '+nm,nm+' sana kocaman bir öpücük gönderdi 😘'];
+  if(!kind)return null;
+  if(kind.chat){const m=kind.chat;const b=m.stk?'🌟 Çıkartma':m.aud?'🎤 Sesli mesaj':m.afile?'🎵 '+String(m.aname||'Ses dosyası').slice(0,80):m.vid?(m.text?'🎥 '+m.text:'🎥 Video'):m.img?(m.text?'📷 '+m.text:'📷 Fotoğraf'):String(m.text||'').slice(0,160);return ['💬 '+nm,b]}
+  if(kind.game){const G={wyr:'Hangisini seçerdin',draw:'Hadi çizelim 🎨',touch:'Uzaktan dokunuş 🤍',tod:'Doğruluk mu cesaret mi 🎲'}[kind.game]||'bir oyun';return ['🎮 '+nm,nm+' «'+G+'» oyununu açtı, gel birlikte oynayalım']}
+  if(kind.points!==undefined){const p=kind.points,k=Math.abs(p);return [(p>0?'⭐ ':'🔻 ')+nm,nm+(p>0?' sana '+k+' puan verdi':' senden '+k+' puan aldı')+' · '+(kind.reason||'')]}
+  if(kind.note){const th=kind.note==='thanks',t=String(kind.text||'').slice(0,120);return [(th?'💐 ':'📝 ')+nm,nm+(th?' sana teşekkür etti: ':' sana bir not yazdı: ')+t]}
+  if(kind.call){const v=!!kind.video;return [(v?'📹 ':'📞 ')+nm,nm+(v?' seni görüntülü arıyor, cevaplamak için dokun':' seni arıyor, cevaplamak için dokun')]}
+  if(kind.plike){const r=kind.reason?' · '+kind.reason:'';return ['❤️ '+nm,nm+' verdiğin puanları beğendi'+r]}
+  if(kind.missed)return ['📞 '+nm,'Cevapsız arama'];
+  return null}
  if(kind==='kiss')return en?['💋 '+nm,nm+' sent you a big kiss 😘']:['💋 '+nm,(fem?'\u0623\u0631\u0633\u0644\u062a':'\u0623\u0631\u0633\u0644')+' \u0644\u0643 \u0642\u0628\u0644\u0629 \u0642\u0648\u064a\u0629 😘'];
  if(!kind)return null;
  if(kind.chat){const m=kind.chat;

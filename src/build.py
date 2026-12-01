@@ -84,6 +84,10 @@ rep("const copy={...w};delete copy.id;await write(()=>db.collection('weights').d
 rep("weights.forEach(w=>push(w.createdAt,w.by||w.who,'fit',","weights.forEach(w=>push(w.createdAt,w.by||w.who,'scale',")
 rep("const FIC={kiss:","const FIC={scale:'<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"4\"/><path d=\"M8.5 9.5a5 5 0 0 1 7 0M12 9.8l1.2-1.6\"/>',kiss:")
 
+# ---- Turkish: push language + deep link
+rep("const en=ps.lang==='en',nm=WHO[me]||'';","const en=ps.lang==='tr'?'tr':ps.lang==='en',nm=WHO[me]||'';")
+rep("url:(en?'./en.html':'./')+'?open='","url:(en==='tr'?'./tr.html':en?'./en.html':'./')+'?open='")
+
 # ---- mood cards: neutral "(you)" in MSA
 rep("(mine?' (إنت'+(f?'ي':'')+')':'')","(mine?' (إنت)':'')")
 # chat info panel (v73): locale + simpler "not yet"
@@ -107,7 +111,7 @@ rep("document.addEventListener('click',e=>{if(e.target.closest('#chav')&&me&&!do
     "document.addEventListener('click',e=>{if(")
 # ---- truth or dare (hasan-leen v110): gendered verb as whole words; English "for <name>" tag
 rep("'<p>اختار'+(f?'ي':'')+' صراحة","'<p>'+(f?'اختاري':'اختار')+' صراحة")
-rep("'لـ'+WHO[d.by]","(document.documentElement.lang==='en'?'for ':'لـ')+WHO[d.by]")
+rep("'لـ'+WHO[d.by]","(document.documentElement.lang==='en'?'for ':document.documentElement.lang==='tr'?'':'لـ')+WHO[d.by]")
 # ---- no welcome splash for anyone (2026-12-01)
 rep(" if(who==='hassan'&&(!COUPLE||COUPLE.legacy)){spDone=true;"," if(true){spDone=true;")
 rep('<style>.nosp #splash{display:none!important}</style>','<script>document.documentElement.classList.add("nosp")</script><style>.nosp #splash{display:none!important}</style>')

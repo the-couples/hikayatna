@@ -1,5 +1,16 @@
 /* نص الإشعار بلغة الشريك المستقبِل (fem: المرسل أنثى، ofem: المستقبِل أنثى) */
 window.__pushText=(kind,en,nm,fem,ofem)=>{
+ if(en==='tr'){
+  if(kind==='kiss')return ['💋 '+nm,nm+' sana kocaman bir öpücük gönderdi 😘'];
+  if(!kind)return null;
+  if(kind.chat){const m=kind.chat;const b=m.stk?'🌟 Çıkartma':m.aud?'🎤 Sesli mesaj':m.afile?'🎵 '+String(m.aname||'Ses dosyası').slice(0,80):m.vid?(m.text?'🎥 '+m.text:'🎥 Video'):m.img?(m.text?'📷 '+m.text:'📷 Fotoğraf'):String(m.text||'').slice(0,160);return ['💬 '+nm,b]}
+  if(kind.game){const G={wyr:'Hangisini seçerdin',draw:'Hadi çizelim 🎨',touch:'Uzaktan dokunuş 🤍',tod:'Doğruluk mu cesaret mi 🎲'}[kind.game]||'bir oyun';return ['🎮 '+nm,nm+' «'+G+'» oyununu açtı, gel birlikte oynayalım']}
+  if(kind.points!==undefined){const p=kind.points,k=Math.abs(p);return [(p>0?'⭐ ':'🔻 ')+nm,nm+(p>0?' sana '+k+' puan verdi':' senden '+k+' puan aldı')+' · '+(kind.reason||'')]}
+  if(kind.note){const th=kind.note==='thanks',t=String(kind.text||'').slice(0,120);return [(th?'💐 ':'📝 ')+nm,nm+(th?' sana teşekkür etti: ':' sana bir not yazdı: ')+t]}
+  if(kind.call){const v=!!kind.video;return [(v?'📹 ':'📞 ')+nm,nm+(v?' seni görüntülü arıyor, cevaplamak için dokun':' seni arıyor, cevaplamak için dokun')]}
+  if(kind.plike){const r=kind.reason?' · '+kind.reason:'';return ['❤️ '+nm,nm+' verdiğin puanları beğendi'+r]}
+  if(kind.missed)return ['📞 '+nm,'Cevapsız arama'];
+  return null}
  if(kind==='kiss')return en?['💋 '+nm,nm+' sent you a big kiss 😘']:['💋 '+nm,(fem?'أرسلت':'أرسل')+' لك قبلة قوية 😘'];
  if(!kind)return null;
  if(kind.chat){const m=kind.chat;

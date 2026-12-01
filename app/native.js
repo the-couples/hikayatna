@@ -28,7 +28,7 @@
   /* Native push (FCM). Only active when the build includes Firebase config. */
   /* iOS push needs Firebase Messaging + an APNs key; until then FCM push is Android-only. */
   if(Push&&window.__FCM&&C.getPlatform&&C.getPlatform()==='android'){
-    var lang=document.documentElement.lang==='en'?'en':'ar';
+    var lang=({en:'en',tr:'tr'})[document.documentElement.lang]||'ar';
     function save(tok){
       var t0=Date.now(),iv=setInterval(function(){
         var a=window.__app,me=a&&a.me,db=a&&a.db;
@@ -42,7 +42,7 @@
     Push.addListener('registration',function(r){if(r&&r.value)save(r.value)});
     Push.addListener('pushNotificationActionPerformed',function(a){
       try{var d=(a.notification&&a.notification.data)||{},o=d.open||'chat';
-        location.href=(lang==='en'?'en.html':'index.html')+'?open='+encodeURIComponent(o);}catch(e){}
+        location.href=(lang==='en'?'en.html':lang==='tr'?'tr.html':'index.html')+'?open='+encodeURIComponent(o);}catch(e){}
     });
     window.__nativePush=function(){
       return Push.checkPermissions().then(function(p){

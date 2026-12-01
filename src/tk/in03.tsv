@@ -1,0 +1,300 @@
+906	does not know
+907	does not know
+908	what you reserve
+911	has no wishes yet.
+912	Remind her
+913	Remind him
+914	gently 😉
+915	My wishes
+916	· write what you wish for so
+917	knows what to gift you
+918	+ New wish
+919	Edit wish
+920	New wish
+921	What do you wish for?
+922	<input class="in" id="w-t" maxlength="80" required placeholder="e.g. sports watch, perfume, a book…" value="
+923	Approx. price
+924	<input class="in" id="w-n" maxlength="60" placeholder="Color, size…" value="
+925	Link (optional)
+926	Saved
+927	Deleted
+928	Reservation canceled
+929	Reserved for you, your secret is safe 🤫
+930	Create a new account
+931	Create account
+932	Have an account? Sign in
+933	Enter your email above first
+934	We sent you an email to reset your password
+935	Did not work, check the email
+936	One moment…
+937	Firebase settings error in the file
+938	No internet connection
+939	This email already has an account, sign in instead
+940	Password must be at least 6 characters
+941	Invalid email
+942	Wrong email or password
+943	Welcome
+944	Let us set up your private space
+945	I am first, create our space
+946	My partner created it, I have a code
+947	Sign out
+948	Invite code
+949	Ask your partner for the code, it is in Settings
+950	Your birthday (optional)
+951	Join
+952	The code is 6 characters
+953	This code does not exist
+954	This space already has two people
+955	Did not work, try again
+956	Our space
+957	You can change everything later in Settings
+958	Who are you?
+959	Your name
+960	Partner name
+961	Their name
+962	Your special date
+963	Your logo (optional)
+964	Upload image
+965	What do you want in the app?
+966	Chat
+967	Kiss button
+968	Create our space 💞
+969	Enter both names
+970	Choose at least one section
+971	Setting up…
+972	All set!
+973	Send this code to your partner. They create an account and enter it to join you
+974	Share code
+975	Enter the app
+976	Get the app and create an account, then choose «I have a code» and enter:
+977	For security: sign out and back in, then delete the account
+978	Delete failed, try again
+979	Get Hikayatna on your phone
+980	Open the link in your browser to install
+981	Tap
+982	at the top and choose «Open in Safari», or copy the link into Safari.
+983	at the top and choose «Open in Chrome», or copy the link.
+984	Copy link
+985	Copied ✓
+986	Copy the link:
+987	Open the link in Safari
+988	Installing on iPhone only works from Safari. Copy the link and open it there.
+989	Tap the Share button
+990	below
+991	Scroll down and choose
+992	«Add to Home Screen»
+993	«Add»
+994	at the top, done 💞
+995	You get an icon like any app, and it runs faster.
+996	Install the app
+997	at the top and choose «Add to Home Screen» or «Install app».
+998	Our sections
+999	Coming up
+1000	Home
+1001	More
+1002	Notifications
+1003	Turn on notifications to get messages even when the app is closed
+1004	Turn on
+1005	Later
+1006	Happy birthday
+1007	Many more years together
+1008	sent you a big kiss 😘
+1009	sent you a big kiss 😘
+1010	New messages
+1011	" aria-label="Playback speed">
+1012	This phone does not support notifications, update your iPhone
+1013	Open the app from its Home Screen icon, not from Safari
+1014	Allow notifications in iPhone Settings → Hikayatna
+1015	Notifications on 🔔
+1016	Could not turn on notifications, try again
+1017	Notifications off 🔕
+1018	To get notifications, open the app from its Home Screen icon
+1019	🔔 Notifications
+1020	Chat messages and kisses, even when the app is closed
+1021	<button type="button" class="swt" id="s-push" aria-label="Notifications" aria-pressed="
+1022	sweet moments together
+1023	No moments yet
+1024	Our weight and workouts
+1025	upcoming
+1026	Our dates and occasions
+1027	Points, notes and letters
+1028	Draw together and more games
+1029	waiting for us
+1030	What we plan to do
+1031	Our story in numbers
+1032	Shopping, meals and reminders
+1033	Date ideas, wishes and gifts
+1034	days together
+1035	to wedding anniversary
+1036	to meeting anniversary
+1037	to engagement anniversary
+1038	Turn your speech into text
+1039	Listening…
+1040	is recording a voice message…
+1041	is recording a voice message…
+1042	Recording…
+1043	Recording…
+1045	is recording
+1046	is recording
+1047	a voice message
+1048	Turning your speech into text…
+1049	Did not catch anything clear, try again
+1050	Could not turn the audio into text, try again
+1051	opened
+1052	opened
+1053	the game «
+1055	come play
+1056	come play
+1057	Remote touch 🤍
+1058	point
+1059	2 points
+1060	gave you
+1061	gave you
+1062	took from you
+1063	took from you
+1064	sent you thanks:
+1065	sent you thanks:
+1066	wrote you a note:
+1067	wrote you a note:
+1068	· version of
+1069	Search the chat…
+1070	Older
+1071	Newer
+1072	Close search
+1073	<img alt="Photo" decoding="async" data-cimg="
+1074	edited
+1075	Seen and played ✓✓
+1076	Seen ✓✓ · not played yet
+1077	ا
+1078	ي
+1079	ه
+1080	No results
+1081	✏️ Edit message
+1082	Message not edited, try again
+1083	✏️ Edit
+1084	Speaker
+1085	Mute
+1086	End call
+1087	Answer
+1088	Voice call
+1089	Call failed, try again
+1090	Connection lost
+1091	Ringing…
+1092	is calling you, tap to answer
+1093	is calling you, tap to answer
+1094	No answer
+1095	No answer
+1096	Connecting…
+1097	Call declined
+1098	Call ended
+1099	Call cancelled
+1100	📞 Voice call ·
+1101	📞 Missed call
+1102	Missed call
+1103	Call failed
+1104	Declined the call
+1105	Call cancelled
+1106	is calling you
+1107	Could not switch to the earpiece on this phone
+1108	🔊 Speaker
+1109	📱 Earpiece
+1110	🔇 Mic muted
+1111	🎙️ Mic on
+1112	Would you rather
+1113	Back to the app
+1114	Back to the call
+1115	Tap again
+1116	📱 Phone earpiece (hold it to your ear)
+1117	📤 Sent
+1118	Seen
+1119	Seen
+1120	Not yet
+1121	Listened
+1122	Listened
+1123	Not
+1124	🎧 You listened
+1125	Allow
+1126	Allow
+1127	notifications in your phone settings
+1128	Subscription isn’t available right now, please try later
+1129	Subscribed 💞 Thank you both
+1130	Payment didn’t go through, please try again
+1131	Restore is available from the phone app
+1132	Subscription restored
+1133	No previous subscription found
+1134	Couldn’t restore
+1135	Hikayatna subscription
+1136	One subscription covers you both
+1137	Your subscription is active
+1138	Thank you! All features are unlocked for both partners.
+1139	Your free trial has ended
+1140	Subscribe to keep writing your story together. All your memories are safely kept.
+1141	Free trial left:
+1142	Best value
+1143	Yearly
+1144	about 50 TL a month
+1145	Monthly
+1146	Renews every month
+1147	Subscriptions are coming soon.
+1148	To subscribe, get the Hikayatna app on Google Play.
+1149	Restore a previous purchase
+1150	Sign out
+1151	Delete account
+1152	Close
+1153	💬 Private chat and calls
+1154	📸 Unlimited moments and album
+1155	🏠 Our home: shopping, meals and reminders
+1156	🔔 Instant notifications to your partner
+1157	👫 One subscription for both partners
+1158	Subscription renews automatically and can be cancelled anytime in Google Play settings.
+1159	Terms
+1160	Privacy
+1161	Subscriptions are coming soon
+1162	To subscribe, get the app on Google Play
+1163	Delete your account permanently? This can’t be undone.
+1164	💎 Subscription
+1165	· active
+1166	· free (founding couple)
+1167	trial days
+1168	Camera
+1169	🎥 Video
+1170	<img alt="Video" decoding="async" src="
+1171	This video is too long, pick one shorter than 6 minutes
+1172	Compressing…
+1173	Sending…
+1174	This video is too large and couldn’t be compressed, try a shorter one
+1175	The video wasn’t sent, please try again
+1176	⭐ Remove from favorites
+1177	⭐ Favorite
+1178	⭐ Added to favorites
+1179	Removed from favorites
+1180	Liked
+1181	Reaction
+1182	the points you gave
+1184	Message not found
+1185	⭐ Favorite messages
+1186	No favorite messages yet
+1187	Long-press any message you love and choose «⭐ Favorite»
+1188	🎤 Voice message ·
+1189	" aria-label="Remove from favorites">
+1190	Remove
+1191	Preparing the backup…
+1192	Do not close the app
+1193	Collecting
+1194	messages…
+1195	Collecting voice messages…
+1196	▶ Video ·
+1197	· edited
+1198	our-chat-
+1199	KB
+1200	MB
+1201	Backup ready
+1202	messages ·
+1203	Save to your phone
+1204	Backup failed
+1205	Please try again
+1206	💾 Backup
+1207	Include voice messages in the backup too? The file will be bigger.
+1208	Yes, with audio
+1209	Text and photos only
+1210	💾 Chat backup

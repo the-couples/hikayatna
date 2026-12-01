@@ -1,0 +1,300 @@
+302	My love
+303	Thinking of you
+304	I am upset with you
+305	Forgive me
+306	We are hungry
+307	You made me laugh so hard
+308	Amazing
+309	Waiting for you
+310	Thank you love
+311	Mine only
+312	My moon
+313	On my way
+314	You got this
+315	<img alt="Sticker" src="
+316	">✨ Our stickers
+317	">📸 Made by us (
+318	Sticker from photo
+319	This sticker was made by
+320	, only they can delete it
+321	Delete this sticker?
+322	Could not open this photo
+323	Make a sticker 🌟
+324	💗 Heart
+325	⚪ Circle
+326	⬜ Square
+327	Word on the sticker (optional)
+328	Save
+329	Save & send
+330	Sticker saved 🌟
+331	«stickers» must be added to Firestore rules
+332	Sticker not saved
+333	Play
+334	Recording is not supported on this phone
+335	Allow the app to use the microphone
+336	Message too short
+337	Message too long
+338	«chataudio» must be added to Firestore rules
+339	Audio not sent, try again
+340	Could not load audio
+341	Could not play audio
+342	Could not download it
+343	↩️ Reply
+344	📋 Copy
+345	🗑️ Delete
+346	Copied
+347	Not deleted
+348	Our future home 🏠
+349	Our first outing together
+350	A cat wearing glasses 🐱
+351	What we eat tonight 🍕
+352	Us in 50 years 👵👴
+353	Where we will travel ✈️
+354	A pet we want
+355	Our best memory
+356	Each other face in 10 seconds ⏱️
+357	Sea, sun and a cloud
+358	A big heart we both decorate
+359	A flower for you 🌷
+360	Our wedding 💍
+361	A sandcastle
+362	A singing fish 🐟
+363	A treehouse 🌳
+364	A snowman ⛄
+365	A plate of falafel 🧆
+366	Moon and stars 🌙
+367	Our dream garden
+368	Our next car 🚗
+369	Sweets we love 🍰
+370	What happened today
+371	A cartoon of us both
+372	A cute robot 🤖
+373	A flying balloon 🎈
+374	A city at night 🌃
+375	Morning coffee ☕
+376	Our own island 🏝️
+377	Anything that makes the other laugh 😂
+378	" aria-label="Color">
+379	Eraser
+380	«draw» must be added to Firestore rules
+381	Line not saved, try again
+382	is drawing with you 💛
+383	is drawing with you 💛
+384	is joining…
+385	is joining…
+386	💡 Draw:
+387	No line of yours to undo
+388	The canvas will be cleared for both of you
+389	Clear
+390	Draw something first 😄
+391	Our drawing together 🎨
+392	Drawing saved to our album 📸
+393	is here with you 💛
+394	is joining
+395	is joining
+396	is waiting for you
+397	for a remote touch
+398	Music on
+399	Music off
+400	added
+401	added
+402	logged
+403	logged
+404	gave
+405	gave
+406	sent
+407	sent
+408	wrote
+409	wrote
+410	opened
+411	opened
+412	replied
+413	replied
+414	liked
+415	liked
+416	Workout
+417	Moment
+418	Photo for the album
+419	Photos for the album
+420	New weight
+421	Plan
+422	You completed
+423	Appointment
+424	Thank-you note
+425	Note
+426	on
+427	The thank-you note
+428	The note
+429	Letter to the future
+430	Letter
+431	What happened today
+432	Nothing yet today · Latest:
+433	Nothing yet
+434	New
+435	Anything you add shows up here.
+436	See the whole week
+437	Latest updates
+438	Everything from the last 7 days.
+439	Nothing yet.
+440	What do you want to do together?
+441	Put your big and small dreams here: a restaurant to try, a trip, a movie…
+442	still waiting ·
+443	done
+444	Undo
+445	Done
+446	Last month
+447	Our month so far
+448	Our month in review
+449	<button class="nav" data-rm="1" aria-label="Next month"
+450	Dreams come true
+451	Best moment
+452	What we did most:
+453	Points
+454	Letters to the future ·
+455	Nothing logged this month.
+456	Stats come with moments
+457	Log a few things and come back
+458	Weeks in a row with a moment
+459	Average hearts
+460	Last 6 months
+461	What we love doing
+462	Who logs more
+463	and you completed
+464	of your plans
+465	Best moments
+466	Running
+467	Gym & weights
+468	Walking
+469	Swimming
+470	Ball
+471	Yoga & stretching
+472	Cycling
+473	Home workout
+474	Other
+475	Light
+476	Medium
+477	Hard
+478	Just me
+479	Edit workout
+480	New workout
+481	What did you train?
+482	What workout? e.g. tennis, boxing…
+483	With whom?
+484	Duration (min)
+485	When?
+486	How hard was it?
+487	Note (optional)
+488	<input class="in" id="wo-n" maxlength="200" placeholder="e.g. 5 km, legs, bench PR…" value="
+489	Log workout
+490	min
+491	Workout saved
+492	Workout logged 💪
+493	Workout deleted
+494	Undo
+495	Restored
+496	Recent workouts
+497	" aria-label="Edit">
+498	Weekly challenge
+499	week
+500	weeks
+501	in a row
+502	left:
+503	workouts
+504	to finish the challenge together ·
+505	Today is the last day
+506	days
+507	You finished this week challenge together! Well done
+508	· Together this month:
+509	Log a workout
+510	My weekly goal
+511	How many workouts a week?
+512	Workouts logged «together» count for both.
+513	Goal saved
+514	Goal reached!
+515	kg gained
+516	kg lost
+517	BMI
+518	· Healthy weight for height
+519	cm approx.
+520	kg
+521	⁩ kg this week
+522	No weight logged yet
+523	Start
+524	Goal
+525	" aria-label="Delete">×
+526	">Log my weight
+527	">My height & goal
+528	Numbers are approximate and BMI is only a general guide. Change weight gradually, ideally with a plan from a doctor or dietitian.
+529	" text-anchor="middle" font-size="14" fill="currentColor" opacity=".55" direction="ltr">Log your weight weekly to see the trend
+530	Log your weight,
+531	Weight (kg)
+532	Tip: weigh yourself at the same time each week, in the morning before eating.
+533	Weight logged
+534	Your height & goal
+535	Height (cm)
+536	Starting weight (kg)
+537	Goal (kg)
+538	Approx. healthy weight for this height
+539	Saved
+540	Weight deleted
+541	No favorites yet
+542	Your memories album
+543	Open a photo and tap the heart
+544	Tap + and pick your best photos together
+545	No connection right now
+546	Uploading
+547	Added
+548	photos
+549	failed
+550	Could not upload photos, try again
+551	Preparing photo…
+552	Could not load photo
+553	Photo ready
+554	Tap «Save» and choose «Save Image» to save it to your iPhone.
+555	Preparing
+556	photo ready
+557	photos ready
+558	Tap «Save all» and choose «Save Images» to save them to your iPhone.
+559	Save all
+560	· added by
+561	About this photo
+562	Caption
+563	<input class="in" id="ph-c" maxlength="200" placeholder="Where were we, what was the occasion…" value="
+564	Delete this photo?
+565	It will be deleted for both of you. The original stays in your phone gallery.
+566	No
+567	Yes, delete
+568	Deleted
+569	Restored
+570	Family
+571	Big day
+572	year
+573	years
+574	Next month
+575	Sat
+576	Sun
+577	Mon
+578	Tue
+579	Wed
+580	Thu
+581	Fri
+582	Nothing on this day.
+583	Add something to this day
+584	Coming up
+585	Add your first big day: a trip, a dinner, a wedding…
+586	Tomorrow
+587	· yearly
+588	Edit day
+589	Upcoming big day
+590	What is the occasion?
+591	<input class="in" id="e-t" required maxlength="120" placeholder="e.g. Our trip to Istanbul" value="
+592	Time (optional)
+593	Type
+594	What type? e.g. wedding, graduation…
+595	Repeats?
+596	">Once
+597	">Every year
+598	<input class="in" id="e-n" maxlength="200" placeholder="Where, with whom, what to prepare…" value="
+599	Add it
+600	Added to calendar
+601	Deleted
