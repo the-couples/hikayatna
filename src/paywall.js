@@ -2,7 +2,7 @@
 (function(){
 const TRIAL_DAYS=7;
 const FREE_PLANS=['beta'];          // الأزواج اللي سجّلوا بالنسخة التجريبية على الويب
-const RC_KEY_ANDROID='goog_IZdxTBWhvccpTkjBnrbjuXrDQOo',RC_KEY_IOS='';
+const RC_KEY_ANDROID='goog_IZdxTBWhvccpTkjBnrbjuXrDQOo',RC_KEY_IOS='appl_QjEZwLRNLDWtzcqcGqSBaHvuHLY';
 const RC_KEY=(()=>{try{return window.Capacitor&&Capacitor.getPlatform&&Capacitor.getPlatform()==='ios'?RC_KEY_IOS:RC_KEY_ANDROID}catch(x){return RC_KEY_ANDROID}})();                     // مفتاح RevenueCat العام لأندرويد (goog_...) — يُضاف لاحقًا
 const ENT='premium';
 const DAY=864e5;
