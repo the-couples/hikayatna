@@ -147,6 +147,19 @@ rep("av(me)+'<b>إنت</b>","av(me)+'<b>'+(document.documentElement.lang==='en'?
 i=s.rfind('</style>',0,s.find('</head>'));s=s[:i]+"\nhtml[dir=ltr] [data-chs=close] svg,html[dir=ltr] [data-dm=close] svg,html[dir=ltr] [data-un=close] svg,html[dir=ltr] [data-sec=close] svg{transform:scaleX(-1)}\n"+s[i:]
 # flirty female-player dares (CMD.df) assume a male partner
 rep("cat=lf&&CMD.df&&CMD.df.length&&Math.random()<.6?'df':cat+'s'","cat=lf&&G[other(me)]==='m'&&CMD.df&&CMD.df.length&&Math.random()<.6?'df':cat+'s'")
+# ---- video / audio-file messages need the push worker's /vid route (R2 binding VID):
+# uploads carry the Firebase token; the options stay hidden until the worker reports vid:true
+rep("function vidUpload(file,onp){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',PUSH_URL+'/vid');",
+    "function vidUpload(file,onp){return Promise.resolve(window.__idToken?window.__idToken().catch(()=>''):'').then(tok=>new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',PUSH_URL+'/vid');if(tok)x.setRequestHeader('Authorization','Bearer '+tok);")
+rep("x.send(file)})}","x.send(file)}))}")
+rep("const PUSH_URL='","const PUSH_URL=window.__PUSH_URL='")
+rep('<input type="file" id="chcamf" accept="image/*,video/*"','<input type="file" id="chcamf" accept="image/*"')
+i=s.rfind('</style>',0,s.find('</head>'));s=s[:i]+"\nhtml.novid #attov [data-att=vid],html.novid #attov [data-att=aud]{display:none!important}\n"+s[i:]
+k=s.rfind('</body>')
+s=s[:k]+"""<script>(function(){var h=document.documentElement,K='hk-vid';function on(v){h.classList.toggle('novid',!v);var c=document.getElementById('chcamf');if(c)c.accept=v?'image/*,video/*':'image/*';try{localStorage.setItem(K,v?'1':'0')}catch(e){}}
+var c0=null;try{c0=localStorage.getItem(K)}catch(e){}on(c0==='1');
+setTimeout(function(){try{fetch(window.__PUSH_URL,{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){on(!!(j&&j.vid))}).catch(function(){})}catch(e){}},1500)})();</script>
+"""+s[k:]
 s=re.sub(r'(<meta name="app-ver" content=")([^"]+)"',lambda m:m.group(1)+m.group(2)+'-h1"',s,count=1)
 open(D+'/merged.html','w',encoding='utf-8').write(s)
 print('merged',len(s))

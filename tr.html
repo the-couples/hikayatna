@@ -1222,6 +1222,8 @@ html.pw-on body{overflow:hidden}
 body.chat-open #scrim.on{z-index:80}
 
 html[dir=ltr] [data-chs=close] svg,html[dir=ltr] [data-dm=close] svg,html[dir=ltr] [data-un=close] svg,html[dir=ltr] [data-sec=close] svg{transform:scaleX(-1)}
+
+html.novid #attov [data-att=vid],html.novid #attov [data-att=aud]{display:none!important}
 </style>
 </head>
 <body>
@@ -1330,7 +1332,7 @@ html[dir=ltr] [data-chs=close] svg,html[dir=ltr] [data-dm=close] svg,html[dir=lt
 <div class="chbar"><button class="chjump" id="chjump" hidden aria-label="Son mesaja git">⬇️</button><div class="chreply" id="chrp" hidden><div id="chrpt"></div><button id="chrpx" aria-label="Yanıtı iptal et">✕</button></div><div class="chquick" id="chq"></div><div class="chemo" id="chemo" hidden></div><div class="chstk" id="chstk" hidden></div><input type="file" id="stkfile" accept="image/*" hidden><input type="file" id="stkimp" accept="image/png,image/webp,image/gif,image/*" multiple hidden>
 <div class="chrow"><button class="ib" id="chemob" aria-label="Emoji">😊</button><button class="ib" id="chstkb" aria-label="Çıkartmalar"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 21H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v6.5z"/><path d="M14.5 21v-3.5a3 3 0 0 1 3-3H21"/><circle cx="9" cy="10" r=".9" fill="currentColor"/><circle cx="15" cy="10" r=".9" fill="currentColor"/><path d="M8.8 13.6c1.6 1.3 4 1.3 5.4 0"/></svg></button><button class="ib" id="chpic" aria-label="Fotoğraf"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg></button><div class="chinw"><textarea id="chin" rows="1" placeholder="Bir mesaj yaz…" maxlength="2000"></textarea><button class="chdict" id="chdict" hidden type="button" aria-label="Konuşmanı yazıya çevir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/><path d="M19.5 2.5v3M18 4h3" stroke-width="1.6"/></svg><i class="spin"></i></button><button class="chcam" id="chcam" type="button" aria-label="Kamera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.6"/></svg></button></div><button class="chmic" id="chmic" aria-label="Sesli mesaj kaydet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button><button class="chsend hid" id="chsend" aria-label="Gönder"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5L3.6 10.6c-.8.3-.8 1.5.1 1.7l6.3 1.7 1.7 6.3c.2.9 1.4 1 1.7.1L20.5 3.5z" transform="scale(-1,1) translate(-24,0)"/></svg></button></div>
 <div class="chrec" id="chrec" hidden><button class="ib" id="chrecx" aria-label="İptal" style="width:44px;height:44px;font-size:20px">🗑️</button><div class="recst"><i class="rdot"></i><b class="dictl">Dinleniyor…</b><span id="chrect">0:00</span><span class="lv" id="chlv"><canvas id="chlvc"></canvas></span></div><button class="chsend" id="chrecs" aria-label="Sesi gönder"><svg class="ck" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><svg class="pl" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5L3.6 10.6c-.8.3-.8 1.5.1 1.7l6.3 1.7 1.7 6.3c.2.9 1.4 1 1.7.1L20.5 3.5z" transform="scale(-1,1) translate(-24,0)"/></svg></button></div>
-<input type="file" id="chfile" accept="image/*" multiple hidden><input type="file" id="chcamf" accept="image/*,video/*" capture="environment" hidden><input type="file" id="chaudf" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.opus,.flac" hidden><input type="file" id="chvidf" accept="video/*" multiple hidden></div></div>
+<input type="file" id="chfile" accept="image/*" multiple hidden><input type="file" id="chcamf" accept="image/*" capture="environment" hidden><input type="file" id="chaudf" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.opus,.flac" hidden><input type="file" id="chvidf" accept="video/*" multiple hidden></div></div>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tbtn"></button></div>
 
 <script>
@@ -2288,7 +2290,7 @@ function vidMeta(file){return new Promise(res=>{const u=URL.createObjectURL(file
  const fin=(poster)=>{if(done)return;done=true;const r={dur:isFinite(v.duration)?v.duration:0,w:v.videoWidth||0,h:v.videoHeight||0,poster:poster||'',url:u};try{v.removeAttribute('src');v.load()}catch(x){}res(r)};
  const grab=()=>{try{const W=v.videoWidth,Hh=v.videoHeight;if(!W||!Hh)return fin('');const sc=Math.min(1,480/Math.max(W,Hh)),c=document.createElement('canvas');c.width=Math.round(W*sc);c.height=Math.round(Hh*sc);c.getContext('2d').drawImage(v,0,0,c.width,c.height);fin(c.toDataURL('image/jpeg',.72))}catch(x){fin('')}};
  v.onloadeddata=()=>{try{v.currentTime=Math.min(.15,(v.duration||1)/2)}catch(x){grab()}};v.onseeked=grab;v.onerror=()=>fin('');setTimeout(()=>fin(''),6000);v.src=u;try{v.load()}catch(x){}})}
-function vidUpload(file,onp){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',PUSH_URL+'/vid');x.setRequestHeader('content-type',file.type||'video/mp4');x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded/e.total)};x.onload=()=>{try{if(x.status===200)res(JSON.parse(x.responseText).id);else rej(new Error(x.status===413?'size':'http'))}catch(e){rej(e)}};x.onerror=()=>rej(new Error('net'));x.send(file)})}
+function vidUpload(file,onp){return Promise.resolve(window.__idToken?window.__idToken().catch(()=>''):'').then(tok=>new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',PUSH_URL+'/vid');if(tok)x.setRequestHeader('Authorization','Bearer '+tok);x.setRequestHeader('content-type',file.type||'video/mp4');x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded/e.total)};x.onload=()=>{try{if(x.status===200)res(JSON.parse(x.responseText).id);else rej(new Error(x.status===413?'size':'http'))}catch(e){rej(e)}};x.onerror=()=>rej(new Error('net'));x.send(file)}))}
 function loadMB(){return window.MBC?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='mb.js?v=1';sc.onload=()=>window.MBC?res():rej(new Error('mb'));sc.onerror=()=>rej(new Error('mb'));document.head.appendChild(sc)})}
 async function vidCompress(file,meta,onp){await loadMB();const dur=meta.dur||0;let w=meta.w,h=meta.h;const L=Math.max(w,h);
  if(L>1280){const sc=1280/L;w=Math.round(w*sc/2)*2;h=Math.round(h*sc/2)*2}else{w=Math.round(w/2)*2;h=Math.round(h/2)*2}
@@ -2585,7 +2587,7 @@ function chMenu(id){const m=chat.find(x=>x.id===id);if(!m||m.del||!m.id||m._p)re
   if(e.target===w)w.remove()}}
 
 /* push notifications */
-const PUSH_URL='https://hikayatna-push.hmasri2016.workers.dev',VAPID_PUB='BPYFwKe6waz7tgSSQWRV--E-cEMPd2_1Tlvzl5kTIYF7UM0n5H_0qoKuw8Tz-QKLfCO7SopSR-P6jmJs9MjE7Xw';
+const PUSH_URL=window.__PUSH_URL='https://hikayatna-push.hmasri2016.workers.dev',VAPID_PUB='BPYFwKe6waz7tgSSQWRV--E-cEMPd2_1Tlvzl5kTIYF7UM0n5H_0qoKuw8Tz-QKLfCO7SopSR-P6jmJs9MjE7Xw';
 let pushSubs={},swReg=null;
 const pushOK=()=>!window.__nativePush&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -4431,5 +4433,8 @@ onAuthStateChanged(auth,async u=>{if(!u){L.classList.add('on');return}
  if(android)setTimeout(()=>{if(!dp&&box.hidden){B.innerHTML='Dokun <b style="display:inline">⋮</b> üstte ve «Ana Ekrana Ekle» veya «Uygulamayı yükle»yi seç.';show()}},4000);
 })();
 </script>
+<script>(function(){var h=document.documentElement,K='hk-vid';function on(v){h.classList.toggle('novid',!v);var c=document.getElementById('chcamf');if(c)c.accept=v?'image/*,video/*':'image/*';try{localStorage.setItem(K,v?'1':'0')}catch(e){}}
+var c0=null;try{c0=localStorage.getItem(K)}catch(e){}on(c0==='1');
+setTimeout(function(){try{fetch(window.__PUSH_URL,{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){on(!!(j&&j.vid))}).catch(function(){})}catch(e){}},1500)})();</script>
 </body>
 </html>

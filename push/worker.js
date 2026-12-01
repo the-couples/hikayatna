@@ -7,6 +7,7 @@
 //   VAPID_SUBJECT : mailto:you@example.com
 //   FIREBASE_PROJECT : hikayatna-app
 //   FCM_SA        : مفتاح حساب الخدمة (JSON) لإرسال إشعارات تطبيق الأندرويد عبر FCM
+// ربط R2 باسم VID (Bindings → R2 bucket) لتخزين الفيديو والملفات الصوتية في المحادثة عبر /vid
 
 const ORIGINS = ['https://the-couples.github.io', 'capacitor://localhost', 'http://localhost', 'https://localhost'];
 const te = new TextEncoder();
@@ -20,7 +21,7 @@ const concat = (...a) => { const n = a.reduce((s, x) => s + x.length, 0); const 
 function cors(req) {
   const o = req.headers.get('Origin') || '';
   const ok = ORIGINS.includes(o);
-  return { 'Access-Control-Allow-Origin': ok ? o : ORIGINS[0], 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Vary': 'Origin' };
+  return { 'Access-Control-Allow-Origin': ok ? o : ORIGINS[0], 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range', 'Access-Control-Expose-Headers': 'Content-Length, Content-Range, Accept-Ranges', 'Vary': 'Origin' };
 }
 const json = (req, body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...cors(req) } });
 
@@ -127,6 +128,39 @@ async function sendFcm(token, msg, open, env) {
   return r.status;
 }
 
+
+/* ---------- فيديو وملفات صوتية في المحادثة (R2) ---------- */
+const VID_MAX = 26e6;
+async function vidGet(req, env, id) {
+  if (!env.VID || !/^[a-f0-9-]{36}$/.test(id)) return new Response('not found', { status: 404, headers: cors(req) });
+  const rg = req.headers.get('Range');
+  const obj = await env.VID.get(id, rg ? { range: req.headers } : undefined);
+  if (!obj) return new Response('not found', { status: 404, headers: cors(req) });
+  const h = new Headers(cors(req));
+  obj.writeHttpMetadata(h);
+  h.set('Accept-Ranges', 'bytes'); h.set('Cache-Control', 'private, max-age=31536000, immutable'); h.set('ETag', obj.httpEtag);
+  if (rg && obj.range) {
+    const off = obj.range.offset || 0, len = obj.range.length != null ? obj.range.length : obj.size - off;
+    h.set('Content-Range', 'bytes ' + off + '-' + (off + len - 1) + '/' + obj.size); h.set('Content-Length', String(len));
+    return new Response(obj.body, { status: 206, headers: h });
+  }
+  h.set('Content-Length', String(obj.size));
+  return new Response(obj.body, { status: 200, headers: h });
+}
+async function vidPut(req, env, uid) {
+  if (!env.VID) return json(req, { error: 'no storage' }, 503);
+  const ct = (req.headers.get('Content-Type') || '').toLowerCase();
+  if (!/^(video|audio)\/[a-z0-9.+-]+$/.test(ct)) return json(req, { error: 'type' }, 415);
+  const n = +(req.headers.get('Content-Length') || 0);
+  if (n > VID_MAX) return json(req, { error: 'size' }, 413);
+  const buf = await req.arrayBuffer();
+  if (!buf.byteLength) return json(req, { error: 'empty' }, 400);
+  if (buf.byteLength > VID_MAX) return json(req, { error: 'size' }, 413);
+  const id = crypto.randomUUID();
+  await env.VID.put(id, buf, { httpMetadata: { contentType: ct }, customMetadata: { uid, t: String(Date.now()) } });
+  return json(req, { id });
+}
+
 /* ---------- حدّ بسيط لمنع الإساءة ---------- */
 const hits = new Map();
 function limited(uid) { const now = Date.now(); const a = (hits.get(uid) || []).filter(t => now - t < 60e3); a.push(now); hits.set(uid, a); return a.length > 40; }
@@ -135,13 +169,15 @@ export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
     const url = new URL(req.url);
-    if (req.method === 'GET') return json(req, { ok: true, service: 'hikayatna-push', vapid: env.VAPID_PUBLIC || null });
-    if (req.method !== 'POST' || (url.pathname !== '/notify' && url.pathname !== '/stt')) return json(req, { error: 'not found' }, 404);
+    if (req.method === 'GET' && url.pathname.startsWith('/vid/')) return vidGet(req, env, decodeURIComponent(url.pathname.slice(5)));
+    if (req.method === 'GET') return json(req, { ok: true, service: 'hikayatna-push', vapid: env.VAPID_PUBLIC || null, vid: !!env.VID });
+    if (req.method !== 'POST' || (url.pathname !== '/notify' && url.pathname !== '/stt' && url.pathname !== '/vid')) return json(req, { error: 'not found' }, 404);
     let uid;
     try { uid = await verifyFirebase((req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), env.FIREBASE_PROJECT || 'hikayatna-app'); }
     catch (e) { return json(req, { error: 'unauthorized' }, 401); }
     if (limited(uid)) return json(req, { error: 'slow down' }, 429);
     if (url.pathname === '/stt') return stt(req, env);
+    if (url.pathname === '/vid') return vidPut(req, env, uid);
     let d; try { d = await req.json(); } catch (e) { return json(req, { error: 'bad json' }, 400); }
     const subs = Array.isArray(d.subs) ? d.subs.slice(0, 6) : [];
     const msg = { title: String(d.title || '').slice(0, 80), body: String(d.body || '').slice(0, 200), tag: String(d.tag || 'hk').slice(0, 30), url: String(d.url || './').slice(0, 200) };
