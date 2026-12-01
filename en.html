@@ -1485,7 +1485,7 @@ function cmTx(cat,i,who){let t=(CMD[cat]||[])[i]||'';const o=other(who);t=t.repl
 function cmDoc(){return (chMeta&&chMeta.cm)||{}}
 function cmPick(cat,h){const hist=new Set((h||[]).filter(x=>x.startsWith(cat+':')).map(x=>+x.split(':')[1]));const n=CMD[cat].length;let pool=[];for(let i=0;i<n;i++)if(!hist.has(i))pool.push(i);if(!pool.length)pool=[...Array(n).keys()];return pool[Math.floor(Math.random()*pool.length)]}
 function cmAct(a,cat){if(a==='spicy'){const d=cmDoc();const v=!spOn();chMeta.cm={...d,spicy:v};renderGames();db.doc('chatmeta/cm').set({spicy:v},{merge:true}).catch(()=>{});try{Music.sfx.tick()}catch(x){}return}
- if(a!=='draw'||!CMD[cat])return;const d=cmDoc(),h=(d.h||[]).slice(-400);{const lf=G[me]==='f'&&cat==='d',pr=cat==='d'?(lf?.65:.35):SPR;if(spOn()&&Math.random()<pr)cat=lf&&CMD.df&&CMD.df.length&&Math.random()<.6?'df':cat+'s'}const i=cmPick(cat,h);h.push(cat+':'+i);try{Music.sfx.pop()}catch(x){}try{notifyGame('tod','Truth or dare')}catch(x){}
+ if(a!=='draw'||!CMD[cat])return;const d=cmDoc(),h=(d.h||[]).slice(-400);{const lf=G[me]==='f'&&cat==='d',pr=cat==='d'?(lf?.65:.35):SPR;if(spOn()&&Math.random()<pr)cat=lf&&G[other(me)]==='m'&&CMD.df&&CMD.df.length&&Math.random()<.6?'df':cat+'s'}const i=cmPick(cat,h);h.push(cat+':'+i);try{Music.sfx.pop()}catch(x){}try{notifyGame('tod','Truth or dare')}catch(x){}
  const nd={by:me,cat,i,h,rid:Date.now().toString(36),t:Date.now(),spicy:spOn()};chMeta.cm=nd;renderGames();db.doc('chatmeta/cm').set(nd).catch(()=>{})}
 function spChip(){return ''}
 function cmHtml(){const d=cmDoc(),f=G[me]==='f';let h='<div class="gcard cmcard" id="cmcard"><h2>Truth or dare 🎲</h2>'+spChip();

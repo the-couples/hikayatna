@@ -42,6 +42,9 @@ def common(s,lang):
     s=s.replace('<meta charset="utf-8">','<meta charset="utf-8">\n'+LANGSW,1)
     return s
 ar=common(localize(src,0),'ar')
+# big MSA card bank (cmx.js: truths, dares, would-you-rather) is Arabic only; en/tr keep the built-in translated banks
+assert ar.count("let cmxP=Promise.resolve();function cmxLoad(){")==1
+ar=ar.replace("let cmxP=Promise.resolve();function cmxLoad(){","let cmxP=null;function cmxLoad(){")
 def ltr(x,lang,loc,man):
     x=x.replace('<html lang="ar" dir="rtl">','<html lang="'+lang+'" dir="ltr">',1)
     assert "const L='ar-u-nu-latn'" in x

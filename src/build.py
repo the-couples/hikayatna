@@ -145,6 +145,8 @@ rep("(G[meta.by]==='f'?'اختارت':'اختار')+' كلمة السر. اكت�
 # player row label "إنت" means "you" (not "you are"); back chevrons face left in LTR
 rep("av(me)+'<b>إنت</b>","av(me)+'<b>'+(document.documentElement.lang==='en'?'You':document.documentElement.lang==='tr'?'Sen':'أنت')+'</b>",2)
 i=s.rfind('</style>',0,s.find('</head>'));s=s[:i]+"\nhtml[dir=ltr] [data-chs=close] svg,html[dir=ltr] [data-dm=close] svg,html[dir=ltr] [data-un=close] svg,html[dir=ltr] [data-sec=close] svg{transform:scaleX(-1)}\n"+s[i:]
+# flirty female-player dares (CMD.df) assume a male partner
+rep("cat=lf&&CMD.df&&CMD.df.length&&Math.random()<.6?'df':cat+'s'","cat=lf&&G[other(me)]==='m'&&CMD.df&&CMD.df.length&&Math.random()<.6?'df':cat+'s'")
 s=re.sub(r'(<meta name="app-ver" content=")([^"]+)"',lambda m:m.group(1)+m.group(2)+'-h1"',s,count=1)
 open(D+'/merged.html','w',encoding='utf-8').write(s)
 print('merged',len(s))
