@@ -37,3 +37,5 @@
 html.skyoff .sky,html.skyoff .sky *{animation-play-state:paused!important}
 /* moment cards: never split the weekday name across lines */
 .card .date{width:66px}.card .date span{display:block;white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
+
+.unhint{width:100%;max-width:520px;text-align:center;font-size:12.5px;opacity:.72;margin:2px 0 6px;line-height:1.5}

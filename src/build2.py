@@ -91,6 +91,34 @@ def sw(s,name):
     s=s.replace('<p class="small" style="opacity:.6">','<p class="small">'+b2+'</p><p class="small" style="opacity:.6">',1)
     return s
 ar=sw(ar,'ar');en=sw(en,'en');trh=sw(trh,'tr')
+
+# ---- "Last card": the UNO-style game ships under a generic name (UNO is a Mattel trademark), with an indirect hint
+DEUNO=[
+ ("أن تقول أونو","أن تقول «ورقة أخيرة»"),("أن يقول أونو","أن يقول «ورقة أخيرة»"),("بجولة أونو","بجولة «ورقة أخيرة»"),
+ ("قوانين أونو","قوانين «ورقة أخيرة»"),('"مونوبولي", "أونو"','"مونوبولي", "دومينو"'),("ورق، أونو، أو أحجية","ورق، دومينو، أو أحجية"),
+ ("أونو","ورقة أخيرة"),
+ ("forgot to say UNO",'forgot to say "Last card"'),("won the UNO round","won the Last Card round"),("UNO rules","Last Card rules"),
+ ("«UNO!»","«Last card!»"),(">UNO!<",">Last card!<"),("'UNO! 🔥'","'Last card! 🔥'"),("UNO 🃏","Last Card 🃏"),
+ ("notifyGame('uno','Uno')","notifyGame('uno','Last Card')"),('"Monopoly", "Uno"','"Monopoly", "Domino"'),
+ ("cards, Uno or a puzzle","cards, dominoes or a puzzle"),("kartlar, Uno veya yapboz","kartlar, domino veya yapboz"),
+ ("UNO demeyi unuttu","«Son kart» demeyi unuttu"),("UNO elini kazandı","Son Kart elini kazandı"),("UNO kuralları","Son Kart kuralları"),
+ ("uno:'UNO'","uno:'Son Kart'"),
+]
+TRUNO=[("«Last card!»","«Son kart!»"),(">Last card!<",">Son kart!<"),("'Last card! 🔥'","'Son kart! 🔥'"),("Last Card 🃏","Son Kart 🃏"),("notifyGame('uno','Last Card')","notifyGame('uno','Son Kart')")]
+UNHINT={'ar':'لعبة الأوراق الملوّنة الشهيرة التي تعرفانها… باسمٍ جديد 😉',
+        'en':'The famous colorful card game you already know… with a new name 😉',
+        'tr':'Zaten bildiğiniz o meşhur renkli kart oyunu… yeni bir isimle 😉'}
+def deuno(x,lang):
+    for a,b in DEUNO: x=x.replace(a,b)
+    if lang=='tr':
+        for a,b in TRUNO: x=x.replace(a,b)
+    o='<div class="chsp" id="unop"></div>'
+    assert x.count(o)==1,'unop'
+    x=x.replace(o,'<div class="unhint">'+UNHINT[lang]+'</div>'+o)
+    left=re.findall(r'(?<![A-Za-z0-9+/])(?:UNO|Uno)(?![A-Za-z0-9+/])|أونو',x)
+    assert not left,(lang,left)
+    return x
+ar=deuno(ar,'ar');en=deuno(en,'en');trh=deuno(trh,'tr')
 open(D+'/../index.html','w',encoding='utf-8').write(ar)
 open(D+'/../en.html','w',encoding='utf-8').write(en)
 open(D+'/../tr.html','w',encoding='utf-8').write(trh)
