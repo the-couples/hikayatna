@@ -200,3 +200,6 @@ function lockPair(n1,g1,n2,g2){
 }
 new MutationObserver(()=>{lockPair('inf-n1','inf-g1','inf-n2','inf-g2');lockPair('c-n1','c-g1','c-n2','c-g2')}).observe(document.documentElement,{childList:true,subtree:true});
 })();
+
+/* chat: editing a message is only allowed for 30 minutes after it was sent */
+window.__editExpired=function(){var l=(document.documentElement.lang||'ar').slice(0,2);return l==='en'?'Messages can only be edited within 30 minutes of sending':l==='tr'?'Mesajlar yalnızca gönderildikten sonraki 30 dakika içinde düzenlenebilir':'لا يمكن تعديل الرسالة بعد مرور نصف ساعة على إرسالها'};

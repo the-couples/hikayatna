@@ -2259,7 +2259,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&chOpen)ch
 setInterval(()=>{if(chOpen)chStatus();navAct()},1500);
 let chEdit=null;
 function clrDraft(){chin.value='';chGrow();try{localStorage.removeItem('hl-chat-draft')}catch(x){}}
-function setEdit(m){chReply=null;chEdit=m;$('#chrp').hidden=false;$('#chrpt').innerHTML='<b>✏️ تعديل الرسالة</b> · '+esc((m.text||'').slice(0,80));chin.value=m.text||'';chGrow();chin.focus();try{chin.setSelectionRange(chin.value.length,chin.value.length)}catch(x){}}
+function setEdit(m){if(Date.now()-m.t>=18e5){toast(window.__editExpired?window.__editExpired():'');return}chReply=null;chEdit=m;$('#chrp').hidden=false;$('#chrpt').innerHTML='<b>✏️ تعديل الرسالة</b> · '+esc((m.text||'').slice(0,80));chin.value=m.text||'';chGrow();chin.focus();try{chin.setSelectionRange(chin.value.length,chin.value.length)}catch(x){}}
 function setReply(m){if(chEdit){chEdit=null;clrDraft()}chReply=m?{id:m.id,by:m.by,text:m.stk?'🌟 ملصق':m.aud?'🎤 رسالة صوتية':m.afile?'🎵 '+(m.aname||'ملف صوتي'):m.img&&!m.text?'📷 صورة':(m.text||'').slice(0,120)}:null;$('#chrp').hidden=!chReply;if(chReply)$('#chrpt').innerHTML='<b>ردّ على '+esc(WHO[m.by]||'')+'</b> · '+esc(chReply.text)}
 $('#chrpx').onclick=()=>{if(chEdit){chEdit=null;$('#chrp').hidden=true;clrDraft()}else setReply(null)};
 function chGrow(){chin.style.height='44px';chin.style.height=Math.min(120,chin.scrollHeight+2)+'px';const has=!!chin.value.trim();$('#chsend').classList.toggle('hid',!has);$('#chmic').classList.toggle('hid',has)}
@@ -2270,7 +2270,7 @@ async function chSend(text,img,extra){text=(text||'').trim();if(!text&&!img&&!(e
  const tmp={...m,id:'tmp'+m.t,_p:1};chat.push(tmp);setReply(null);chStick=true;renderChat();try{CSnd.send()}catch(x){}
  try{await db.collection('chat').add(m);notifyOther('💬 '+(WHO[me]||''),m.stk?'🌟 ملصق':m.aud?'🎤 رسالة صوتية':m.afile?'🎵 '+(m.aname||'ملف صوتي'):m.vid?(m.text?'🎥 '+m.text:'🎥 فيديو'):m.img?(m.text?'📷 '+m.text:'📷 صورة'):m.text,'chat','chat',{chat:m});if(chMeta[me]&&chMeta[me].typing)db.doc('chatmeta/'+me).set({...chMeta[me],typing:0}).catch(()=>{})}
  catch(e){chat=chat.filter(x=>x!==tmp);if(text&&!chin.value){chin.value=text;chGrow()}renderChat();toast(e&&e.code==='permission-denied'?'يجب إضافة «chat» لقواعد Firestore':'لم تُرسل الرسالة، حاول مرة أخرى')}}
-$('#chsend').onclick=()=>{if(chEdit){const m=chEdit,nt=chin.value.trim();chEdit=null;$('#chrp').hidden=true;clrDraft();if(nt&&nt!==m.text){m.text=nt;m.edited=Date.now();renderChat();try{CSnd.send()}catch(x){}db.collection('chat').doc(m.id).update({text:nt,edited:m.edited}).catch(()=>toast('لم تُعدَّل الرسالة، حاول مرة أخرى'))}return}const t=chin.value;chin.value='';chGrow();try{localStorage.removeItem('hl-chat-draft')}catch(x){}chStick=true;chSend(t);chin.focus()};
+$('#chsend').onclick=()=>{if(chEdit&&Date.now()-chEdit.t>=18e5){chEdit=null;$('#chrp').hidden=true;chin.value='';chGrow();toast(window.__editExpired?window.__editExpired():'');return}if(chEdit){const m=chEdit,nt=chin.value.trim();chEdit=null;$('#chrp').hidden=true;clrDraft();if(nt&&nt!==m.text){m.text=nt;m.edited=Date.now();renderChat();try{CSnd.send()}catch(x){}db.collection('chat').doc(m.id).update({text:nt,edited:m.edited}).catch(()=>toast('لم تُعدَّل الرسالة، حاول مرة أخرى'))}return}const t=chin.value;chin.value='';chGrow();try{localStorage.removeItem('hl-chat-draft')}catch(x){}chStick=true;chSend(t);chin.focus()};
 chin.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!('ontouchstart' in window)){e.preventDefault();$('#chsend').click()}});
 let chKbWas=false;['#chq','#chemo'].forEach(sel=>{const el=$(sel);el.addEventListener('pointerdown',()=>{chKbWas=document.activeElement===chin},true);el.addEventListener('mousedown',e=>{if(e.target.closest('[data-qe],[data-ee]'))e.preventDefault()})});
 const chKeepKb=()=>{if(chKbWas&&document.activeElement!==chin){try{chin.focus({preventScroll:true})}catch(x){chin.focus()}}};
@@ -2601,7 +2601,7 @@ function chInfo(m){const o=other(me),on=WHO[o]||'',mine=m.by===me,rd=(chMeta[o]|
  return '<div class="inf">'+rows.map(r=>'<div><span>'+r[0]+'</span><b class="'+(r[1]===NOTYET?'no':'')+'">'+esc(r[1])+'</b></div>').join('')+'</div>'}
 function chMenu(id){const m=chat.find(x=>x.id===id);if(!m||m.del||!m.id||m._p)return;const mine=m.by===me;const my=(m.react||{})[me]||'';
  const w=document.createElement('div');w.className='chmenu';
- w.innerHTML='<div class="rx">'+CREACT.map(r=>'<button data-r="'+r+'" class="'+(r===my?'on':'')+'">'+r+'</button>').join('')+'</div><div class="pv">'+(m.stk?'🌟 ملصق ':'')+(m.aud?'🎤 رسالة صوتية ':'')+(m.afile?'🎵 '+esc(m.aname||'ملف صوتي')+' ':'')+(m.img?'📷 صورة ':'')+esc((m.text||'').slice(0,200))+'</div>'+chInfo(m)+'<div class="ac"><button data-a="reply">↩️ ردّ</button><button data-a="fav">'+((m.fav||{})[me]?'⭐ إزالة من المفضّلة':'⭐ مفضّلة')+'</button>'+(m.text?'<button data-a="copy">📋 انسخ</button>':'')+(mine&&m.text&&!m.aud&&!m.stk?'<button data-a="edit">✏️ عدّل</button>':'')+(mine?'<button data-a="del" class="dl">🗑️ احذف</button>':'')+'</div>';
+ w.innerHTML='<div class="rx">'+CREACT.map(r=>'<button data-r="'+r+'" class="'+(r===my?'on':'')+'">'+r+'</button>').join('')+'</div><div class="pv">'+(m.stk?'🌟 ملصق ':'')+(m.aud?'🎤 رسالة صوتية ':'')+(m.afile?'🎵 '+esc(m.aname||'ملف صوتي')+' ':'')+(m.img?'📷 صورة ':'')+esc((m.text||'').slice(0,200))+'</div>'+chInfo(m)+'<div class="ac"><button data-a="reply">↩️ ردّ</button><button data-a="fav">'+((m.fav||{})[me]?'⭐ إزالة من المفضّلة':'⭐ مفضّلة')+'</button>'+(m.text?'<button data-a="copy">📋 انسخ</button>':'')+(mine&&m.text&&!m.aud&&!m.stk&&Date.now()-m.t<18e5?'<button data-a="edit">✏️ عدّل</button>':'')+(mine?'<button data-a="del" class="dl">🗑️ احذف</button>':'')+'</div>';
  document.body.appendChild(w);['contextmenu','selectstart'].forEach(n=>w.addEventListener(n,e=>e.preventDefault()));
  w.onclick=async e=>{const r=e.target.closest('[data-r]'),a=e.target.closest('[data-a]');
   if(r){w.remove();const nv=r.dataset.r===my?'':r.dataset.r;m.react={...(m.react||{}),[me]:nv};renderChat();try{CSnd.react()}catch(x){}try{await db.collection('chat').doc(m.id).update({['react.'+me]:nv})}catch(x){try{await db.collection('chat').doc(m.id).update({react:m.react})}catch(y){}}return}
@@ -4299,6 +4299,9 @@ function lockPair(n1,g1,n2,g2){
 }
 new MutationObserver(()=>{lockPair('inf-n1','inf-g1','inf-n2','inf-g2');lockPair('c-n1','c-g1','c-n2','c-g2')}).observe(document.documentElement,{childList:true,subtree:true});
 })();
+
+/* chat: editing a message is only allowed for 30 minutes after it was sent */
+window.__editExpired=function(){var l=(document.documentElement.lang||'ar').slice(0,2);return l==='en'?'Messages can only be edited within 30 minutes of sending':l==='tr'?'Mesajlar yalnızca gönderildikten sonraki 30 dakika içinde düzenlenebilir':'لا يمكن تعديل الرسالة بعد مرور نصف ساعة على إرسالها'};
 
 /* \u0646\u0635 \u0627\u0644\u0625\u0634\u0639\u0627\u0631 \u0628\u0644\u063a\u0629 \u0627\u0644\u0634\u0631\u064a\u0643 \u0627\u0644\u0645\u0633\u062a\u0642\u0628\u0650\u0644 (fem: \u0627\u0644\u0645\u0631\u0633\u0644 \u0623\u0646\u062b\u0649\u060c ofem: \u0627\u0644\u0645\u0633\u062a\u0642\u0628\u0650\u0644 \u0623\u0646\u062b\u0649) */
 window.__pushText=(kind,en,nm,fem,ofem)=>{

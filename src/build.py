@@ -176,6 +176,10 @@ setTimeout(function(){try{fetch(window.__PUSH_URL,{cache:'no-store'}).then(funct
 s=re.sub(r'(<meta name="app-ver" content=")([^"]+)"',lambda m:m.group(1)+m.group(2)+'-h1"',s,count=1)
 # WKWebView (iPhone app) reports 'serviceWorker' in navigator but navigator.serviceWorker is undefined:
 # the unguarded register() threw at top level and stopped the whole app script (no games, no invite, no "me").
+# chat: a message can only be edited within 30 minutes of sending it
+rep("(mine&&m.text&&!m.aud&&!m.stk?'<button data-a=\"edit\"","(mine&&m.text&&!m.aud&&!m.stk&&Date.now()-m.t<18e5?'<button data-a=\"edit\"")
+rep("function setEdit(m){chReply=null;","function setEdit(m){if(Date.now()-m.t>=18e5){toast(window.__editExpired?window.__editExpired():'');return}chReply=null;")
+rep("$('#chsend').onclick=()=>{if(chEdit){const m=chEdit,nt=chin.value.trim();","$('#chsend').onclick=()=>{if(chEdit&&Date.now()-chEdit.t>=18e5){chEdit=null;$('#chrp').hidden=true;chin.value='';chGrow();toast(window.__editExpired?window.__editExpired():'');return}if(chEdit){const m=chEdit,nt=chin.value.trim();")
 # version numbers read backwards in RTL ("h1-01.144-12-2026"): isolate them as LTR
 rep("'+APP_VER+(me&&","'+'<bdi dir=\"ltr\">'+APP_VER+'</bdi>'+(me&&")
 # store app: the push banner must not tell people to open the app "from its Home Screen icon" (that's the web/PWA hint)
