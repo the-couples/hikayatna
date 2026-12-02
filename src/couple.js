@@ -180,3 +180,23 @@ document.addEventListener('change',async e=>{
     document.addEventListener('visibilitychange',upd);upd()};
   start();
 })();
+
+/* ---------- كل شريك يعدّل معلوماته الشخصية فقط (الاسم والجنس) ---------- */
+(function(){
+const A=()=>window.__app;
+const T={ar:{me:'اسمك',pt:'اسم شريكك',ptf:'اسم شريكتك',lock:'يعدّله شريكك من حسابه',lockf:'تعدّله شريكتك من حسابها'},
+ en:{me:'Your name',pt:'Your partner’s name',ptf:'Your partner’s name',lock:'Your partner edits this from their account',lockf:'Your partner edits this from their account'},
+ tr:{me:'Adın',pt:'Partnerinin adı',ptf:'Partnerinin adı',lock:'Bunu partnerin kendi hesabından düzenler',lockf:'Bunu partnerin kendi hesabından düzenler'}}[(document.documentElement.lang||'ar').slice(0,2)]||null;
+function lockPair(n1,g1,n2,g2){
+  const a=A();if(!a||!a.me)return;const n=document.getElementById(n1);if(!n||n.dataset.lk)return;
+  const mine=a.me==='hassan'?[n1,g1]:[n2,g2],other=a.me==='hassan'?[n2,g2]:[n1,g1];
+  const t=T||{me:'',pt:'',lock:''};const fem=(a.G&&a.G[a.me==='hassan'?'leen':'hassan'])==='f';
+  [n1,n2].forEach(id=>{const e=document.getElementById(id);if(e)e.dataset.lk=1});
+  const lab=id=>{const e=document.getElementById(id);const row=e&&e.parentElement;const l=row&&row.previousElementSibling;return l&&l.classList.contains('l')?l:null};
+  const lm=lab(mine[0]),lo=lab(other[0]);if(lm&&t.me)lm.textContent=t.me;if(lo&&t.pt)lo.textContent=fem?t.ptf:t.pt;
+  other.forEach(id=>{const e=document.getElementById(id);if(e){e.disabled=true;e.setAttribute('aria-readonly','true');e.style.opacity='.6'}});
+  const oe=document.getElementById(other[0]);if(oe&&t.lock){const p=document.createElement('p');p.className='small';p.style.margin='4px 2px 0';p.textContent=fem?t.lockf:t.lock;oe.parentElement.insertAdjacentElement('afterend',p)}
+
+}
+new MutationObserver(()=>{lockPair('inf-n1','inf-g1','inf-n2','inf-g2');lockPair('c-n1','c-g1','c-n2','c-g2')}).observe(document.documentElement,{childList:true,subtree:true});
+})();

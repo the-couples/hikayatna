@@ -7,17 +7,17 @@ const plat=()=>{try{return C().getPlatform()}catch(x){return 'web'}};
 const FA=()=>(C()&&C().Plugins&&C().Plugins.FirebaseAuthentication)||null;
 const L=(document.documentElement.lang||'ar').slice(0,2);
 const T={
- ar:{apple:'المتابعة باستخدام Apple',google:'المتابعة باستخدام Google',or:'أو',email:'الدخول بالبريد الإلكتروني',back:'رجوع',
+ ar:{again:'لحماية حسابك، اختر حساب Google مرة أخرى لتأكيد الحذف',apple:'المتابعة باستخدام Apple',google:'المتابعة باستخدام Google',or:'أو',email:'الدخول بالبريد الإلكتروني',back:'رجوع',
      sub:'مساحتكما الخاصة، معًا 💞',wait:'لحظة…',cancel:'',net:'لا يوجد اتصال بالإنترنت',
      exists:'هذا البريد مسجّل من قبل بكلمة مرور. ادخل بالبريد الإلكتروني.',fail:'لم ينجح تسجيل الدخول، حاول مرة أخرى',
      terms:'بالمتابعة، أنت توافق على <a href="legal/terms.html" target="_blank">الشروط</a> و<a href="legal/privacy.html" target="_blank">سياسة الخصوصية</a>.',
      reauth:'لحماية حسابك، أكّد هويتك مرة أخرى قبل الحذف.'},
- en:{apple:'Continue with Apple',google:'Continue with Google',or:'or',email:'Sign in with email',back:'Back',
+ en:{again:'To protect your account, pick your Google account again to confirm',apple:'Continue with Apple',google:'Continue with Google',or:'or',email:'Sign in with email',back:'Back',
      sub:'Your private space, together 💞',wait:'One moment…',cancel:'',net:'No internet connection',
      exists:'This email already has a password account. Sign in with email.',fail:'Sign-in didn’t work, please try again',
      terms:'By continuing you agree to the <a href="legal/terms.html" target="_blank">Terms</a> and <a href="legal/privacy.html" target="_blank">Privacy Policy</a>.',
      reauth:'To protect your account, confirm it’s you before deleting.'},
- tr:{apple:'Apple ile devam et',google:'Google ile devam et',or:'veya',email:'E-posta ile giriş yap',back:'Geri',
+ tr:{again:'Hesabını korumak için onaylamak üzere Google hesabını tekrar seç',apple:'Apple ile devam et',google:'Google ile devam et',or:'veya',email:'E-posta ile giriş yap',back:'Geri',
      sub:'Size özel alanınız, birlikte 💞',wait:'Bir saniye…',cancel:'',net:'İnternet bağlantısı yok',
      exists:'Bu e-posta zaten şifreyle kayıtlı. E-posta ile giriş yap.',fail:'Giriş yapılamadı, tekrar dene',
      terms:'Devam ederek <a href="legal/terms.html" target="_blank">Koşullar</a>’ı ve <a href="legal/privacy.html" target="_blank">Gizlilik Politikası</a>’nı kabul etmiş olursun.',
@@ -81,6 +81,9 @@ window.__socialReauth=async u=>{const F=window.__fb;if(!F||!u)return;
   if(ids.includes('apple.com')&&native()&&FA()&&plat()==='ios'){const a=await credApple();await F.reauthenticateWithCredential(u,a.cred);
    if(a.code){try{await F.revokeAccessToken(F.auth,a.code)}catch(x){console.warn('apple revoke',x)}}return}
   if(ids.includes('google.com')){
+   /* Firebase only needs a fresh sign-in if the last one is older than ~5 min: don't show the Google sheet again for nothing */
+   const last=Date.parse((u.metadata&&u.metadata.lastSignInTime)||'')||0;if(Date.now()-last<4*60e3)return;
+   if(window.__app&&window.__app.toast)window.__app.toast(T.again);
    if(native()&&FA())await F.reauthenticateWithCredential(u,await credGoogle());
    else{const p=new F.GoogleAuthProvider();await F.reauthenticateWithPopup(u,p)}
   }

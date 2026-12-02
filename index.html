@@ -4275,6 +4275,26 @@ document.addEventListener('change',async e=>{
   start();
 })();
 
+/* ---------- كل شريك يعدّل معلوماته الشخصية فقط (الاسم والجنس) ---------- */
+(function(){
+const A=()=>window.__app;
+const T={ar:{me:'اسمك',pt:'اسم شريكك',ptf:'اسم شريكتك',lock:'يعدّله شريكك من حسابه',lockf:'تعدّله شريكتك من حسابها'},
+ en:{me:'Your name',pt:'Your partner’s name',ptf:'Your partner’s name',lock:'Your partner edits this from their account',lockf:'Your partner edits this from their account'},
+ tr:{me:'Adın',pt:'Partnerinin adı',ptf:'Partnerinin adı',lock:'Bunu partnerin kendi hesabından düzenler',lockf:'Bunu partnerin kendi hesabından düzenler'}}[(document.documentElement.lang||'ar').slice(0,2)]||null;
+function lockPair(n1,g1,n2,g2){
+  const a=A();if(!a||!a.me)return;const n=document.getElementById(n1);if(!n||n.dataset.lk)return;
+  const mine=a.me==='hassan'?[n1,g1]:[n2,g2],other=a.me==='hassan'?[n2,g2]:[n1,g1];
+  const t=T||{me:'',pt:'',lock:''};const fem=(a.G&&a.G[a.me==='hassan'?'leen':'hassan'])==='f';
+  [n1,n2].forEach(id=>{const e=document.getElementById(id);if(e)e.dataset.lk=1});
+  const lab=id=>{const e=document.getElementById(id);const row=e&&e.parentElement;const l=row&&row.previousElementSibling;return l&&l.classList.contains('l')?l:null};
+  const lm=lab(mine[0]),lo=lab(other[0]);if(lm&&t.me)lm.textContent=t.me;if(lo&&t.pt)lo.textContent=fem?t.ptf:t.pt;
+  other.forEach(id=>{const e=document.getElementById(id);if(e){e.disabled=true;e.setAttribute('aria-readonly','true');e.style.opacity='.6'}});
+  const oe=document.getElementById(other[0]);if(oe&&t.lock){const p=document.createElement('p');p.className='small';p.style.margin='4px 2px 0';p.textContent=fem?t.lockf:t.lock;oe.parentElement.insertAdjacentElement('afterend',p)}
+
+}
+new MutationObserver(()=>{lockPair('inf-n1','inf-g1','inf-n2','inf-g2');lockPair('c-n1','c-g1','c-n2','c-g2')}).observe(document.documentElement,{childList:true,subtree:true});
+})();
+
 /* \u0646\u0635 \u0627\u0644\u0625\u0634\u0639\u0627\u0631 \u0628\u0644\u063a\u0629 \u0627\u0644\u0634\u0631\u064a\u0643 \u0627\u0644\u0645\u0633\u062a\u0642\u0628\u0650\u0644 (fem: \u0627\u0644\u0645\u0631\u0633\u0644 \u0623\u0646\u062b\u0649\u060c ofem: \u0627\u0644\u0645\u0633\u062a\u0642\u0628\u0650\u0644 \u0623\u0646\u062b\u0649) */
 window.__pushText=(kind,en,nm,fem,ofem)=>{
  if(en==='tr'){
@@ -4416,17 +4436,17 @@ const plat=()=>{try{return C().getPlatform()}catch(x){return 'web'}};
 const FA=()=>(C()&&C().Plugins&&C().Plugins.FirebaseAuthentication)||null;
 const L=(document.documentElement.lang||'ar').slice(0,2);
 const T={
- ar:{apple:'\u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629 \u0628\u0627\u0633\u062a\u062e\u062f\u0627\u0645 Apple',google:'\u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629 \u0628\u0627\u0633\u062a\u062e\u062f\u0627\u0645 Google',or:'\u0623\u0648',email:'\u0627\u0644\u062f\u062e\u0648\u0644 \u0628\u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a',back:'\u0631\u062c\u0648\u0639',
+ ar:{again:'\u0644\u062d\u0645\u0627\u064a\u0629 \u062d\u0633\u0627\u0628\u0643\u060c \u0627\u062e\u062a\u0631 \u062d\u0633\u0627\u0628 Google \u0645\u0631\u0629 \u0623\u062e\u0631\u0649 \u0644\u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062d\u0630\u0641',apple:'\u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629 \u0628\u0627\u0633\u062a\u062e\u062f\u0627\u0645 Apple',google:'\u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629 \u0628\u0627\u0633\u062a\u062e\u062f\u0627\u0645 Google',or:'\u0623\u0648',email:'\u0627\u0644\u062f\u062e\u0648\u0644 \u0628\u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a',back:'\u0631\u062c\u0648\u0639',
      sub:'\u0645\u0633\u0627\u062d\u062a\u0643\u0645\u0627 \u0627\u0644\u062e\u0627\u0635\u0629\u060c \u0645\u0639\u064b\u0627 💞',wait:'\u0644\u062d\u0638\u0629…',cancel:'',net:'\u0644\u0627 \u064a\u0648\u062c\u062f \u0627\u062a\u0635\u0627\u0644 \u0628\u0627\u0644\u0625\u0646\u062a\u0631\u0646\u062a',
      exists:'\u0647\u0630\u0627 \u0627\u0644\u0628\u0631\u064a\u062f \u0645\u0633\u062c\u0651\u0644 \u0645\u0646 \u0642\u0628\u0644 \u0628\u0643\u0644\u0645\u0629 \u0645\u0631\u0648\u0631. \u0627\u062f\u062e\u0644 \u0628\u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a.',fail:'\u0644\u0645 \u064a\u0646\u062c\u062d \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u062e\u0648\u0644\u060c \u062d\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649',
      terms:'\u0628\u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629\u060c \u0623\u0646\u062a \u062a\u0648\u0627\u0641\u0642 \u0639\u0644\u0649 <a href="legal/terms.html" target="_blank">\u0627\u0644\u0634\u0631\u0648\u0637</a> \u0648<a href="legal/privacy.html" target="_blank">\u0633\u064a\u0627\u0633\u0629 \u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629</a>.',
      reauth:'\u0644\u062d\u0645\u0627\u064a\u0629 \u062d\u0633\u0627\u0628\u0643\u060c \u0623\u0643\u0651\u062f \u0647\u0648\u064a\u062a\u0643 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649 \u0642\u0628\u0644 \u0627\u0644\u062d\u0630\u0641.'},
- en:{apple:'Continue with Apple',google:'Continue with Google',or:'or',email:'Sign in with email',back:'Back',
+ en:{again:'To protect your account, pick your Google account again to confirm',apple:'Continue with Apple',google:'Continue with Google',or:'or',email:'Sign in with email',back:'Back',
      sub:'Your private space, together 💞',wait:'One moment…',cancel:'',net:'No internet connection',
      exists:'This email already has a password account. Sign in with email.',fail:'Sign-in didn’t work, please try again',
      terms:'By continuing you agree to the <a href="legal/terms.html" target="_blank">Terms</a> and <a href="legal/privacy.html" target="_blank">Privacy Policy</a>.',
      reauth:'To protect your account, confirm it’s you before deleting.'},
- tr:{apple:'Apple ile devam et',google:'Google ile devam et',or:'veya',email:'E-posta ile giriş yap',back:'Geri',
+ tr:{again:'Hesabını korumak için onaylamak üzere Google hesabını tekrar seç',apple:'Apple ile devam et',google:'Google ile devam et',or:'veya',email:'E-posta ile giriş yap',back:'Geri',
      sub:'Size özel alanınız, birlikte 💞',wait:'Bir saniye…',cancel:'',net:'İnternet bağlantısı yok',
      exists:'Bu e-posta zaten şifreyle kayıtlı. E-posta ile giriş yap.',fail:'Giriş yapılamadı, tekrar dene',
      terms:'Devam ederek <a href="legal/terms.html" target="_blank">Koşullar</a>’ı ve <a href="legal/privacy.html" target="_blank">Gizlilik Politikası</a>’nı kabul etmiş olursun.',
@@ -4490,6 +4510,9 @@ window.__socialReauth=async u=>{const F=window.__fb;if(!F||!u)return;
   if(ids.includes('apple.com')&&native()&&FA()&&plat()==='ios'){const a=await credApple();await F.reauthenticateWithCredential(u,a.cred);
    if(a.code){try{await F.revokeAccessToken(F.auth,a.code)}catch(x){console.warn('apple revoke',x)}}return}
   if(ids.includes('google.com')){
+   /* Firebase only needs a fresh sign-in if the last one is older than ~5 min: don't show the Google sheet again for nothing */
+   const last=Date.parse((u.metadata&&u.metadata.lastSignInTime)||'')||0;if(Date.now()-last<4*60e3)return;
+   if(window.__app&&window.__app.toast)window.__app.toast(T.again);
    if(native()&&FA())await F.reauthenticateWithCredential(u,await credGoogle());
    else{const p=new F.GoogleAuthProvider();await F.reauthenticateWithPopup(u,p)}
   }
