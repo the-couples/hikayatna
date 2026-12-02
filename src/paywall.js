@@ -1,6 +1,7 @@
 /* ---------- الاشتراك: تجربة مجانية ثم اشتراك واحد للشريكين ---------- */
 (function(){
 const TRIAL_DAYS=7;
+const FREE_LAUNCH=true;          // إطلاق مجاني مؤقت: لا تجربة ولا اشتراك حتى تُفعَّل الاتفاقية المدفوعة
 const FREE_PLANS=['beta'];          // الأزواج اللي سجّلوا بالنسخة التجريبية على الويب
 const RC_KEY_ANDROID='goog_IZdxTBWhvccpTkjBnrbjuXrDQOo',RC_KEY_IOS='appl_QjEZwLRNLDWtzcqcGqSBaHvuHLY';
 const RC_KEY=(()=>{try{return window.Capacitor&&Capacitor.getPlatform&&Capacitor.getPlatform()==='ios'?RC_KEY_IOS:RC_KEY_ANDROID}catch(x){return RC_KEY_ANDROID}})();                     // مفتاح RevenueCat العام لأندرويد (goog_...) — يُضاف لاحقًا
@@ -17,6 +18,7 @@ const premiumOn=c=>!!(c&&c.premium&&c.premium.until>Date.now());
 const trialEnd=c=>(c&&c.createdAt||Date.now())+TRIAL_DAYS*DAY;
 const daysLeft=c=>Math.max(0,Math.ceil((trialEnd(c)-Date.now())/DAY));
 function gated(c){
+  if(FREE_LAUNCH)return false;
   if(!c||premiumOn(c))return false;
   if(FREE_PLANS.includes(c.plan))return false;
   if(!native()&&c.plan!=='store')return false;
@@ -123,7 +125,7 @@ function evaluate(){
 }
 
 /* تذكير قبل يوم من نهاية التجربة المجانية (مرة باليوم) */
-function trialApplies(c){return !!c&&!premiumOn(c)&&!FREE_PLANS.includes(c.plan)&&(native()||c.plan==='store')}
+function trialApplies(c){return !FREE_LAUNCH&&!!c&&!premiumOn(c)&&!FREE_PLANS.includes(c.plan)&&(native()||c.plan==='store')}
 let ldT=0;
 function lastDay(){
   const c=couple,a=A();if(!trialApplies(c)||!a||!a.me||shown)return;
@@ -149,6 +151,7 @@ document.addEventListener('click',e=>{
 
 /* زر الاشتراك داخل الإعدادات */
 function addSettingsRow(){
+  if(FREE_LAUNCH)return;
   const del=document.getElementById('delacc');if(!del||document.getElementById('subrow'))return;
   const b=document.createElement('button');b.id='subrow';b.type='button';b.className=del.className||'btn ghost';
   const on=premiumOn(couple),left=daysLeft(couple),free=couple&&FREE_PLANS.includes(couple.plan);
@@ -163,7 +166,7 @@ let unwatch=null,lastCid='';
 setInterval(()=>{
   const a=A();if(!a||!a.cid||!a.coupleWatch)return;
   if(a.cid!==lastCid){lastCid=a.cid;if(unwatch)try{unwatch()}catch(x){}
-    unwatch=a.coupleWatch(c=>{couple=c||null;evaluate();if(native())rcInit()});}
+    unwatch=a.coupleWatch(c=>{couple=c||null;evaluate();if(native()&&!FREE_LAUNCH)rcInit()});}
   else evaluate();
 },2000);
 })();
