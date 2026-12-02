@@ -50,11 +50,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:3px 4px;bord
 </main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getFirestore,collection,doc,getDoc,getDocs,getCountFromServer,writeBatch,setDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const HK=initializeApp({apiKey:"AIzaSyCgwIW5RBVR1dRdBviCg5We6g1vCsP8Jgg",authDomain:"hikayatna-app.firebaseapp.com",projectId:"hikayatna-app",storageBucket:"hikayatna-app.firebasestorage.app",messagingSenderId:"687234874601",appId:"1:687234874601:web:26ee0a3ec4512d70e70478"},'hk');
-const HL=initializeApp({apiKey:"AIzaSyCrlqTARDzW0Srsl46M99J59c0K4dkR1Ms",authDomain:"hasan-leen.firebaseapp.com",projectId:"hasan-leen",storageBucket:"hasan-leen.firebasestorage.app",messagingSenderId:"813145180496",appId:"1:813145180496:web:714cc3ebf797abc0e9c455"},'hl');
+const HL=initializeApp({apiKey:"AIzaSyCrlqTARDzW0Srsl46M99J59c0K4dkR1Ms",authDomain:"hasan-leen.firebaseapp.com",projectId:"hasan-leen",storageBucket:"hasan-leen.firebasestorage.app",messagingSenderId:"813145180496",appId:"1:813145180496:web:714cc3ebf797abc0e9c455"});
 const hkA=getAuth(HK),hlA=getAuth(HL),hk=getFirestore(HK),hl=getFirestore(HL);
 const $=id=>document.getElementById(id);
 const log=t=>{const l=$('log');l.textContent+=t+'\n';l.scrollTop=l.scrollHeight};
@@ -84,6 +84,9 @@ async function hkReady(u){
   $('hk-ok').innerHTML='✅ '+(u.email||'')+'<br><span class="small">المساحة الحالية: '+(nm.hassan||'?')+' و'+(nm.leen||'?')+'</span>';
   $('c1').classList.add('ok');$('c2').classList.remove('off');
 }
+let hkOnce=0,hlOnce=0;
+onAuthStateChanged(hkA,u=>{if(u&&!hkOnce){hkOnce=1;hkReady(u).catch(x=>$('hk-err').textContent=x.code||x.message)}});
+onAuthStateChanged(hlA,u=>{if(u&&!hlOnce){hlOnce=1;getDoc(doc(hl,'meta/settings')).then(()=>{$('hl-ok').textContent='✅ '+u.email;$('c2').classList.add('ok');$('c3').classList.remove('off')}).catch(x=>$('hl-err').textContent=x.code||x.message)}});
 $('hk-g').onclick=async()=>{$('hk-err').textContent='';try{const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});const r=await signInWithPopup(hkA,p);await hkReady(r.user)}catch(x){$('hk-err').textContent=x.code||x.message}};
 $('hk-b').onclick=async()=>{$('hk-err').textContent='';try{const r=await signInWithEmailAndPassword(hkA,$('hk-e').value.trim(),$('hk-p').value);$('hk-p').value='';await hkReady(r.user)}catch(x){$('hk-err').textContent=x.code||x.message}};
 $('hl-b').onclick=async()=>{$('hl-err').textContent='';try{const r=await signInWithEmailAndPassword(hlA,$('hl-e').value.trim(),$('hl-p').value);$('hl-p').value='';
