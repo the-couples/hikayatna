@@ -15,7 +15,9 @@ const P=()=>{const C=window.Capacitor;return C&&C.Plugins&&C.Plugins.Purchases};
 let couple=null,rcReady=false,pkgs=null,shown=false,busy=false;
 
 const premiumOn=c=>!!(c&&c.premium&&c.premium.until>Date.now());
-const trialEnd=c=>(c&&c.createdAt||Date.now())+TRIAL_DAYS*DAY;
+// التجربة تبدأ من أول مرة تفتح فيها المساحة نسخة مدفوعة (trialFrom)، فاللي سجّلوا وقت الإطلاق المجاني ياخدوا 7 أيام كاملة
+const trialEnd=c=>((c&&(c.trialFrom||c.createdAt))||Date.now())+TRIAL_DAYS*DAY;
+function stampTrial(c){if(FREE_LAUNCH||!c||c.trialFrom||premiumOn(c)||FREE_PLANS.includes(c.plan))return;const a=A();c.trialFrom=Math.max(Date.now(),c.createdAt||0);try{a&&a.coupleSet&&a.coupleSet({trialFrom:c.trialFrom})}catch(x){}}
 const daysLeft=c=>Math.max(0,Math.ceil((trialEnd(c)-Date.now())/DAY));
 function gated(c){
   if(FREE_LAUNCH)return false;
@@ -166,7 +168,34 @@ let unwatch=null,lastCid='';
 setInterval(()=>{
   const a=A();if(!a||!a.cid||!a.coupleWatch)return;
   if(a.cid!==lastCid){lastCid=a.cid;if(unwatch)try{unwatch()}catch(x){}
-    unwatch=a.coupleWatch(c=>{couple=c||null;evaluate();if(native()&&!FREE_LAUNCH)rcInit()});}
+    unwatch=a.coupleWatch(c=>{couple=c||null;stampTrial(couple);evaluate();if(native()&&!FREE_LAUNCH)rcInit()});}
   else evaluate();
 },2000);
+})();
+
+/* ---------- إجبار التحديث: لما نرفع minRev بملف app-config.json، النسخ الأقدم بتنقفل وبتطلب تحديث ---------- */
+(function(){
+const APP_REV=1;   // زِده مع كل نسخة لازم تُفرض (مثلاً نسخة الاشتراك = 2)
+const CFG='https://the-couples.github.io/hikayatna/app-config.json';
+const L=()=>(document.documentElement.lang||'ar').slice(0,2);
+const T={ar:['يتوفّر تحديث جديد لحكايتنا','حدّث التطبيق لتكمل استخدامه، بياناتكما محفوظة كما هي.','تحديث الآن'],
+ en:['A new version of Hikayatna is available','Please update the app to keep using it. Your data is safe.','Update now'],
+ tr:['Hikayatna için yeni bir sürüm var','Kullanmaya devam etmek için uygulamayı güncelleyin. Verileriniz güvende.','Şimdi güncelle']};
+function block(){
+  if(document.getElementById('hkupd'))return;
+  const t=T[L()]||T.ar,ios=(()=>{try{return Capacitor.getPlatform()==='ios'}catch(x){return false}})();
+  const url=ios?'https://apps.apple.com/app/id6841682576':'https://play.google.com/store/apps/details?id=com.hikayatna.app';
+  const d=document.createElement('div');d.id='hkupd';
+  d.setAttribute('style','position:fixed;inset:0;z-index:2147483647;background:#1a2052;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;gap:14px;font-family:inherit');
+  d.innerHTML='<div style="font-size:56px">💞</div><h2 style="margin:0;font-size:22px">'+t[0]+'</h2><p style="margin:0;opacity:.85;line-height:1.6;max-width:320px">'+t[1]+'</p><a href="'+url+'" target="_blank" rel="noopener" style="margin-top:10px;background:#f5c26b;color:#1a2052;padding:14px 28px;border-radius:14px;font-weight:700;text-decoration:none">'+t[2]+'</a>';
+  document.body.appendChild(d);
+}
+async function check(){
+  if(!window.__NATIVE)return;
+  try{const r=await fetch(CFG+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+    if(+j.minRev>APP_REV)block();}catch(x){}
+}
+window.__updCheck=check;
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',check);else check();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 })();
