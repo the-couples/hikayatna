@@ -32,6 +32,7 @@ rep("'عم يتصل فيك'+(G[me]==='f'?'ي':'')","'عم يتصل فيك'")
 css=open(D+'/features.css',encoding='utf-8').read()+'\n'+open(D+'/paywall.css',encoding='utf-8').read()+'\n'+open(D+'/couple.css',encoding='utf-8').read();js=open(D+'/features.js',encoding='utf-8').read()+'\n'+open(D+'/paywall.js',encoding='utf-8').read()+'\n'+open(D+'/couple.js',encoding='utf-8').read()
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/pushtext.js',encoding='utf-8').read())
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/autosave.js',encoding='utf-8').read())
+js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/socialauth.js',encoding='utf-8').read())
 i=s.rfind('</style>',0,s.find('</head>'));s=s[:i]+css+s[i:]
 i=s.find('<script type="module">');s=s[:i]+'<script>\n'+js+'\n</script>\n'+s[i:]
 # ---- native shell (Capacitor) hooks: inert on the web
@@ -155,6 +156,12 @@ rep("function vidUpload(file,onp){return new Promise((res,rej)=>{const x=new XML
 rep("x.send(file)})}","x.send(file)}))}")
 rep("const PUSH_URL='","const PUSH_URL=window.__PUSH_URL='")
 rep('<input type="file" id="chcamf" accept="image/*,video/*"','<input type="file" id="chcamf" accept="image/*"')
+# ---- sign in with Google / Apple (socialauth.js uses these through window.__fb)
+rep("deleteUser,signOut}","deleteUser,signOut,GoogleAuthProvider,OAuthProvider,signInWithCredential,signInWithPopup,reauthenticateWithCredential,reauthenticateWithPopup,revokeAccessToken}")
+rep("const app=initializeApp(firebaseConfig),auth=getAuth(app);","const app=initializeApp(firebaseConfig),auth=getAuth(app);window.__fb={auth,GoogleAuthProvider,OAuthProvider,signInWithCredential,signInWithPopup,reauthenticateWithCredential,reauthenticateWithPopup,revokeAccessToken};")
+rep("window.__logout=()=>signOut(auth)","window.__logout=()=>Promise.resolve(window.__socialSignOut&&window.__socialSignOut()).then(()=>signOut(auth))")
+rep("window.__deleteAccount=async()=>{const u=auth.currentUser;if(!u)return;try{","window.__deleteAccount=async()=>{const u=auth.currentUser;if(!u)return;try{if(window.__socialReauth)await window.__socialReauth(u);")
+rep("}catch(x){alert(x&&x.code==='auth/requires-recent-login'","}catch(x){if(x&&x.code==='reauth'){if(x.m)alert(x.m);return}alert(x&&x.code==='auth/requires-recent-login'")
 # ---- auto-save received media (store app): hand the partner's fresh messages to autosave.js
 rep("if(fresh.length){try{CSnd.recv()}catch(x){}","if(fresh.length){try{window.__autoSave&&window.__autoSave(fresh,db)}catch(x){}try{CSnd.recv()}catch(x){}")
 # ---- no personal names in download file names

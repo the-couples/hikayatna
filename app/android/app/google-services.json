@@ -12,7 +12,20 @@
           "package_name": "com.hikayatna.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "687234874601-2tlndbvegqsk5o7f0eo6hfdicm8ht2fb.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.hikayatna.app",
+            "certificate_hash": "78df0798ab3d8864cef7fded91e9efafc6516dc3"
+          }
+        },
+        {
+          "client_id": "687234874601-rfehqs66bc3vq337mror7muu0sobse0h.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCBYf0Be-JwGMvjiWwg69jHdpl78y2SytY"
@@ -20,7 +33,20 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "687234874601-rfehqs66bc3vq337mror7muu0sobse0h.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "687234874601-seotvr90rik4qmvv1i1c0on79bje6fj6.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.hikayatna.app",
+                "app_store_id": "6841682576"
+              }
+            }
+          ]
         }
       }
     }

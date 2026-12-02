@@ -1178,6 +1178,25 @@ html.skyoff .sky,html.skyoff .sky *{animation-play-state:paused!important}
 .card .date{width:66px}.card .date span{display:block;white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
 
 .unhint{width:100%;max-width:520px;text-align:center;font-size:12.5px;opacity:.72;margin:2px 0 6px;line-height:1.5}
+/* ---- sign in with Apple / Google ---- */
+.login form.soc #l-e,.login form.soc #l-p,.login form.soc #l-b,.login form.soc #l-sw,.login form.soc #l-fg,.login form.soc + br,.login form.soc br,.login form.soc .sback{display:none}
+.login form.soc.em #l-e,.login form.soc.em #l-p,.login form.soc.em #l-b,.login form.soc.em #l-sw,.login form.soc.em #l-fg,.login form.soc.em .sback{display:inline-block}
+.login form.soc.em #l-e,.login form.soc.em #l-p,.login form.soc.em #l-b{display:block}
+.login form.soc.em #lsoc{display:none}
+.login form.soc.em .sback{display:block;margin:14px auto 0}
+#lsoc{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.sbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;border-radius:14px;border:0;font:700 16px/1 inherit;font-family:inherit;cursor:pointer;transition:transform .12s ease,opacity .2s}
+.sbtn:active{transform:scale(.98)}
+.sbtn.ld{opacity:.6;pointer-events:none}
+.sapple{background:#000;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.22) inset}
+.sgoogle{background:#fff;color:#1f1f1f}
+.sbtn svg{flex:none}
+.sor{display:flex;align-items:center;gap:12px;color:rgba(255,255,255,.55);font-size:13px;margin:4px 0}
+.sor::before,.sor::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.18)}
+#lsoc .semail{margin:0 auto}
+.sterms{font-size:12px;line-height:1.6;color:rgba(255,255,255,.55);margin:6px 8px 0}
+.sterms a{color:rgba(255,255,255,.8)}
+.login form.soc.em #l-fg{display:block;margin:10px auto 0}
 
 .pw{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,6,24,.72);backdrop-filter:blur(8px);padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .pw[hidden]{display:none}
@@ -4388,10 +4407,105 @@ window.__autoSave=function(msgs,db){
 };
 })();
 
+/* ---------- Sign in with Google / Apple (store app: native sheets; web: Google popup) ----------
+   The Firebase JS SDK stays the source of truth: the native plugin only returns credentials (skipNativeAuth). */
+(function(){
+const C=()=>window.Capacitor;
+const native=()=>{try{return !!(C()&&C().isNativePlatform&&C().isNativePlatform())}catch(x){return false}};
+const plat=()=>{try{return C().getPlatform()}catch(x){return 'web'}};
+const FA=()=>(C()&&C().Plugins&&C().Plugins.FirebaseAuthentication)||null;
+const L=(document.documentElement.lang||'ar').slice(0,2);
+const T={
+ ar:{apple:'\u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629 \u0628\u0627\u0633\u062a\u062e\u062f\u0627\u0645 Apple',google:'\u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629 \u0628\u0627\u0633\u062a\u062e\u062f\u0627\u0645 Google',or:'\u0623\u0648',email:'\u0627\u0644\u062f\u062e\u0648\u0644 \u0628\u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a',back:'\u0631\u062c\u0648\u0639',
+     sub:'\u0645\u0633\u0627\u062d\u062a\u0643\u0645\u0627 \u0627\u0644\u062e\u0627\u0635\u0629\u060c \u0645\u0639\u064b\u0627 💞',wait:'\u0644\u062d\u0638\u0629…',cancel:'',net:'\u0644\u0627 \u064a\u0648\u062c\u062f \u0627\u062a\u0635\u0627\u0644 \u0628\u0627\u0644\u0625\u0646\u062a\u0631\u0646\u062a',
+     exists:'\u0647\u0630\u0627 \u0627\u0644\u0628\u0631\u064a\u062f \u0645\u0633\u062c\u0651\u0644 \u0645\u0646 \u0642\u0628\u0644 \u0628\u0643\u0644\u0645\u0629 \u0645\u0631\u0648\u0631. \u0627\u062f\u062e\u0644 \u0628\u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a.',fail:'\u0644\u0645 \u064a\u0646\u062c\u062d \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u062e\u0648\u0644\u060c \u062d\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649',
+     terms:'\u0628\u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629\u060c \u0623\u0646\u062a \u062a\u0648\u0627\u0641\u0642 \u0639\u0644\u0649 <a href="legal/terms.html" target="_blank">\u0627\u0644\u0634\u0631\u0648\u0637</a> \u0648<a href="legal/privacy.html" target="_blank">\u0633\u064a\u0627\u0633\u0629 \u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629</a>.',
+     reauth:'\u0644\u062d\u0645\u0627\u064a\u0629 \u062d\u0633\u0627\u0628\u0643\u060c \u0623\u0643\u0651\u062f \u0647\u0648\u064a\u062a\u0643 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649 \u0642\u0628\u0644 \u0627\u0644\u062d\u0630\u0641.'},
+ en:{apple:'Continue with Apple',google:'Continue with Google',or:'or',email:'Sign in with email',back:'Back',
+     sub:'Your private space, together 💞',wait:'One moment…',cancel:'',net:'No internet connection',
+     exists:'This email already has a password account. Sign in with email.',fail:'Sign-in didn’t work, please try again',
+     terms:'By continuing you agree to the <a href="legal/terms.html" target="_blank">Terms</a> and <a href="legal/privacy.html" target="_blank">Privacy Policy</a>.',
+     reauth:'To protect your account, confirm it’s you before deleting.'},
+ tr:{apple:'Apple ile devam et',google:'Google ile devam et',or:'veya',email:'E-posta ile giriş yap',back:'Geri',
+     sub:'Size özel alanınız, birlikte 💞',wait:'Bir saniye…',cancel:'',net:'İnternet bağlantısı yok',
+     exists:'Bu e-posta zaten şifreyle kayıtlı. E-posta ile giriş yap.',fail:'Giriş yapılamadı, tekrar dene',
+     terms:'Devam ederek <a href="legal/terms.html" target="_blank">Koşullar</a>’ı ve <a href="legal/privacy.html" target="_blank">Gizlilik Politikası</a>’nı kabul etmiş olursun.',
+     reauth:'Hesabını korumak için silmeden önce kimliğini doğrula.'}
+}[L==='en'||L==='tr'?L:'ar'];
+
+const showApple=()=>native()&&plat()==='ios'&&!!FA();
+const showGoogle=()=>native()?!!FA():true;
+const GLOGO='<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+const ALOGO='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M16.37 12.6c-.02-2.24 1.83-3.32 1.91-3.37-1.04-1.52-2.66-1.73-3.24-1.75-1.38-.14-2.69.81-3.39.81-.7 0-1.78-.79-2.92-.77-1.5.02-2.89.87-3.66 2.21-1.56 2.71-.4 6.72 1.12 8.92.74 1.08 1.63 2.29 2.79 2.24 1.12-.04 1.54-.72 2.89-.72 1.35 0 1.73.72 2.91.7 1.2-.02 1.96-1.1 2.7-2.18.85-1.25 1.2-2.46 1.22-2.52-.03-.01-2.33-.9-2.35-3.56zM14.15 6.02c.62-.75 1.03-1.79.92-2.83-.89.04-1.97.59-2.6 1.34-.57.66-1.07 1.72-.94 2.74.99.08 2-.5 2.62-1.25z"/></svg>';
+
+let busy=false;
+function setErr(t){const e=document.getElementById('l-err');if(e)e.textContent=t||''}
+function msgOf(x){const c=(x&&(x.code||x.message))||'';
+ if(/cancel|canceled|cancelled|1001|12501|popup-closed|user-cancel/i.test(String(c)))return '';
+ if(/network/i.test(c))return T.net;
+ if(/account-exists-with-different-credential|email-already/i.test(c))return T.exists;
+ return T.fail}
+
+async function credGoogle(){const F=window.__fb;
+ if(native()){const r=await FA().signInWithGoogle({skipNativeAuth:true});const c=r&&r.credential||{};
+  return F.GoogleAuthProvider.credential(c.idToken||null,c.accessToken||null)}
+ return null}
+async function credApple(){const F=window.__fb;const r=await FA().signInWithApple({skipNativeAuth:true});const c=r&&r.credential||{};
+ const p=new F.OAuthProvider('apple.com');return {cred:p.credential({idToken:c.idToken,rawNonce:c.nonce}),code:c.authorizationCode||''}}
+
+async function go(kind,btn){if(busy)return;const F=window.__fb;if(!F)return;busy=true;setErr('');const old=btn.innerHTML;btn.disabled=true;btn.classList.add('ld');
+ try{
+  if(kind==='google'){
+   if(native()){await F.signInWithCredential(F.auth,await credGoogle())}
+   else{const p=new F.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await F.signInWithPopup(F.auth,p)}
+  }else{const a=await credApple();await F.signInWithCredential(F.auth,a.cred)}
+ }catch(x){console.warn('social sign-in',x);setErr(msgOf(x))}
+ busy=false;btn.disabled=false;btn.classList.remove('ld');btn.innerHTML=old}
+
+function build(){
+ const f=document.getElementById('lf');if(!f||document.getElementById('lsoc'))return;
+ if(!showGoogle()&&!showApple())return;
+ const sub=document.getElementById('l-sub');
+ const box=document.createElement('div');box.id='lsoc';
+ box.innerHTML=(showApple()?'<button type="button" class="sbtn sapple" id="l-apple">'+ALOGO+'<span>'+T.apple+'</span></button>':'')+
+  (showGoogle()?'<button type="button" class="sbtn sgoogle" id="l-google">'+GLOGO+'<span>'+T.google+'</span></button>':'')+
+  '<div class="sor"><span>'+T.or+'</span></div><button type="button" class="lsw semail" id="l-em">'+T.email+'</button>'+
+  '<p class="sterms">'+T.terms+'</p>';
+ sub.insertAdjacentElement('afterend',box);
+ const back=document.createElement('button');back.type='button';back.className='lsw sback';back.id='l-bk';back.textContent=T.back;
+ f.appendChild(back);
+ f.classList.add('soc');const subOld=sub.textContent;sub.textContent=T.sub;
+ const err=document.getElementById('l-err');if(err)box.insertAdjacentElement('afterend',err);
+ const a=document.getElementById('l-apple');if(a)a.onclick=()=>go('apple',a);
+ const g=document.getElementById('l-google');if(g)g.onclick=()=>go('google',g);
+ document.getElementById('l-em').onclick=()=>{f.classList.add('em');sub.textContent=subOld;setErr('');setTimeout(()=>{const e=document.getElementById('l-e');e&&e.focus()},60)};
+ back.onclick=()=>{f.classList.remove('em');sub.textContent=T.sub;setErr('')};
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
+
+/* re-confirm identity before deleting an account (and revoke the Apple token, as Apple requires) */
+window.__socialReauth=async u=>{const F=window.__fb;if(!F||!u)return;
+ const ids=(u.providerData||[]).map(p=>p.providerId);
+ try{
+  if(ids.includes('apple.com')&&native()&&FA()&&plat()==='ios'){const a=await credApple();await F.reauthenticateWithCredential(u,a.cred);
+   if(a.code){try{await F.revokeAccessToken(F.auth,a.code)}catch(x){console.warn('apple revoke',x)}}return}
+  if(ids.includes('google.com')){
+   if(native()&&FA())await F.reauthenticateWithCredential(u,await credGoogle());
+   else{const p=new F.GoogleAuthProvider();await F.reauthenticateWithPopup(u,p)}
+  }
+ }catch(x){const m=msgOf(x);throw {code:'reauth',m:m===''?'':(m||T.reauth)}}
+};
+window.__socialSignOut=()=>{try{if(native()&&FA())return FA().signOut().catch(()=>{})}catch(x){}return Promise.resolve()};
+/* first name from the sign-in provider, to prefill the "your name" field */
+window.__socialFirstName=()=>{try{const n=(window.__fb&&window.__fb.auth.currentUser&&window.__fb.auth.currentUser.displayName)||'';return n.trim().split(/\s+/)[0]||''}catch(x){return ''}};
+})();
+/* prefill the first name in "create our space" from the Google account */
+(function(){new MutationObserver(()=>{const i=document.getElementById('o-n1');if(i&&!i.value&&!i.dataset.pf){i.dataset.pf=1;const n=window.__socialFirstName&&window.__socialFirstName();if(n)i.value=n}}).observe(document.documentElement,{childList:true,subtree:true})})();
+
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,deleteUser,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,deleteUser,signOut,GoogleAuthProvider,OAuthProvider,signInWithCredential,signInWithPopup,reauthenticateWithCredential,reauthenticateWithPopup,revokeAccessToken} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {initializeFirestore,getFirestore,persistentLocalCache,collection,doc,getDoc,getDocs,onSnapshot,setDoc,updateDoc,deleteDoc,addDoc,query,orderBy,limitToLast} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const firebaseConfig={
   apiKey:"AIzaSyCgwIW5RBVR1dRdBviCg5We6g1vCsP8Jgg",
@@ -4401,7 +4515,7 @@ const firebaseConfig={
   messagingSenderId:"687234874601",
   appId:"1:687234874601:web:26ee0a3ec4512d70e70478"
 };
-const app=initializeApp(firebaseConfig),auth=getAuth(app);window.__idToken=()=>auth.currentUser?auth.currentUser.getIdToken():Promise.reject(new Error('no user'));
+const app=initializeApp(firebaseConfig),auth=getAuth(app);window.__fb={auth,GoogleAuthProvider,OAuthProvider,signInWithCredential,signInWithPopup,reauthenticateWithCredential,reauthenticateWithPopup,revokeAccessToken};window.__idToken=()=>auth.currentUser?auth.currentUser.getIdToken():Promise.reject(new Error('no user'));
 let fs;try{fs=initializeFirestore(app,{localCache:persistentLocalCache()})}catch(e){fs=getFirestore(app)}
 const wd=s=>({id:s.id,exists:s.exists(),data:()=>s.data(),metadata:s.metadata});
 const mkDoc=r=>({id:r.id,get:()=>getDoc(r).then(wd),set:d=>setDoc(r,d),update:d=>updateDoc(r,d),delete:()=>deleteDoc(r),onSnapshot:(n,e)=>onSnapshot(r,{includeMetadataChanges:true},s=>n(wd(s)),e)});
@@ -4410,7 +4524,7 @@ const mkCol=(r,q)=>({get:()=>getDocs(q||r).then(s=>({docs:s.docs.map(d=>({id:d.i
 const db={uid:null,base:'',collection:p=>mkCol(collection(fs,db.base+p)),doc:p=>mkDoc(doc(fs,db.base+p))};
 window.__coupleApi={watch:cb=>onSnapshot(doc(fs,'couples',db.base.split('/')[1]),x=>cb(x.data()),()=>{}),set:d=>updateDoc(doc(fs,'couples',db.base.split('/')[1]),d)};
 const L=document.getElementById('login'),err=document.getElementById('l-err');
-window.__logout=()=>signOut(auth).then(()=>{try{localStorage.removeItem('hl-couple');localStorage.removeItem('hl-me-cache')}catch(x){}location.reload()});
+window.__logout=()=>Promise.resolve(window.__socialSignOut&&window.__socialSignOut()).then(()=>signOut(auth)).then(()=>{try{localStorage.removeItem('hl-couple');localStorage.removeItem('hl-me-cache')}catch(x){}location.reload()});
 let ready=false;
 
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -4483,10 +4597,10 @@ function onbNew(u){let logo='';
    document.getElementById('o-in').onclick=()=>{O.classList.remove('on');startApp(base,'hassan',false)}}
   catch(x){E.textContent='Olmadı, tekrar dene';b.disabled=false;b.textContent='Alanımızı oluştur 💞'}}}
 
-window.__deleteAccount=async()=>{const u=auth.currentUser;if(!u)return;try{
+window.__deleteAccount=async()=>{const u=auth.currentUser;if(!u)return;try{if(window.__socialReauth)await window.__socialReauth(u);
  if(db.base.startsWith('couples/')){const cid=db.base.split('/')[1];try{const s=await getDoc(doc(fs,'couples',cid));const cd=s.data()||{},m={...(cd.members||{})};delete m[db.who];try{await deleteDoc(doc(fs,'couples',cid,'push',db.who))}catch(x){}try{await deleteDoc(doc(fs,'couples',cid,'profiles',db.who))}catch(x){}if(!Object.keys(m).length){const C=["chat", "chataudio", "chatimg", "chatmeta", "draw", "drawlive", "events", "kisses", "letterBody", "letters", "meals", "meta", "moments", "mood", "notes", "photoFull", "photos", "plans", "points", "profiles", "push", "reminders", "shopping", "stickers", "touch", "weights", "wishes", "wyr", "wyrlog"];for(const c of C){try{const r=await getDocs(collection(fs,'couples',cid,c));for(const d of r.docs){try{await deleteDoc(d.ref)}catch(x){}}}catch(x){}}if(cd.code){try{await deleteDoc(doc(fs,'invites',cd.code))}catch(x){}}try{await deleteDoc(doc(fs,'couples',cid))}catch(x){}}else await updateDoc(doc(fs,'couples',cid),{members:m})}catch(x){}}
  try{await deleteDoc(doc(fs,'users',u.uid))}catch(x){}
- await deleteUser(u);location.reload()}catch(x){alert(x&&x.code==='auth/requires-recent-login'?'Güvenlik için: çıkış yapıp tekrar giriş yap, sonra hesabı sil':'Silme başarısız, tekrar dene')}};
+ await deleteUser(u);location.reload()}catch(x){if(x&&x.code==='reauth'){if(x.m)alert(x.m);return}alert(x&&x.code==='auth/requires-recent-login'?'Güvenlik için: çıkış yapıp tekrar giriş yap, sonra hesabı sil':'Silme başarısız, tekrar dene')}};
 
 onAuthStateChanged(auth,async u=>{if(!u){L.classList.add('on');return}
  L.classList.remove('on');if(ready)return;ready=true;db.uid=u.uid;
