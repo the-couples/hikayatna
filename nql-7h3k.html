@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>نقل مساحتنا</title>
+<style>
+body{margin:0;background:#16183a;color:#f3f1ff;font:16px/1.6 -apple-system,system-ui,Tahoma,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:22px;margin:4px 0 2px}h2{font-size:17px;margin:0 0 8px}
+.card{background:#20244d;border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 6px 22px rgba(0,0,0,.25)}
+.card.ok{outline:2px solid #3fbf7f}.card.off{opacity:.45;pointer-events:none}
+input{width:100%;box-sizing:border-box;margin:5px 0;padding:11px 12px;border-radius:12px;border:1px solid #3a3f78;background:#151838;color:#fff;font:inherit}
+button{font:inherit;border:0;border-radius:12px;padding:11px 16px;margin:6px 0;cursor:pointer;background:#e8a37c;color:#1b1630;font-weight:700}
+button.sec{background:#fff;color:#222}button:disabled{opacity:.5}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.small{font-size:13px;opacity:.75}.err{color:#ff8fa3;font-size:14px;min-height:1em}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:3px 4px;border-bottom:1px solid #2c3165}td:last-child{text-align:left;direction:ltr}
+#log{white-space:pre-wrap;font:12px/1.5 ui-monospace,monospace;background:#0d0f26;border-radius:12px;padding:10px;max-height:300px;overflow:auto;direction:ltr;text-align:left}
+.bar{height:10px;background:#0d0f26;border-radius:6px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;width:0;background:#e8a37c;transition:width .3s}
+</style>
+</head>
+<body>
+<main>
+<h1>نقل مساحتنا إلى حكايتنا 💞</h1>
+<p class="small">هذه الصفحة تنسخ بياناتكما من تطبيق «حسن ولين» إلى حسابك في «حكايتنا». تطبيق «حسن ولين» لا يتغيّر فيه شيء: نقرأ منه فقط. لا تُحفظ كلمات المرور ولا تُرسل لأي مكان غير Firebase.</p>
+
+<div class="card" id="c1"><h2>١) ادخل حسابك في حكايتنا</h2>
+<button class="sec" id="hk-g">الدخول باستخدام Google</button>
+<div class="small" style="margin:6px 0">أو بالبريد وكلمة المرور:</div>
+<input id="hk-e" type="email" placeholder="البريد الإلكتروني" autocomplete="username">
+<input id="hk-p" type="password" placeholder="كلمة المرور (حكايتنا)" autocomplete="current-password">
+<button id="hk-b">دخول حكايتنا</button><div class="err" id="hk-err"></div><div id="hk-ok"></div></div>
+
+<div class="card off" id="c2"><h2>٢) ادخل حسابك في «حسن ولين»</h2>
+<input id="hl-e" type="email" placeholder="البريد الإلكتروني" autocomplete="off">
+<input id="hl-p" type="password" placeholder="كلمة المرور (حسن ولين)" autocomplete="off">
+<button id="hl-b">دخول «حسن ولين»</button><div class="err" id="hl-err"></div><div id="hl-ok"></div></div>
+
+<div class="card off" id="c3"><h2>٣) راجع ثم انقل</h2>
+<div class="row"><div><label class="small">اسمك</label><input id="n1" value="حسن"></div><div><label class="small">اسم شريكتك</label><input id="n2" value="لين"></div></div>
+<button class="sec" id="cnt">احسب كم شيء سيُنقل</button>
+<table id="tb"></table>
+<p class="small" id="est"></p>
+<p class="small">⚠️ سيُحذف كل ما في مساحتك الحالية في حكايتنا (الحساب التجريبي) ويُستبدل ببياناتكما. كود الدعوة يبقى كما هو.</p>
+<button id="go" disabled>انقل الآن</button>
+<div class="bar"><i id="pb"></i></div><div class="err" id="go-err"></div>
+<div id="log"></div></div>
+</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,collection,doc,getDoc,getDocs,getCountFromServer,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const HK=initializeApp({apiKey:"AIzaSyCgwIW5RBVR1dRdBviCg5We6g1vCsP8Jgg",authDomain:"hikayatna-app.firebaseapp.com",projectId:"hikayatna-app",storageBucket:"hikayatna-app.firebasestorage.app",messagingSenderId:"687234874601",appId:"1:687234874601:web:26ee0a3ec4512d70e70478"},'hk');
+const HL=initializeApp({apiKey:"AIzaSyCrlqTARDzW0Srsl46M99J59c0K4dkR1Ms",authDomain:"hasan-leen.firebaseapp.com",projectId:"hasan-leen",storageBucket:"hasan-leen.firebasestorage.app",messagingSenderId:"813145180496",appId:"1:813145180496:web:714cc3ebf797abc0e9c455"},'hl');
+const hkA=getAuth(HK),hlA=getAuth(HL),hk=getFirestore(HK),hl=getFirestore(HL);
+const $=id=>document.getElementById(id);
+const log=t=>{const l=$('log');l.textContent+=t+'\n';l.scrollTop=l.scrollHeight};
+
+// what we copy from «حسن ولين» (live/temporary/device-bound things are skipped)
+const SRC=['moments','plans','photos','photoFull','notes','points','letters','letterBody','events','weights','draw','stickers','kisses','wyr','wyrlog','profiles','chat','chatimg','chataudio','chatmeta'];
+const SKIP_META=new Set(['secret','call','dbg']);
+// everything that can live in a Hikayatna couple space (wiped before copying)
+const DST=["chat","chataudio","chatimg","chatmeta","draw","drawlive","events","kisses","letterBody","letters","meals","meta","moments","mood","notes","photoFull","photos","plans","points","profiles","push","reminders","shopping","stickers","touch","weights","wishes","wyr","wyrlog"];
+let cid='',role='',base='',counts={};
+
+async function hkReady(u){
+  const s=await getDoc(doc(hk,'users',u.uid));const d=s.exists()&&s.data();
+  if(!d||!d.cid){$('hk-err').textContent='هذا الحساب ليس له مساحة في حكايتنا بعد. افتح التطبيق وأنشئ مساحة أولًا.';return}
+  cid=d.cid;role=d.role;base='couples/'+cid+'/';
+  const c=await getDoc(doc(hk,base+'meta/couple'));const nm=(c.exists()&&c.data().names)||{};
+  $('hk-ok').innerHTML='✅ '+(u.email||'')+'<br><span class="small">المساحة الحالية: '+(nm.hassan||'?')+' و'+(nm.leen||'?')+'</span>';
+  $('c1').classList.add('ok');$('c2').classList.remove('off');
+}
+$('hk-g').onclick=async()=>{$('hk-err').textContent='';try{const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});const r=await signInWithPopup(hkA,p);await hkReady(r.user)}catch(x){$('hk-err').textContent=x.code||x.message}};
+$('hk-b').onclick=async()=>{$('hk-err').textContent='';try{const r=await signInWithEmailAndPassword(hkA,$('hk-e').value.trim(),$('hk-p').value);$('hk-p').value='';await hkReady(r.user)}catch(x){$('hk-err').textContent=x.code||x.message}};
+$('hl-b').onclick=async()=>{$('hl-err').textContent='';try{const r=await signInWithEmailAndPassword(hlA,$('hl-e').value.trim(),$('hl-p').value);$('hl-p').value='';
+  await getDoc(doc(hl,'meta/settings'));$('hl-ok').textContent='✅ '+r.user.email;$('c2').classList.add('ok');$('c3').classList.remove('off')}catch(x){$('hl-err').textContent=x.code||x.message}};
+
+$('cnt').onclick=async()=>{$('cnt').disabled=true;let tot=0,rows='';
+  for(const c of SRC){try{const n=(await getCountFromServer(collection(hl,c))).data().count;counts[c]=n;tot+=n;rows+='<tr><td>'+c+'</td><td>'+n+'</td></tr>'}catch(x){rows+='<tr><td>'+c+'</td><td>?</td></tr>'}}
+  let old=0;for(const c of DST){try{old+=(await getCountFromServer(collection(hk,base+c))).data().count}catch(x){}}
+  $('tb').innerHTML=rows+'<tr><td><b>المجموع</b></td><td><b>'+tot+'</b></td></tr>';
+  $('est').textContent='سيُحذف '+old+' عنصر تجريبي، ويُكتب '+tot+' عنصر. (حد Firebase المجاني ٢٠٬٠٠٠ كتابة باليوم'+(old+tot>18000?' ⚠️ قد نحتاج لإكمال النقل غدًا — يمكنك الضغط مرة أخرى وسيكمل من حيث توقّف':'')+')';
+  $('go').disabled=false;$('cnt').disabled=false};
+
+// batches stay under Firestore's 500 writes / ~10 MB per commit
+function batcher(db){let b=writeBatch(db),n=0,sz=0,done=0;
+  return {async add(fn,bytes){if(n>=400||sz+bytes>7e6){await b.commit();done+=n;b=writeBatch(db);n=0;sz=0}fn(b);n++;sz+=bytes},async end(){if(n)await b.commit();done+=n;return done}}}
+const size=o=>{try{return JSON.stringify(o).length}catch(x){return 2e5}};
+const K='nql-'+'progress';
+$('go').onclick=async()=>{const n1=$('n1').value.trim(),n2=$('n2').value.trim();if(!n1||!n2)return;
+  if(!confirm('متأكد؟ ستُستبدل محتويات مساحتك في حكايتنا ببيانات «حسن ولين».'))return;
+  $('go').disabled=true;$('go-err').textContent='';
+  let P={};try{P=JSON.parse(localStorage.getItem(K)||'{}')}catch(x){}if(P.cid!==cid)P={cid};const save=()=>localStorage.setItem(K,JSON.stringify(P));
+  const total=SRC.length+2;let step=0;const prog=()=>{$('pb').style.width=Math.round(100*step/total)+'%'};
+  try{
+    if(!P.wiped){log('— حذف محتوى المساحة التجريبية…');
+      for(const c of DST){const s=await getDocs(collection(hk,base+c));if(!s.size)continue;const B=batcher(hk);
+        for(const d of s.docs){if(c==='meta'&&d.id==='people')continue;await B.add(b=>b.delete(d.ref),100)}log(c+': حُذف '+(await B.end()))}
+      P.wiped=1;save()}
+    step=1;prog();
+    let av={};
+    for(const c of SRC){if(P['c_'+c]){step++;prog();continue}
+      const s=await getDocs(collection(hl,c));const B=batcher(hk);
+      for(const d of s.docs){let data=d.data();
+        if(c==='chatmeta'){if(SKIP_META.has(d.id))continue;if(d.id.startsWith('av_')){if(data.img)av[d.id.slice(3)]=data.img;continue}}
+        await B.add(b=>b.set(doc(hk,base+c+'/'+d.id),data),size(data))}
+      log(c+': '+(await B.end()));P['c_'+c]=1;if(Object.keys(av).length)P.av={...(P.av||{}),...av};save();step++;prog()}
+    // meta: settings (+dates for Hikayatna's day counter), couple names, avatars
+    const st=await getDoc(doc(hl,'meta/settings'));const S=st.exists()?st.data():{};
+    if(!S.dates&&S.start)S.dates={dating:'',engaged:S.start,married:''};
+    const cur=await getDoc(doc(hk,'couples',cid));const code=(cur.exists()&&cur.data().code)||'';const mem=(cur.exists()&&cur.data().members)||{};
+    const B=batcher(hk);
+    await B.add(b=>b.set(doc(hk,base+'meta/settings'),S),size(S));
+    await B.add(b=>b.set(doc(hk,base+'meta/couple'),{names:{hassan:n1,leen:n2},gender:{hassan:'m',leen:'f'},relation:S.dates&&S.dates.married?'married':'engaged',title:'',logo:'',sections:['moments','album','fit','cal','us','games','house','wish','plans','stats'],chat:true,kiss:true,code}),1000);
+    const A=P.av||{};if(Object.keys(A).length)await B.add(b=>b.set(doc(hk,base+'meta/avatars'),A),size(A));
+    await B.add(b=>b.set(doc(hk,base+'meta/people'),mem,{merge:true}),200);
+    await B.end();step=total;prog();P.done=1;save();
+    log('✅ انتهى النقل. افتح حكايتنا على تلفونك (اسحب للتحديث أو أغلقه وافتحه).');
+  }catch(x){$('go-err').textContent='توقّف: '+(x.code||x.message)+' — اضغط «انقل الآن» مرة أخرى ليكمل من حيث توقّف.';log('ERR '+(x.code||x.message));$('go').disabled=false}
+};
+</script>
+</body>
+</html>
