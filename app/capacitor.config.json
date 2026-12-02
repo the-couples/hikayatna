@@ -42,5 +42,9 @@
         }
       }
     }
+  },
+  "ios": {
+    "backgroundColor": "#1a2052",
+    "allowsLinkPreview": false
   }
 }

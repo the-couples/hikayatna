@@ -3,7 +3,14 @@
   var C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform())return;
   var P=C.Plugins||{},App=P.App,Push=P.PushNotifications;
   var css=document.createElement('style');
-  css.textContent='#inst,.inst{display:none!important}';
+  css.textContent='#inst,.inst{display:none!important}'+
+    /* feel like an app, not a web page: no long-press link/image previews, no grey tap flash, no double-tap zoom delay, no accidental text selection on controls */
+    'html.native img,html.native a,html.native button,html.native [role=button]{-webkit-touch-callout:none}'+
+    'html.native *{-webkit-tap-highlight-color:transparent}'+
+    'html.native body{touch-action:manipulation}'+
+    'html.native button,html.native .chip,html.native .btn,html.native .nav,html.native .bnav,html.native label,html.native .card h3{-webkit-user-select:none;user-select:none}';
+  /* iOS only shows :active (the press-down scale on buttons/cards) when the page listens for touches */
+  document.addEventListener('touchstart',function(){},{passive:true});
   document.head.appendChild(css);
   document.documentElement.classList.add('native');
 
