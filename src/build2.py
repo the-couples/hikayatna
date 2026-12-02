@@ -119,6 +119,12 @@ def deuno(x,lang):
     assert not left,(lang,left)
     return x
 ar=deuno(ar,'ar');en=deuno(en,'en');trh=deuno(trh,'tr')
+# the web version is retired: on the public site (anything but the store app or a local test server) send people to the store page
+def noweb(x,lang):
+  g='<script>(function(){var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())return;var h=location.hostname;if(!h||h==="localhost"||h==="127.0.0.1")return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})});window.caches&&caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})})}catch(e){}location.replace("get.html?lang=%s"+(location.search.indexOf("c=")>-1?"&"+location.search.slice(1):""))})()</script>'%lang
+  i=x.index('<head>')+6
+  return x[:i]+g+x[i:]
+ar,en,trh=noweb(ar,'ar'),noweb(en,'en'),noweb(trh,'tr')
 open(D+'/../index.html','w',encoding='utf-8').write(ar)
 open(D+'/../en.html','w',encoding='utf-8').write(en)
 open(D+'/../tr.html','w',encoding='utf-8').write(trh)
