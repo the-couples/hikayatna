@@ -176,6 +176,8 @@ setTimeout(function(){try{fetch(window.__PUSH_URL,{cache:'no-store'}).then(funct
 s=re.sub(r'(<meta name="app-ver" content=")([^"]+)"',lambda m:m.group(1)+m.group(2)+'-h1"',s,count=1)
 # WKWebView (iPhone app) reports 'serviceWorker' in navigator but navigator.serviceWorker is undefined:
 # the unguarded register() threw at top level and stopped the whole app script (no games, no invite, no "me").
+# version numbers read backwards in RTL ("h1-01.144-12-2026"): isolate them as LTR
+rep("'+APP_VER+(me&&","'+'<bdi dir=\"ltr\">'+APP_VER+'</bdi>'+(me&&")
 # store app: the push banner must not tell people to open the app "from its Home Screen icon" (that's the web/PWA hint)
 assert s.count("if(!pushOK())$('#chpusht')")==1
 s=s.replace("if(!pushOK())$('#chpusht')","if(!pushOK()&&!window.__nativePush)$('#chpusht')")

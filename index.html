@@ -1198,6 +1198,11 @@ html.skyoff .sky,html.skyoff .sky *{animation-play-state:paused!important}
 .sterms a{color:rgba(255,255,255,.8)}
 .login form.soc.em #l-fg{display:block;margin:10px auto 0}
 
+/* onboarding: clear the notch/status bar and centre short steps vertically (long forms still scroll) */
+.onb{padding-top:calc(28px + env(safe-area-inset-top));padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+.onb.on{display:flex;flex-direction:column}
+.onb .box{margin:auto;width:100%}
+
 .pw{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,6,24,.72);backdrop-filter:blur(8px);padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .pw[hidden]{display:none}
 html.pw-on body{overflow:hidden}
@@ -3441,7 +3446,7 @@ function openSettings(){
  (me?'<label class="l" for="s-b">عيد ميلادك</label><input class="in" id="s-b" type="date" value="'+esc(bdayOf(me))+'">':'')+
  (me?'<div class="srow savr"><span class="sava" id="s-ava" role="button" aria-label="غيّر صورتك">'+(WHO[me]||'?').charAt(0)+'<i>📷</i></span><div><b>صورتي الشخصية</b><span>'+((WHO[other(me)]||'')+(G[other(me)]==='f'?' تراها':' يراها'))+'</span></div><div class="sbt"><button type="button" class="btn" id="s-avrm" style="padding:9px 12px">إزالة</button><button type="button" class="btn" id="s-avch" style="padding:9px 14px">تغيير</button></div></div>':'')+'<div class="srow"><div><b>💾 نسخة احتياطية للمحادثة</b><span>جميع رسائلنا وصورنا في ملف واحد يُحفظ على جهازك</span></div><button type="button" class="btn" id="s-bak" style="flex:none;padding:9px 14px">تنزيل</button></div>'+
  '<div class="srow"><div><b>🔔 الإشعارات</b></div><button type="button" class="swt" id="s-push" aria-label="الإشعارات" aria-pressed="'+(typeof pushIsOn==='function'&&pushIsOn())+'"></button></div>'+
- '<p class="small"><button type="button" class="chip" onclick="__setLang(\'en\')">🌐 English</button> <button type="button" class="chip" onclick="__setLang(\'tr\')">🌐 Türkçe</button></p><p class="small" style="opacity:.6">إصدار التطبيق: '+APP_VER+(me&&(chMeta[other(me)]||{}).ver?' · إصدار '+WHO[other(me)]+': '+chMeta[other(me)].ver:'')+'</p>'+(me?'':'<p class="small">لم تختر من أنت بعد.</p>')+'<div class="acts"><button class="btn pri" type="submit">احفظ</button></div><div class="acts" style="margin-top:10px"><button type="button" class="btn" id="bk">نسخة احتياطية</button><button type="button" class="btn del" id="lo">تسجيل الخروج</button></div>'+(COUPLE&&!COUPLE.legacy?'<div class="acts" style="margin-top:10px"><button type="button" class="btn del" id="delacc" style="opacity:.8">احذف حسابي</button></div>':'')+'</form>');
+ '<p class="small"><button type="button" class="chip" onclick="__setLang(\'en\')">🌐 English</button> <button type="button" class="chip" onclick="__setLang(\'tr\')">🌐 Türkçe</button></p><p class="small" style="opacity:.6">إصدار التطبيق: '+'<bdi dir="ltr">'+APP_VER+'</bdi>'+(me&&(chMeta[other(me)]||{}).ver?' · إصدار '+WHO[other(me)]+': '+chMeta[other(me)].ver:'')+'</p>'+(me?'':'<p class="small">لم تختر من أنت بعد.</p>')+'<div class="acts"><button class="btn pri" type="submit">احفظ</button></div><div class="acts" style="margin-top:10px"><button type="button" class="btn" id="bk">نسخة احتياطية</button><button type="button" class="btn del" id="lo">تسجيل الخروج</button></div>'+(COUPLE&&!COUPLE.legacy?'<div class="acts" style="margin-top:10px"><button type="button" class="btn del" id="delacc" style="opacity:.8">احذف حسابي</button></div>':'')+'</form>');
  $('#cust').onclick=openCustomize;
  {const d=$('#delacc');if(d)d.onclick=()=>{close();toast('هل أنت متأكد من حذف حسابك؟ لا يمكن التراجع','احذف',()=>window.__deleteAccount&&window.__deleteAccount())}}
  $('#bk').onclick=()=>{close();backup()};try{avRender()}catch(x){}

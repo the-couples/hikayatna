@@ -58,3 +58,8 @@ html.skyoff .sky,html.skyoff .sky *{animation-play-state:paused!important}
 .sterms{font-size:12px;line-height:1.6;color:rgba(255,255,255,.55);margin:6px 8px 0}
 .sterms a{color:rgba(255,255,255,.8)}
 .login form.soc.em #l-fg{display:block;margin:10px auto 0}
+
+/* onboarding: clear the notch/status bar and centre short steps vertically (long forms still scroll) */
+.onb{padding-top:calc(28px + env(safe-area-inset-top));padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+.onb.on{display:flex;flex-direction:column}
+.onb .box{margin:auto;width:100%}
