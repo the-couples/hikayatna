@@ -117,7 +117,7 @@ $('go').onclick=async()=>{const n1=$('n1').value.trim(),n2=$('n2').value.trim();
     step=1;prog();
     let av={};
     for(const c of SRC){if(P['c_'+c]){step++;prog();continue}
-      const s=await getDocs(collection(hl,c));const B=batcher(hk);
+      let s;try{s=await getDocs(collection(hl,c))}catch(x){log(c+': تخطّي ('+(x.code||x.message)+')');P['c_'+c]=1;save();step++;prog();continue}const B=batcher(hk);
       for(const d of s.docs){let data=d.data();
         if(c==='chatmeta'){if(SKIP_META.has(d.id))continue;if(d.id.startsWith('av_')){if(data.img)av[d.id.slice(3)]=data.img;continue}}
         await B.add(b=>b.set(doc(hk,base+c+'/'+d.id),data),size(data))}
