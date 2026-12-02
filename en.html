@@ -2591,9 +2591,9 @@ function chMenu(id){const m=chat.find(x=>x.id===id);if(!m||m.del||!m.id||m._p)re
 /* push notifications */
 const PUSH_URL=window.__PUSH_URL='https://hikayatna-push.hmasri2016.workers.dev',VAPID_PUB='BPYFwKe6waz7tgSSQWRV--E-cEMPd2_1Tlvzl5kTIYF7UM0n5H_0qoKuw8Tz-QKLfCO7SopSR-P6jmJs9MjE7Xw';
 let pushSubs={},swReg=null;
-const pushOK=()=>!window.__nativePush&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const pushOK=()=>!window.__nativePush&&!!navigator.serviceWorker&&'PushManager' in window&&'Notification' in window;
 const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>{swReg=r;pushRefresh()}).catch(()=>{});
+if(!!navigator.serviceWorker){navigator.serviceWorker.register('sw.js').then(r=>{swReg=r;pushRefresh()}).catch(()=>{});
  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.open)setTimeout(()=>goTarget(e.data.open),300)})}
 function u8(b64){b64=b64.replace(/-/g,'+').replace(/_/g,'/');while(b64.length%4)b64+='=';const r=atob(b64),a=new Uint8Array(r.length);for(let i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
 async function pushSave(sub){if(!db||!me||!sub)return;const j=sub.toJSON();const cur=pushSubs[me];if(cur&&cur.endpoint===j.endpoint&&cur.lang===document.documentElement.lang&&Date.now()-(cur.t||0)<7*864e5)return;
@@ -4509,7 +4509,7 @@ onAuthStateChanged(auth,async u=>{if(!u){L.classList.add('on');return}
 </style>
 <script>
 (function(){
- if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+ if(!!navigator.serviceWorker&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
  const st=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(st)return;
  let snooze=0;try{snooze=+localStorage.getItem('hk-inst-snooze')||0}catch(e){}if(Date.now()<snooze)return;
  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(ua.includes('Mac')&&'ontouchend' in document),android=/Android/.test(ua);

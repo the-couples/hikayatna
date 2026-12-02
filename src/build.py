@@ -167,5 +167,9 @@ var c0=null;try{c0=localStorage.getItem(K)}catch(e){}on(c0==='1');
 setTimeout(function(){try{fetch(window.__PUSH_URL,{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){on(!!(j&&j.vid))}).catch(function(){})}catch(e){}},1500)})();</script>
 """+s[k:]
 s=re.sub(r'(<meta name="app-ver" content=")([^"]+)"',lambda m:m.group(1)+m.group(2)+'-h1"',s,count=1)
+# WKWebView (iPhone app) reports 'serviceWorker' in navigator but navigator.serviceWorker is undefined:
+# the unguarded register() threw at top level and stopped the whole app script (no games, no invite, no "me").
+assert s.count("'serviceWorker' in navigator")==3
+s=s.replace("'serviceWorker' in navigator","!!navigator.serviceWorker")
 open(D+'/merged.html','w',encoding='utf-8').write(s)
 print('merged',len(s))
