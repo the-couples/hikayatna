@@ -51,7 +51,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:3px 4px;bord
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,collection,doc,getDoc,getDocs,getCountFromServer,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,collection,doc,getDoc,getDocs,getCountFromServer,writeBatch,setDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const HK=initializeApp({apiKey:"AIzaSyCgwIW5RBVR1dRdBviCg5We6g1vCsP8Jgg",authDomain:"hikayatna-app.firebaseapp.com",projectId:"hikayatna-app",storageBucket:"hikayatna-app.firebasestorage.app",messagingSenderId:"687234874601",appId:"1:687234874601:web:26ee0a3ec4512d70e70478"},'hk');
 const HL=initializeApp({apiKey:"AIzaSyCrlqTARDzW0Srsl46M99J59c0K4dkR1Ms",authDomain:"hasan-leen.firebaseapp.com",projectId:"hasan-leen",storageBucket:"hasan-leen.firebasestorage.app",messagingSenderId:"813145180496",appId:"1:813145180496:web:714cc3ebf797abc0e9c455"},'hl');
@@ -68,8 +68,18 @@ let cid='',role='',base='',counts={};
 
 async function hkReady(u){
   const s=await getDoc(doc(hk,'users',u.uid));const d=s.exists()&&s.data();
-  if(!d||!d.cid){$('hk-err').textContent='هذا الحساب ليس له مساحة في حكايتنا بعد. افتح التطبيق وأنشئ مساحة أولًا.';return}
-  cid=d.cid;role=d.role;base='couples/'+cid+'/';
+  if(d&&d.cid){cid=d.cid;role=d.role}
+  else{ // no space yet: create one exactly like the app does (this account = first member)
+    const ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789',gen=()=>{const a=new Uint32Array(6);crypto.getRandomValues(a);return [...a].map(n=>ALPH[n%ALPH.length]).join('')};
+    let code='';for(let i=0;i<5&&!code;i++){const c=gen();if(!(await getDoc(doc(hk,'invites',c))).exists())code=c}
+    const cref=doc(collection(hk,'couples'));
+    await setDoc(cref,{members:{hassan:u.uid},code,createdAt:Date.now(),createdIso:new Date().toISOString(),plan:'beta',founding:true});
+    await setDoc(doc(hk,'invites',code),{cid:cref.id});
+    await setDoc(doc(hk,'users',u.uid),{cid:cref.id,role:'hassan',email:u.email||'',createdAt:Date.now()});
+    await setDoc(doc(hk,'couples/'+cref.id+'/meta/couple'),{names:{hassan:$('n1').value.trim()||'حسن',leen:$('n2').value.trim()||'لين'},gender:{hassan:'m',leen:'f'},relation:'engaged',title:'',logo:'',sections:['moments','album','fit','cal','us','games','house','wish','plans','stats'],chat:true,kiss:true,code});
+    await setDoc(doc(hk,'couples/'+cref.id+'/meta/people'),{hassan:u.uid});
+    cid=cref.id;role='hassan'}
+  if(role!=='hassan'&&role!=='leen'){$('hk-err').textContent='حساب غير معروف';return}base='couples/'+cid+'/';
   const c=await getDoc(doc(hk,base+'meta/couple'));const nm=(c.exists()&&c.data().names)||{};
   $('hk-ok').innerHTML='✅ '+(u.email||'')+'<br><span class="small">المساحة الحالية: '+(nm.hassan||'?')+' و'+(nm.leen||'?')+'</span>';
   $('c1').classList.add('ok');$('c2').classList.remove('off');
