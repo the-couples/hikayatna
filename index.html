@@ -2642,7 +2642,7 @@ document.addEventListener('pointerdown',e=>{const m=$('#chdd');if(m&&!m.hidden&&
 function pushBanner(){const b=$('#chpush');if(!b)return;if(pushOffLocal()){b.hidden=true;return}let dis=0;try{dis=+localStorage.getItem('hl-push-later')||0}catch(x){}
  const need=window.__nativePush?!window.__NATPUSH:pushOK()?Notification.permission!=='granted':!isStandalone()&&/iPhone|iPad/.test(navigator.userAgent);
  b.hidden=!need||Date.now()-dis<3*864e5||(pushOK()&&Notification.permission==='denied'&&Date.now()-dis<30*864e5);
- if(!pushOK())$('#chpusht').textContent='لتصلك الإشعارات، افتح التطبيق من أيقونته على الشاشة الرئيسية';}
+ if(!pushOK()&&!window.__nativePush)$('#chpusht').textContent='لتصلك الإشعارات، افتح التطبيق من أيقونته على الشاشة الرئيسية';}
 $('#chpushb').onclick=enablePush;$('#chpushx').onclick=()=>{try{localStorage.setItem('hl-push-later',Date.now())}catch(x){}$('#chpush').hidden=true};
 function fgPing(on){if(!db||!me)return;const v={fg:on?Date.now():0,ver:document.querySelector('meta[name=app-ver]').content},d=db.doc('chatmeta/'+me);try{Promise.resolve(d.update(v)).catch(()=>d.set({...(chMeta[me]||{}),...v}))}catch(x){try{d.set({...(chMeta[me]||{}),...v})}catch(y){}}}
 setInterval(()=>{if(!document.hidden)fgPing(true)},60000);setTimeout(()=>fgPing(!document.hidden),2500);
