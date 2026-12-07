@@ -180,6 +180,13 @@ s=re.sub(r'(<meta name="app-ver" content=")([^"]+)"',lambda m:m.group(1)+m.group
 rep("(mine&&m.text&&!m.aud&&!m.stk?'<button data-a=\"edit\"","(mine&&m.text&&!m.aud&&!m.stk&&Date.now()-m.t<18e5?'<button data-a=\"edit\"")
 rep("function setEdit(m){chReply=null;","function setEdit(m){if(Date.now()-m.t>=18e5){toast(window.__editExpired?window.__editExpired():'');return}chReply=null;")
 rep("$('#chsend').onclick=()=>{if(chEdit){const m=chEdit,nt=chin.value.trim();","$('#chsend').onclick=()=>{if(chEdit&&Date.now()-chEdit.t>=18e5){chEdit=null;$('#chrp').hidden=true;chin.value='';chGrow();toast(window.__editExpired?window.__editExpired():'');return}if(chEdit){const m=chEdit,nt=chin.value.trim();")
+# Apple 1.2 (user-generated content): filter, report, block
+rep("const db={uid:null,base:'',collection:p=>mkCol(collection(fs,db.base+p)),doc:p=>mkDoc(doc(fs,db.base+p))};","const db={uid:null,base:'',collection:p=>mkCol(collection(fs,db.base+p)),doc:p=>mkDoc(doc(fs,db.base+p))};window.__rootCol=p=>mkCol(collection(fs,p));window.__rootDoc=p=>mkDoc(doc(fs,p));")
+rep("(m.text?linkify(esc(m.text)):'')","(m.text?linkify(esc(window.__hkClean?window.__hkClean(m.text):m.text)):'')")
+rep("(start?chat.slice(start):chat).forEach(m=>{","(start?chat.slice(start):chat).forEach(m=>{if(window.__hkHide&&window.__hkHide(m))return;")
+rep("function jumpUI(){","window.__hkRender=()=>{try{renderChat()}catch(x){}};function jumpUI(){")
+rep("(mine?'<button data-a=\"del\" class=\"dl\">🗑️ احذف</button>':'')+'</div>';","(mine?'<button data-a=\"del\" class=\"dl\">🗑️ احذف</button>':'<button data-a=\"report\" class=\"dl\">'+(window.__hkT?window.__hkT('report'):'🚩')+'</button>')+'</div>';")
+rep("else if(a.dataset.a==='copy'){","else if(a.dataset.a==='report'){window.__hkReport&&window.__hkReport(m)}\n   else if(a.dataset.a==='copy'){")
 # version numbers read backwards in RTL ("h1-01.144-12-2026"): isolate them as LTR
 rep("'+APP_VER+(me&&","'+'<bdi dir=\"ltr\">'+APP_VER+'</bdi>'+(me&&")
 # store app: the push banner must not tell people to open the app "from its Home Screen icon" (that's the web/PWA hint)

@@ -203,3 +203,80 @@ new MutationObserver(()=>{lockPair('inf-n1','inf-g1','inf-n2','inf-g2');lockPair
 
 /* chat: editing a message is only allowed for 30 minutes after it was sent */
 window.__editExpired=function(){var l=(document.documentElement.lang||'ar').slice(0,2);return l==='en'?'Messages can only be edited within 30 minutes of sending':l==='tr'?'Mesajlar yalnızca gönderildikten sonraki 30 dakika içinde düzenlenebilir':'لا يمكن تعديل الرسالة بعد مرور نصف ساعة على إرسالها'};
+
+/* ---------- السلامة (Apple 1.2): فلتر الكلام المسيء، الإبلاغ، حظر الشريك ---------- */
+(function(){
+const L=()=>{const l=(document.documentElement.lang||'ar').slice(0,2);return l==='en'||l==='tr'?l:'ar'};
+const TX={
+ ar:{report:'🚩 بلّغ',rtitle:'الإبلاغ عن هذه الرسالة',rsub:'رح نخفي الرسالة عندك فورًا، وفريقنا بيراجع البلاغ خلال 24 ساعة ويحذف المحتوى المخالف ويوقف الحساب المسيء.',
+     r1:'محتوى مسيء أو مهين',r2:'تحرّش أو تهديد',r3:'محتوى جنسي أو غير لائق',r4:'سبب آخر',cancel:'إلغاء',sent:'وصلنا بلاغك ✓ خبّينا الرسالة عندك، ورح نراجعه خلال 24 ساعة',fail:'ما قدرنا نبعت البلاغ، جرّب مرة تانية',
+     block:'🚫 حظر شريكي',unblock:'✅ إلغاء حظر شريكي',btitle:'حظر شريكك؟',bsub:'رح تختفي كل رسائل شريكك ومحتواه من محادثتك فورًا، ورح يوصلنا بلاغ نراجعه خلال 24 ساعة. فيك تلغي الحظر من الإعدادات بأي وقت.',bok:'احظر',bdone:'تم الحظر ✓ اختفت رسائله عندك وبلّغنا فريقنا',ubdone:'تم إلغاء الحظر',blockedNote:'🚫 حظرت شريكك، رسائله مخفية عندك. فيك تلغي الحظر من الإعدادات.'},
+ en:{report:'🚩 Report',rtitle:'Report this message',rsub:'We’ll hide the message for you right away. Our team reviews every report within 24 hours, removes violating content and removes the abusive user.',
+     r1:'Abusive or offensive',r2:'Harassment or threats',r3:'Sexual or inappropriate',r4:'Something else',cancel:'Cancel',sent:'Report received ✓ The message is hidden for you and we’ll review it within 24 hours',fail:'Couldn’t send the report, please try again',
+     block:'🚫 Block my partner',unblock:'✅ Unblock my partner',btitle:'Block your partner?',bsub:'All of your partner’s messages and content will disappear from your chat right away, and we’ll be notified to review within 24 hours. You can unblock anytime in Settings.',bok:'Block',bdone:'Blocked ✓ Their messages are hidden and our team has been notified',ubdone:'Unblocked',blockedNote:'🚫 You blocked your partner — their messages are hidden. Unblock anytime in Settings.'},
+ tr:{report:'🚩 Bildir',rtitle:'Bu mesajı bildir',rsub:'Mesajı senin için hemen gizleyeceğiz. Ekibimiz her bildirimi 24 saat içinde inceler, kurallara aykırı içeriği kaldırır ve kötüye kullanan hesabı kapatır.',
+     r1:'Kötü veya saldırgan',r2:'Taciz veya tehdit',r3:'Cinsel veya uygunsuz',r4:'Başka bir neden',cancel:'Vazgeç',sent:'Bildirim alındı ✓ Mesaj senin için gizlendi, 24 saat içinde inceleyeceğiz',fail:'Bildirim gönderilemedi, tekrar dene',
+     block:'🚫 Partnerimi engelle',unblock:'✅ Partnerimin engelini kaldır',btitle:'Partnerini engelle?',bsub:'Partnerinin tüm mesajları ve içerikleri sohbetinden hemen kaybolur ve 24 saat içinde incelemek üzere bilgilendiriliriz. Engeli Ayarlar’dan istediğin zaman kaldırabilirsin.',bok:'Engelle',bdone:'Engellendi ✓ Mesajları gizlendi ve ekibimiz bilgilendirildi',ubdone:'Engel kaldırıldı',blockedNote:'🚫 Partnerini engelledin — mesajları gizli. Engeli Ayarlar’dan kaldırabilirsin.'}};
+const T=k=>(TX[L()]||TX.ar)[k];
+window.__hkT=T;
+const A=()=>window.__app;
+const cid=()=>{try{return A().cid||''}catch(x){return ''}};
+const K=n=>'hk-'+n+'-'+cid();
+const getSet=n=>{try{return new Set(JSON.parse(localStorage.getItem(K(n))||'[]'))}catch(x){return new Set()}};
+const putSet=(n,s)=>{try{localStorage.setItem(K(n),JSON.stringify([...s].slice(-500)))}catch(x){}};
+const isBlocked=()=>{try{return localStorage.getItem(K('blocked'))==='1'}catch(x){return false}};
+let hidden=null,hidCid='';
+window.__hkHide=m=>{const c=cid();if(hidCid!==c){hidCid=c;hidden=getSet('hidden')}
+ if(m&&m.id&&hidden.has(m.id))return true;
+ try{if(isBlocked()&&m&&m.by&&m.by!==A().me)return true}catch(x){}
+ return false};
+
+/* فلتر الكلام المسيء: بيستبدل الكلمات البذيئة بنجوم قبل العرض (عربي/إنجليزي/تركي) */
+const BAD=['fuck','fucking','motherfucker','shit','bitch','bastard','cunt','dick','pussy','whore','slut','asshole','nigger','faggot','retard',
+ 'orospu','piç','siktir','amına','amk','yarrak','göt','kahpe','sürtük','pezevenk','ibne',
+ 'شرموط','شرموطة','شرموطه','قحبة','قحبه','منيوك','منيك','كس','كسمك','كس امك','زب','زبي','عرص','معرص','خول','لبوة','ابن الحرام','ابن الكلب','يلعن','انيك','نيك','طيز','متناك','شرمطة'];
+const norm=s=>Array.from(s,c=>{const l=c.toLowerCase();return l.length===c.length?l:c}).join('').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه');
+const BADN=BAD.map(norm).sort((a,b)=>b.length-a.length);
+const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const RE=new RegExp('(^|[^\\p{L}])('+BADN.map(esc).join('|')+')(?=$|[^\\p{L}])','giu');
+window.__hkClean=t=>{if(!t||typeof t!=='string')return t;
+ const n=norm(t);if(n.length!==t.length)return t; // لو تغيّر الطول (نادر) منرجّع النص كما هو
+ let out='',last=0;RE.lastIndex=0;let mm;
+ while((mm=RE.exec(n))){const s=mm.index+mm[1].length,e=s+mm[2].length;out+=t.slice(last,s)+'✱'.repeat([...t.slice(s,e)].length);last=e}
+ return last?out+t.slice(last):t};
+
+/* الكتابة لمجموعة البلاغات (خارج مساحة الزوجين، ما بيشوفها الشريك) */
+async function sendReport(d){const u=window.__fb&&window.__fb.auth&&window.__fb.auth.currentUser;
+ const doc={...d,cid:cid(),by:u?u.uid:'',byEmail:u&&u.email||'',lang:L(),t:Date.now(),status:'open'};
+ if(window.__rootCol)return window.__rootCol('reports').add(doc);throw new Error('no db')}
+
+function sheet(html,bind){A().open('<div class="hksafe">'+html+'</div>');setTimeout(()=>{const r=document.querySelector('.hksafe');if(r)bind(r)},30)}
+window.__hkReport=m=>{if(!m)return;
+ sheet('<h2>'+T('rtitle')+'</h2><p class="small">'+T('rsub')+'</p>'+['r1','r2','r3','r4'].map(k=>'<button type="button" class="btn ghost hkr" data-k="'+k+'">'+T(k)+'</button>').join('')+'<button type="button" class="btn ghost hkc">'+T('cancel')+'</button>',r=>{
+  r.querySelector('.hkc').onclick=()=>A().close();
+  r.querySelectorAll('.hkr').forEach(b=>b.onclick=async()=>{A().close();
+   const s=getSet('hidden');s.add(m.id);putSet('hidden',s);hidden=s;try{window.__hkRender&&window.__hkRender()}catch(x){}
+   try{await sendReport({type:'message',reason:b.dataset.k,msgId:m.id,author:m.by||'',text:(m.text||'').slice(0,500),hasImg:!!m.img,hasAudio:!!m.aud});A().toast(T('sent'))}catch(x){console.warn('report',x);A().toast(T('fail'))}})})};
+
+function setBlocked(on){try{on?localStorage.setItem(K('blocked'),'1'):localStorage.removeItem(K('blocked'))}catch(x){}
+ try{const u=window.__fb.auth.currentUser;if(u&&window.__rootDoc)window.__rootDoc('users/'+u.uid).update({['blocked.'+cid()]:on?Date.now():0}).catch(()=>{})}catch(x){}
+ try{window.__hkRender&&window.__hkRender()}catch(x){};note()}
+function askBlock(){sheet('<h2>'+T('btitle')+'</h2><p class="small">'+T('bsub')+'</p><button type="button" class="btn pri hkb">'+T('bok')+'</button><button type="button" class="btn ghost hkc">'+T('cancel')+'</button>',r=>{
+ r.querySelector('.hkc').onclick=()=>A().close();
+ r.querySelector('.hkb').onclick=async()=>{A().close();setBlocked(true);
+  try{let o='';const M=A().COUPLE&&A().COUPLE.members||{};o=Object.values(M).find(x=>x&&x!==(window.__fb.auth.currentUser||{}).uid)||'';await sendReport({type:'block',author:o})}catch(x){console.warn('block report',x)}
+  A().toast(T('bdone'))}})}
+
+/* زر الحظر بالإعدادات (جنب "احذف حسابي") */
+function addRow(){const del=document.getElementById('delacc');if(!del||document.getElementById('hkblock'))return;
+ const b=document.createElement('button');b.id='hkblock';b.type='button';b.className=del.className||'btn ghost';
+ const on=isBlocked();b.textContent=on?T('unblock'):T('block');
+ b.onclick=()=>{if(isBlocked()){setBlocked(false);b.textContent=T('block');A().toast(T('ubdone'))}else{try{A().close()}catch(x){}setTimeout(askBlock,320)}};
+ del.parentNode.insertBefore(b,del)}
+new MutationObserver(addRow).observe(document.documentElement,{childList:true,subtree:true});
+
+/* شريط صغير بالمحادثة لما يكون الشريك محظور */
+function note(){const l=document.getElementById('chlist');if(!l)return;let n=document.getElementById('hkbnote');
+ if(isBlocked()){if(!n){n=document.createElement('div');n.id='hkbnote';n.className='hkbnote';l.parentNode.insertBefore(n,l)}n.textContent=T('blockedNote')}else if(n)n.remove()}
+setInterval(note,1500);
+})();

@@ -10,17 +10,17 @@ const T={
  ar:{again:'لحماية حسابك، اختر حساب Google مرة أخرى لتأكيد الحذف',apple:'المتابعة باستخدام Apple',google:'المتابعة باستخدام Google',or:'أو',email:'الدخول بالبريد الإلكتروني',back:'رجوع',
      sub:'مساحتكما الخاصة، معًا 💞',wait:'لحظة…',cancel:'',net:'لا يوجد اتصال بالإنترنت',
      exists:'هذا البريد مسجّل من قبل بكلمة مرور. ادخل بالبريد الإلكتروني.',fail:'لم ينجح تسجيل الدخول، حاول مرة أخرى',
-     terms:'بالمتابعة، أنت توافق على <a href="legal/terms.html" target="_blank">الشروط</a> و<a href="legal/privacy.html" target="_blank">سياسة الخصوصية</a>.',
+     terms:'أوافق على <a href="https://the-couples.github.io/hikayatna/legal/terms.html#ar" target="_blank">شروط الاستخدام (EULA)</a> و<a href="https://the-couples.github.io/hikayatna/legal/privacy.html#ar" target="_blank">سياسة الخصوصية</a>، وأتعهّد بعدم نشر أي محتوى مسيء. لا تسامح مطلقًا مع المحتوى المسيء أو المستخدمين المسيئين.',need:'لازم توافق على شروط الاستخدام أولًا',
      reauth:'لحماية حسابك، أكّد هويتك مرة أخرى قبل الحذف.'},
  en:{again:'To protect your account, pick your Google account again to confirm',apple:'Continue with Apple',google:'Continue with Google',or:'or',email:'Sign in with email',back:'Back',
      sub:'Your private space, together 💞',wait:'One moment…',cancel:'',net:'No internet connection',
      exists:'This email already has a password account. Sign in with email.',fail:'Sign-in didn’t work, please try again',
-     terms:'By continuing you agree to the <a href="legal/terms.html" target="_blank">Terms</a> and <a href="legal/privacy.html" target="_blank">Privacy Policy</a>.',
+     terms:'I agree to the <a href="https://the-couples.github.io/hikayatna/legal/terms.html#en" target="_blank">Terms of Use (EULA)</a> and <a href="https://the-couples.github.io/hikayatna/legal/privacy.html#en" target="_blank">Privacy Policy</a>, and I will not post objectionable content. There is zero tolerance for objectionable content or abusive users.',need:'Please agree to the Terms of Use first',
      reauth:'To protect your account, confirm it’s you before deleting.'},
  tr:{again:'Hesabını korumak için onaylamak üzere Google hesabını tekrar seç',apple:'Apple ile devam et',google:'Google ile devam et',or:'veya',email:'E-posta ile giriş yap',back:'Geri',
      sub:'Size özel alanınız, birlikte 💞',wait:'Bir saniye…',cancel:'',net:'İnternet bağlantısı yok',
      exists:'Bu e-posta zaten şifreyle kayıtlı. E-posta ile giriş yap.',fail:'Giriş yapılamadı, tekrar dene',
-     terms:'Devam ederek <a href="legal/terms.html" target="_blank">Koşullar</a>’ı ve <a href="legal/privacy.html" target="_blank">Gizlilik Politikası</a>’nı kabul etmiş olursun.',
+     terms:'<a href="https://the-couples.github.io/hikayatna/legal/terms.html#en" target="_blank">Kullanım Koşulları’nı (EULA)</a> ve <a href="https://the-couples.github.io/hikayatna/legal/privacy.html#en" target="_blank">Gizlilik Politikası</a>’nı kabul ediyorum ve uygunsuz içerik paylaşmayacağım. Uygunsuz içeriğe ve kötüye kullanan kullanıcılara karşı sıfır tolerans vardır.',need:'Önce Kullanım Koşulları’nı kabul etmelisin',
      reauth:'Hesabını korumak için silmeden önce kimliğini doğrula.'}
 }[L==='en'||L==='tr'?L:'ar'];
 
@@ -44,7 +44,19 @@ async function credGoogle(){const F=window.__fb;
 async function credApple(){const F=window.__fb;const r=await FA().signInWithApple({skipNativeAuth:true});const c=r&&r.credential||{};
  const p=new F.OAuthProvider('apple.com');return {cred:p.credential({idToken:c.idToken,rawNonce:c.nonce}),code:c.authorizationCode||''}}
 
-async function go(kind,btn){if(busy)return;const F=window.__fb;if(!F)return;busy=true;setErr('');const old=btn.innerHTML;btn.disabled=true;btn.classList.add('ld');
+const EK='hk-eula-v1';
+const agreed=()=>{const c=document.getElementById('l-eula');return !!(c&&c.checked)};
+function needAgree(){setErr(T.need);const w=document.getElementById('leula');if(w){w.classList.remove('shake');void w.offsetWidth;w.classList.add('shake')}}
+function eulaBox(){const f=document.getElementById('lf');if(!f||document.getElementById('leula'))return;
+ const w=document.createElement('label');w.id='leula';w.className='leula';
+ let on=false;try{on=localStorage.getItem(EK)==='1'}catch(x){}
+ w.innerHTML='<input type="checkbox" id="l-eula"'+(on?' checked':'')+'><span>'+T.terms+'</span>';
+ const sub=document.getElementById('l-sub');(document.getElementById('lsoc')||sub).insertAdjacentElement('afterend',w);
+ w.querySelector('input').onchange=e=>{try{e.target.checked?localStorage.setItem(EK,'1'):localStorage.removeItem(EK)}catch(x){}if(e.target.checked)setErr('')};
+ w.querySelectorAll('a').forEach(a=>a.addEventListener('click',e=>e.stopPropagation()))}
+// email sign-in / sign-up is blocked until the terms are accepted
+document.addEventListener('submit',e=>{if(e.target&&e.target.id==='lf'&&!agreed()){e.preventDefault();e.stopImmediatePropagation();needAgree()}},true);
+async function go(kind,btn){if(busy)return;if(!agreed()){needAgree();return}const F=window.__fb;if(!F)return;busy=true;setErr('');const old=btn.innerHTML;btn.disabled=true;btn.classList.add('ld');
  try{
   if(kind==='google'){
    if(native()){await F.signInWithCredential(F.auth,await credGoogle())}
@@ -61,7 +73,7 @@ function build(){
  box.innerHTML=(showApple()?'<button type="button" class="sbtn sapple" id="l-apple">'+ALOGO+'<span>'+T.apple+'</span></button>':'')+
   (showGoogle()?'<button type="button" class="sbtn sgoogle" id="l-google">'+GLOGO+'<span>'+T.google+'</span></button>':'')+
   '<div class="sor"><span>'+T.or+'</span></div><button type="button" class="lsw semail" id="l-em">'+T.email+'</button>'+
-  '<p class="sterms">'+T.terms+'</p>';
+  '';
  sub.insertAdjacentElement('afterend',box);
  const back=document.createElement('button');back.type='button';back.className='lsw sback';back.id='l-bk';back.textContent=T.back;
  f.appendChild(back);
@@ -72,7 +84,8 @@ function build(){
  document.getElementById('l-em').onclick=()=>{f.classList.add('em');sub.textContent=subOld;setErr('');setTimeout(()=>{const e=document.getElementById('l-e');e&&e.focus()},60)};
  back.onclick=()=>{f.classList.remove('em');sub.textContent=T.sub;setErr('')};
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
+function init(){build();eulaBox()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
 /* re-confirm identity before deleting an account (and revoke the Apple token, as Apple requires) */
 window.__socialReauth=async u=>{const F=window.__fb;if(!F||!u)return;

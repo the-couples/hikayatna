@@ -15,3 +15,12 @@
 .ava{display:flex;flex-direction:column;gap:6px;width:100%}
 .ava .btn{width:100%}
 body.chat-open #scrim.on{z-index:80}
+.hksafe{display:flex;flex-direction:column;gap:10px;text-align:center}
+.hksafe h2{margin:4px 0}
+.hksafe .small{opacity:.8;line-height:1.7;margin-bottom:6px}
+.hkbnote{font-size:12.5px;text-align:center;padding:8px 14px;background:rgba(255,255,255,.08);opacity:.9}
+.leula{display:flex;gap:10px;align-items:flex-start;text-align:start;font-size:12.5px;line-height:1.6;opacity:.92;margin:12px 2px 4px;cursor:pointer}
+.leula input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:#f5c26b}
+.leula a{color:inherit;text-decoration:underline}
+.leula.shake{animation:hkshake .4s}
+@keyframes hkshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}

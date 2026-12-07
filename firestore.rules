@@ -22,6 +22,12 @@ service cloud.firestore {
       allow list, update: if false;
     }
 
+    // بلاغات المحتوى المسيء والحظر (Apple 1.2): أي مستخدم مسجّل بيقدر يبعت بلاغ باسمه، وما حدا بيقرأها غير المطوّر من لوحة Firebase
+    match /reports/{id} {
+      allow create: if signedIn() && request.resource.data.by == request.auth.uid;
+      allow read, update, delete: if false;
+    }
+
     // مساحة كل زوجين
     match /couples/{cid} {
       allow create: if signedIn()

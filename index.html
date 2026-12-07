@@ -1246,6 +1246,15 @@ html.pw-on body{overflow:hidden}
 .ava{display:flex;flex-direction:column;gap:6px;width:100%}
 .ava .btn{width:100%}
 body.chat-open #scrim.on{z-index:80}
+.hksafe{display:flex;flex-direction:column;gap:10px;text-align:center}
+.hksafe h2{margin:4px 0}
+.hksafe .small{opacity:.8;line-height:1.7;margin-bottom:6px}
+.hkbnote{font-size:12.5px;text-align:center;padding:8px 14px;background:rgba(255,255,255,.08);opacity:.9}
+.leula{display:flex;gap:10px;align-items:flex-start;text-align:start;font-size:12.5px;line-height:1.6;opacity:.92;margin:12px 2px 4px;cursor:pointer}
+.leula input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:#f5c26b}
+.leula a{color:inherit;text-decoration:underline}
+.leula.shake{animation:hkshake .4s}
+@keyframes hkshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 
 html[dir=ltr] [data-chs=close] svg,html[dir=ltr] [data-dm=close] svg,html[dir=ltr] [data-un=close] svg,html[dir=ltr] [data-sec=close] svg{transform:scaleX(-1)}
 
@@ -1893,7 +1902,7 @@ function chMsgHtml(m,prevBy,oread){const mine=m.by===me;let inner='';
   const au=m.aud?audHtml(m):m.afile?aflHtml(m):'';
   const tk=mine?(m._p?'<span class="tk pd">🕓</span>':'<span class="tk'+((oread||0)>=(m.t||0)?' rd':'')+'">✓✓</span>'):'';
   const tmh=(m.edited?'<i class="ed">معدّلة</i> ':'')+hm(m.t)+' '+tk,tx=!!m.text&&!big&&!m.aud&&!m.afile;
-  inner=m.stk?'<div class="cb stk" data-chm="'+esc(m.id)+'">'+(m.reply?rp:'')+'<span class="sk">'+stkHtml(m.stk)+'</span>'+'<span class="tm">'+tmh+'</span></div>':'<div class="cb'+(big?' big':'')+(tx?' tx':'')+'" data-chm="'+esc(m.id)+'">'+rp+im+au+(m.text?linkify(esc(m.text)):'')+(tx?'<span class="tsp" aria-hidden="true">'+tmh+'</span>':'')+'<span class="tm">'+tmh+'</span></div>'}
+  inner=m.stk?'<div class="cb stk" data-chm="'+esc(m.id)+'">'+(m.reply?rp:'')+'<span class="sk">'+stkHtml(m.stk)+'</span>'+'<span class="tm">'+tmh+'</span></div>':'<div class="cb'+(big?' big':'')+(tx?' tx':'')+'" data-chm="'+esc(m.id)+'">'+rp+im+au+(m.text?linkify(esc(window.__hkClean?window.__hkClean(m.text):m.text)):'')+(tx?'<span class="tsp" aria-hidden="true">'+tmh+'</span>':'')+'<span class="tm">'+tmh+'</span></div>'}
  const rx=m.react&&!m.del?Object.values(m.react).filter(Boolean):[];
  if(rx.length)inner=inner.replace(/<\/div>$/,'<span class="crx">'+rx.join('')+'</span></div>');
  if((m.fav||{})[me]&&!m.del)inner=inner.replace(/<\/div>$/,'<span class="cfv" aria-label="مفضّلة"><svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></span></div>');
@@ -1939,7 +1948,7 @@ function renderChat(){chBadge();if(!chOpen)return;if(swBusy){swPend=true;return}
  const lastRead=[...chat].reverse().find(m=>m.by===me&&!m.del&&!m._p&&(m.t||0)<=oread);
  let start=Math.max(0,chat.length-chShow);if(chUnreadKey){const ui=chat.findIndex(m=>kOf(m)===chUnreadKey);if(ui>=0&&ui<start+3)start=Math.min(start,Math.max(0,ui-6,chat.length-200))}chStart=start;
  if(start>0||!chNoMore&&chat.length>=Math.min(chLimit,60))items.push({k:'older',h:'<button class="cholder" id="cholder">⬆️ رسائل أقدم</button>'});
- (start?chat.slice(start):chat).forEach(m=>{const d=dayLbl(m.t||0);if(d!==lastDay){items.push({k:'day:'+d,h:'<div class="chday"><span>'+d+'</span></div>'});lastDay=d;prevBy=''}
+ (start?chat.slice(start):chat).forEach(m=>{if(window.__hkHide&&window.__hkHide(m))return;const d=dayLbl(m.t||0);if(d!==lastDay){items.push({k:'day:'+d,h:'<div class="chday"><span>'+d+'</span></div>'});lastDay=d;prevBy=''}
   const k=kOf(m);if(chUnreadKey&&k===chUnreadKey)items.push({k:'unread',h:'<div class="chunread"><span>رسائل جديدة</span></div>'});
   items.push({k:'m:'+k,h:chMsgHtml(m,prevBy,oread),a:1});
   if(lastRead&&m===lastRead)items.push({k:'read',h:'<div class="chread">'+(m.aud?(m.played?'تمت القراءة والاستماع ✓✓':'تمت القراءة ✓✓ · لم تُسمع بعد'):'تمت القراءة ✓✓')+'</div>',a:1});prevBy=m.by});
@@ -1950,7 +1959,7 @@ function renderChat(){chBadge();if(!chOpen)return;if(swBusy){swPend=true;return}
  else if(near){const dlt=chl.scrollHeight-oldH;chl.scrollTop=chl.scrollHeight;if(dlt>0&&dlt<chl.clientHeight*.9&&!document.hidden)chSlide(dlt)}else chl.scrollTop=prevTop;
  jumpUI();try{chDayStick()}catch(x){}if(auEl&&auId)auUI(auId,!auEl.paused,auEl.currentTime/(isFinite(auEl.duration)?auEl.duration:1));
  chMarkRead()}
-function jumpUI(){const j=$('#chjump');const far=chl.scrollHeight-chl.scrollTop-chl.clientHeight>300;j.hidden=!far;j.innerHTML='⬇️'+(chNew&&far?'<span>'+chNew+'</span>':'')}
+window.__hkRender=()=>{try{renderChat()}catch(x){}};function jumpUI(){const j=$('#chjump');const far=chl.scrollHeight-chl.scrollTop-chl.clientHeight>300;j.hidden=!far;j.innerHTML='⬇️'+(chNew&&far?'<span>'+chNew+'</span>':'')}
 chl.addEventListener('scroll',()=>{chStick=chl.scrollHeight-chl.scrollTop-chl.clientHeight<140;if(chStick)chNew=0;jumpUI()},{passive:true});
 chl.addEventListener('load',e=>{if(e.target.tagName==='IMG'&&chStick)chl.scrollTop=chl.scrollHeight},true);
 $('#chjump').onclick=()=>{chl.scrollTo({top:chl.scrollHeight,behavior:'smooth'});chNew=0};
@@ -2601,13 +2610,14 @@ function chInfo(m){const o=other(me),on=WHO[o]||'',mine=m.by===me,rd=(chMeta[o]|
  return '<div class="inf">'+rows.map(r=>'<div><span>'+r[0]+'</span><b class="'+(r[1]===NOTYET?'no':'')+'">'+esc(r[1])+'</b></div>').join('')+'</div>'}
 function chMenu(id){const m=chat.find(x=>x.id===id);if(!m||m.del||!m.id||m._p)return;const mine=m.by===me;const my=(m.react||{})[me]||'';
  const w=document.createElement('div');w.className='chmenu';
- w.innerHTML='<div class="rx">'+CREACT.map(r=>'<button data-r="'+r+'" class="'+(r===my?'on':'')+'">'+r+'</button>').join('')+'</div><div class="pv">'+(m.stk?'🌟 ملصق ':'')+(m.aud?'🎤 رسالة صوتية ':'')+(m.afile?'🎵 '+esc(m.aname||'ملف صوتي')+' ':'')+(m.img?'📷 صورة ':'')+esc((m.text||'').slice(0,200))+'</div>'+chInfo(m)+'<div class="ac"><button data-a="reply">↩️ ردّ</button><button data-a="fav">'+((m.fav||{})[me]?'⭐ إزالة من المفضّلة':'⭐ مفضّلة')+'</button>'+(m.text?'<button data-a="copy">📋 انسخ</button>':'')+(mine&&m.text&&!m.aud&&!m.stk&&Date.now()-m.t<18e5?'<button data-a="edit">✏️ عدّل</button>':'')+(mine?'<button data-a="del" class="dl">🗑️ احذف</button>':'')+'</div>';
+ w.innerHTML='<div class="rx">'+CREACT.map(r=>'<button data-r="'+r+'" class="'+(r===my?'on':'')+'">'+r+'</button>').join('')+'</div><div class="pv">'+(m.stk?'🌟 ملصق ':'')+(m.aud?'🎤 رسالة صوتية ':'')+(m.afile?'🎵 '+esc(m.aname||'ملف صوتي')+' ':'')+(m.img?'📷 صورة ':'')+esc((m.text||'').slice(0,200))+'</div>'+chInfo(m)+'<div class="ac"><button data-a="reply">↩️ ردّ</button><button data-a="fav">'+((m.fav||{})[me]?'⭐ إزالة من المفضّلة':'⭐ مفضّلة')+'</button>'+(m.text?'<button data-a="copy">📋 انسخ</button>':'')+(mine&&m.text&&!m.aud&&!m.stk&&Date.now()-m.t<18e5?'<button data-a="edit">✏️ عدّل</button>':'')+(mine?'<button data-a="del" class="dl">🗑️ احذف</button>':'<button data-a="report" class="dl">'+(window.__hkT?window.__hkT('report'):'🚩')+'</button>')+'</div>';
  document.body.appendChild(w);['contextmenu','selectstart'].forEach(n=>w.addEventListener(n,e=>e.preventDefault()));
  w.onclick=async e=>{const r=e.target.closest('[data-r]'),a=e.target.closest('[data-a]');
   if(r){w.remove();const nv=r.dataset.r===my?'':r.dataset.r;m.react={...(m.react||{}),[me]:nv};renderChat();try{CSnd.react()}catch(x){}try{await db.collection('chat').doc(m.id).update({['react.'+me]:nv})}catch(x){try{await db.collection('chat').doc(m.id).update({react:m.react})}catch(y){}}return}
   if(a){w.remove();if(a.dataset.a==='reply'){setReply(m);chin.focus()}
    else if(a.dataset.a==='fav'){const on=!(m.fav||{})[me],tv=on?Date.now():0;m.fav={...(m.fav||{}),[me]:tv};renderChat();try{on?CSnd.react():CSnd.tap()}catch(x){}toast(on?'⭐ أُضيفت إلى المفضّلة':'أُزيلت من المفضّلة');try{await db.collection('chat').doc(m.id).update({['fav.'+me]:tv})}catch(x){try{await db.collection('chat').doc(m.id).update({fav:m.fav})}catch(y){}}}
    else if(a.dataset.a==='edit'){setEdit(m)}
+   else if(a.dataset.a==='report'){window.__hkReport&&window.__hkReport(m)}
    else if(a.dataset.a==='copy'){try{await navigator.clipboard.writeText(m.text);toast('نُسخت')}catch(x){}}
    else if(a.dataset.a==='del'){try{await db.collection('chat').doc(m.id).update({del:true,text:'',img:'',aud:'',reply:null,react:{}});if(m.imgId)db.doc('chatimg/'+m.imgId).delete().catch(()=>{});if(m.aud)for(let i=0;i<(m.parts||1);i++)db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).delete().catch(()=>{})}catch(x){toast('لم تُحذف')}}return}
   if(e.target===w)w.remove()}}
@@ -4335,6 +4345,83 @@ new MutationObserver(()=>{lockPair('inf-n1','inf-g1','inf-n2','inf-g2');lockPair
 /* chat: editing a message is only allowed for 30 minutes after it was sent */
 window.__editExpired=function(){var l=(document.documentElement.lang||'ar').slice(0,2);return l==='en'?'Messages can only be edited within 30 minutes of sending':l==='tr'?'Mesajlar yalnızca gönderildikten sonraki 30 dakika içinde düzenlenebilir':'لا يمكن تعديل الرسالة بعد مرور نصف ساعة على إرسالها'};
 
+/* ---------- السلامة (Apple 1.2): فلتر الكلام المسيء، الإبلاغ، حظر الشريك ---------- */
+(function(){
+const L=()=>{const l=(document.documentElement.lang||'ar').slice(0,2);return l==='en'||l==='tr'?l:'ar'};
+const TX={
+ ar:{report:'🚩 بلّغ',rtitle:'الإبلاغ عن هذه الرسالة',rsub:'رح نخفي الرسالة عندك فورًا، وفريقنا بيراجع البلاغ خلال 24 ساعة ويحذف المحتوى المخالف ويوقف الحساب المسيء.',
+     r1:'محتوى مسيء أو مهين',r2:'تحرّش أو تهديد',r3:'محتوى جنسي أو غير لائق',r4:'سبب آخر',cancel:'إلغاء',sent:'وصلنا بلاغك ✓ خبّينا الرسالة عندك، ورح نراجعه خلال 24 ساعة',fail:'ما قدرنا نبعت البلاغ، جرّب مرة تانية',
+     block:'🚫 حظر شريكي',unblock:'✅ إلغاء حظر شريكي',btitle:'حظر شريكك؟',bsub:'رح تختفي كل رسائل شريكك ومحتواه من محادثتك فورًا، ورح يوصلنا بلاغ نراجعه خلال 24 ساعة. فيك تلغي الحظر من الإعدادات بأي وقت.',bok:'احظر',bdone:'تم الحظر ✓ اختفت رسائله عندك وبلّغنا فريقنا',ubdone:'تم إلغاء الحظر',blockedNote:'🚫 حظرت شريكك، رسائله مخفية عندك. فيك تلغي الحظر من الإعدادات.'},
+ en:{report:'🚩 Report',rtitle:'Report this message',rsub:'We’ll hide the message for you right away. Our team reviews every report within 24 hours, removes violating content and removes the abusive user.',
+     r1:'Abusive or offensive',r2:'Harassment or threats',r3:'Sexual or inappropriate',r4:'Something else',cancel:'Cancel',sent:'Report received ✓ The message is hidden for you and we’ll review it within 24 hours',fail:'Couldn’t send the report, please try again',
+     block:'🚫 Block my partner',unblock:'✅ Unblock my partner',btitle:'Block your partner?',bsub:'All of your partner’s messages and content will disappear from your chat right away, and we’ll be notified to review within 24 hours. You can unblock anytime in Settings.',bok:'Block',bdone:'Blocked ✓ Their messages are hidden and our team has been notified',ubdone:'Unblocked',blockedNote:'🚫 You blocked your partner — their messages are hidden. Unblock anytime in Settings.'},
+ tr:{report:'🚩 Bildir',rtitle:'Bu mesajı bildir',rsub:'Mesajı senin için hemen gizleyeceğiz. Ekibimiz her bildirimi 24 saat içinde inceler, kurallara aykırı içeriği kaldırır ve kötüye kullanan hesabı kapatır.',
+     r1:'Kötü veya saldırgan',r2:'Taciz veya tehdit',r3:'Cinsel veya uygunsuz',r4:'Başka bir neden',cancel:'Vazgeç',sent:'Bildirim alındı ✓ Mesaj senin için gizlendi, 24 saat içinde inceleyeceğiz',fail:'Bildirim gönderilemedi, tekrar dene',
+     block:'🚫 Partnerimi engelle',unblock:'✅ Partnerimin engelini kaldır',btitle:'Partnerini engelle?',bsub:'Partnerinin tüm mesajları ve içerikleri sohbetinden hemen kaybolur ve 24 saat içinde incelemek üzere bilgilendiriliriz. Engeli Ayarlar’dan istediğin zaman kaldırabilirsin.',bok:'Engelle',bdone:'Engellendi ✓ Mesajları gizlendi ve ekibimiz bilgilendirildi',ubdone:'Engel kaldırıldı',blockedNote:'🚫 Partnerini engelledin — mesajları gizli. Engeli Ayarlar’dan kaldırabilirsin.'}};
+const T=k=>(TX[L()]||TX.ar)[k];
+window.__hkT=T;
+const A=()=>window.__app;
+const cid=()=>{try{return A().cid||''}catch(x){return ''}};
+const K=n=>'hk-'+n+'-'+cid();
+const getSet=n=>{try{return new Set(JSON.parse(localStorage.getItem(K(n))||'[]'))}catch(x){return new Set()}};
+const putSet=(n,s)=>{try{localStorage.setItem(K(n),JSON.stringify([...s].slice(-500)))}catch(x){}};
+const isBlocked=()=>{try{return localStorage.getItem(K('blocked'))==='1'}catch(x){return false}};
+let hidden=null,hidCid='';
+window.__hkHide=m=>{const c=cid();if(hidCid!==c){hidCid=c;hidden=getSet('hidden')}
+ if(m&&m.id&&hidden.has(m.id))return true;
+ try{if(isBlocked()&&m&&m.by&&m.by!==A().me)return true}catch(x){}
+ return false};
+
+/* فلتر الكلام المسيء: بيستبدل الكلمات البذيئة بنجوم قبل العرض (عربي/إنجليزي/تركي) */
+const BAD=['fuck','fucking','motherfucker','shit','bitch','bastard','cunt','dick','pussy','whore','slut','asshole','nigger','faggot','retard',
+ 'orospu','piç','siktir','amına','amk','yarrak','göt','kahpe','sürtük','pezevenk','ibne',
+ 'شرموط','شرموطة','شرموطه','قحبة','قحبه','منيوك','منيك','كس','كسمك','كس امك','زب','زبي','عرص','معرص','خول','لبوة','ابن الحرام','ابن الكلب','يلعن','انيك','نيك','طيز','متناك','شرمطة'];
+const norm=s=>Array.from(s,c=>{const l=c.toLowerCase();return l.length===c.length?l:c}).join('').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه');
+const BADN=BAD.map(norm).sort((a,b)=>b.length-a.length);
+const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const RE=new RegExp('(^|[^\\p{L}])('+BADN.map(esc).join('|')+')(?=$|[^\\p{L}])','giu');
+window.__hkClean=t=>{if(!t||typeof t!=='string')return t;
+ const n=norm(t);if(n.length!==t.length)return t; // لو تغيّر الطول (نادر) منرجّع النص كما هو
+ let out='',last=0;RE.lastIndex=0;let mm;
+ while((mm=RE.exec(n))){const s=mm.index+mm[1].length,e=s+mm[2].length;out+=t.slice(last,s)+'✱'.repeat([...t.slice(s,e)].length);last=e}
+ return last?out+t.slice(last):t};
+
+/* الكتابة لمجموعة البلاغات (خارج مساحة الزوجين، ما بيشوفها الشريك) */
+async function sendReport(d){const u=window.__fb&&window.__fb.auth&&window.__fb.auth.currentUser;
+ const doc={...d,cid:cid(),by:u?u.uid:'',byEmail:u&&u.email||'',lang:L(),t:Date.now(),status:'open'};
+ if(window.__rootCol)return window.__rootCol('reports').add(doc);throw new Error('no db')}
+
+function sheet(html,bind){A().open('<div class="hksafe">'+html+'</div>');setTimeout(()=>{const r=document.querySelector('.hksafe');if(r)bind(r)},30)}
+window.__hkReport=m=>{if(!m)return;
+ sheet('<h2>'+T('rtitle')+'</h2><p class="small">'+T('rsub')+'</p>'+['r1','r2','r3','r4'].map(k=>'<button type="button" class="btn ghost hkr" data-k="'+k+'">'+T(k)+'</button>').join('')+'<button type="button" class="btn ghost hkc">'+T('cancel')+'</button>',r=>{
+  r.querySelector('.hkc').onclick=()=>A().close();
+  r.querySelectorAll('.hkr').forEach(b=>b.onclick=async()=>{A().close();
+   const s=getSet('hidden');s.add(m.id);putSet('hidden',s);hidden=s;try{window.__hkRender&&window.__hkRender()}catch(x){}
+   try{await sendReport({type:'message',reason:b.dataset.k,msgId:m.id,author:m.by||'',text:(m.text||'').slice(0,500),hasImg:!!m.img,hasAudio:!!m.aud});A().toast(T('sent'))}catch(x){console.warn('report',x);A().toast(T('fail'))}})})};
+
+function setBlocked(on){try{on?localStorage.setItem(K('blocked'),'1'):localStorage.removeItem(K('blocked'))}catch(x){}
+ try{const u=window.__fb.auth.currentUser;if(u&&window.__rootDoc)window.__rootDoc('users/'+u.uid).update({['blocked.'+cid()]:on?Date.now():0}).catch(()=>{})}catch(x){}
+ try{window.__hkRender&&window.__hkRender()}catch(x){};note()}
+function askBlock(){sheet('<h2>'+T('btitle')+'</h2><p class="small">'+T('bsub')+'</p><button type="button" class="btn pri hkb">'+T('bok')+'</button><button type="button" class="btn ghost hkc">'+T('cancel')+'</button>',r=>{
+ r.querySelector('.hkc').onclick=()=>A().close();
+ r.querySelector('.hkb').onclick=async()=>{A().close();setBlocked(true);
+  try{let o='';const M=A().COUPLE&&A().COUPLE.members||{};o=Object.values(M).find(x=>x&&x!==(window.__fb.auth.currentUser||{}).uid)||'';await sendReport({type:'block',author:o})}catch(x){console.warn('block report',x)}
+  A().toast(T('bdone'))}})}
+
+/* زر الحظر بالإعدادات (جنب "احذف حسابي") */
+function addRow(){const del=document.getElementById('delacc');if(!del||document.getElementById('hkblock'))return;
+ const b=document.createElement('button');b.id='hkblock';b.type='button';b.className=del.className||'btn ghost';
+ const on=isBlocked();b.textContent=on?T('unblock'):T('block');
+ b.onclick=()=>{if(isBlocked()){setBlocked(false);b.textContent=T('block');A().toast(T('ubdone'))}else{try{A().close()}catch(x){}setTimeout(askBlock,320)}};
+ del.parentNode.insertBefore(b,del)}
+new MutationObserver(addRow).observe(document.documentElement,{childList:true,subtree:true});
+
+/* شريط صغير بالمحادثة لما يكون الشريك محظور */
+function note(){const l=document.getElementById('chlist');if(!l)return;let n=document.getElementById('hkbnote');
+ if(isBlocked()){if(!n){n=document.createElement('div');n.id='hkbnote';n.className='hkbnote';l.parentNode.insertBefore(n,l)}n.textContent=T('blockedNote')}else if(n)n.remove()}
+setInterval(note,1500);
+})();
+
 /* \u0646\u0635 \u0627\u0644\u0625\u0634\u0639\u0627\u0631 \u0628\u0644\u063a\u0629 \u0627\u0644\u0634\u0631\u064a\u0643 \u0627\u0644\u0645\u0633\u062a\u0642\u0628\u0650\u0644 (fem: \u0627\u0644\u0645\u0631\u0633\u0644 \u0623\u0646\u062b\u0649\u060c ofem: \u0627\u0644\u0645\u0633\u062a\u0642\u0628\u0650\u0644 \u0623\u0646\u062b\u0649) */
 window.__pushText=(kind,en,nm,fem,ofem)=>{
  if(en==='tr'){
@@ -4479,17 +4566,17 @@ const T={
  ar:{again:'\u0644\u062d\u0645\u0627\u064a\u0629 \u062d\u0633\u0627\u0628\u0643\u060c \u0627\u062e\u062a\u0631 \u062d\u0633\u0627\u0628 Google \u0645\u0631\u0629 \u0623\u062e\u0631\u0649 \u0644\u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062d\u0630\u0641',apple:'\u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629 \u0628\u0627\u0633\u062a\u062e\u062f\u0627\u0645 Apple',google:'\u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629 \u0628\u0627\u0633\u062a\u062e\u062f\u0627\u0645 Google',or:'\u0623\u0648',email:'\u0627\u0644\u062f\u062e\u0648\u0644 \u0628\u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a',back:'\u0631\u062c\u0648\u0639',
      sub:'\u0645\u0633\u0627\u062d\u062a\u0643\u0645\u0627 \u0627\u0644\u062e\u0627\u0635\u0629\u060c \u0645\u0639\u064b\u0627 💞',wait:'\u0644\u062d\u0638\u0629…',cancel:'',net:'\u0644\u0627 \u064a\u0648\u062c\u062f \u0627\u062a\u0635\u0627\u0644 \u0628\u0627\u0644\u0625\u0646\u062a\u0631\u0646\u062a',
      exists:'\u0647\u0630\u0627 \u0627\u0644\u0628\u0631\u064a\u062f \u0645\u0633\u062c\u0651\u0644 \u0645\u0646 \u0642\u0628\u0644 \u0628\u0643\u0644\u0645\u0629 \u0645\u0631\u0648\u0631. \u0627\u062f\u062e\u0644 \u0628\u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a.',fail:'\u0644\u0645 \u064a\u0646\u062c\u062d \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u062e\u0648\u0644\u060c \u062d\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649',
-     terms:'\u0628\u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629\u060c \u0623\u0646\u062a \u062a\u0648\u0627\u0641\u0642 \u0639\u0644\u0649 <a href="legal/terms.html" target="_blank">\u0627\u0644\u0634\u0631\u0648\u0637</a> \u0648<a href="legal/privacy.html" target="_blank">\u0633\u064a\u0627\u0633\u0629 \u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629</a>.',
+     terms:'\u0623\u0648\u0627\u0641\u0642 \u0639\u0644\u0649 <a href="https://the-couples.github.io/hikayatna/legal/terms.html#ar" target="_blank">\u0634\u0631\u0648\u0637 \u0627\u0644\u0627\u0633\u062a\u062e\u062f\u0627\u0645 (EULA)</a> \u0648<a href="https://the-couples.github.io/hikayatna/legal/privacy.html#ar" target="_blank">\u0633\u064a\u0627\u0633\u0629 \u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629</a>\u060c \u0648\u0623\u062a\u0639\u0647\u0651\u062f \u0628\u0639\u062f\u0645 \u0646\u0634\u0631 \u0623\u064a \u0645\u062d\u062a\u0648\u0649 \u0645\u0633\u064a\u0621. \u0644\u0627 \u062a\u0633\u0627\u0645\u062d \u0645\u0637\u0644\u0642\u064b\u0627 \u0645\u0639 \u0627\u0644\u0645\u062d\u062a\u0648\u0649 \u0627\u0644\u0645\u0633\u064a\u0621 \u0623\u0648 \u0627\u0644\u0645\u0633\u062a\u062e\u062f\u0645\u064a\u0646 \u0627\u0644\u0645\u0633\u064a\u0626\u064a\u0646.',need:'\u0644\u0627\u0632\u0645 \u062a\u0648\u0627\u0641\u0642 \u0639\u0644\u0649 \u0634\u0631\u0648\u0637 \u0627\u0644\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0623\u0648\u0644\u064b\u0627',
      reauth:'\u0644\u062d\u0645\u0627\u064a\u0629 \u062d\u0633\u0627\u0628\u0643\u060c \u0623\u0643\u0651\u062f \u0647\u0648\u064a\u062a\u0643 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649 \u0642\u0628\u0644 \u0627\u0644\u062d\u0630\u0641.'},
  en:{again:'To protect your account, pick your Google account again to confirm',apple:'Continue with Apple',google:'Continue with Google',or:'or',email:'Sign in with email',back:'Back',
      sub:'Your private space, together 💞',wait:'One moment…',cancel:'',net:'No internet connection',
      exists:'This email already has a password account. Sign in with email.',fail:'Sign-in didn’t work, please try again',
-     terms:'By continuing you agree to the <a href="legal/terms.html" target="_blank">Terms</a> and <a href="legal/privacy.html" target="_blank">Privacy Policy</a>.',
+     terms:'I agree to the <a href="https://the-couples.github.io/hikayatna/legal/terms.html#en" target="_blank">Terms of Use (EULA)</a> and <a href="https://the-couples.github.io/hikayatna/legal/privacy.html#en" target="_blank">Privacy Policy</a>, and I will not post objectionable content. There is zero tolerance for objectionable content or abusive users.',need:'Please agree to the Terms of Use first',
      reauth:'To protect your account, confirm it’s you before deleting.'},
  tr:{again:'Hesabını korumak için onaylamak üzere Google hesabını tekrar seç',apple:'Apple ile devam et',google:'Google ile devam et',or:'veya',email:'E-posta ile giriş yap',back:'Geri',
      sub:'Size özel alanınız, birlikte 💞',wait:'Bir saniye…',cancel:'',net:'İnternet bağlantısı yok',
      exists:'Bu e-posta zaten şifreyle kayıtlı. E-posta ile giriş yap.',fail:'Giriş yapılamadı, tekrar dene',
-     terms:'Devam ederek <a href="legal/terms.html" target="_blank">Koşullar</a>’ı ve <a href="legal/privacy.html" target="_blank">Gizlilik Politikası</a>’nı kabul etmiş olursun.',
+     terms:'<a href="https://the-couples.github.io/hikayatna/legal/terms.html#en" target="_blank">Kullanım Koşulları’nı (EULA)</a> ve <a href="https://the-couples.github.io/hikayatna/legal/privacy.html#en" target="_blank">Gizlilik Politikası</a>’nı kabul ediyorum ve uygunsuz içerik paylaşmayacağım. Uygunsuz içeriğe ve kötüye kullanan kullanıcılara karşı sıfır tolerans vardır.',need:'Önce Kullanım Koşulları’nı kabul etmelisin',
      reauth:'Hesabını korumak için silmeden önce kimliğini doğrula.'}
 }[L==='en'||L==='tr'?L:'ar'];
 
@@ -4513,7 +4600,19 @@ async function credGoogle(){const F=window.__fb;
 async function credApple(){const F=window.__fb;const r=await FA().signInWithApple({skipNativeAuth:true});const c=r&&r.credential||{};
  const p=new F.OAuthProvider('apple.com');return {cred:p.credential({idToken:c.idToken,rawNonce:c.nonce}),code:c.authorizationCode||''}}
 
-async function go(kind,btn){if(busy)return;const F=window.__fb;if(!F)return;busy=true;setErr('');const old=btn.innerHTML;btn.disabled=true;btn.classList.add('ld');
+const EK='hk-eula-v1';
+const agreed=()=>{const c=document.getElementById('l-eula');return !!(c&&c.checked)};
+function needAgree(){setErr(T.need);const w=document.getElementById('leula');if(w){w.classList.remove('shake');void w.offsetWidth;w.classList.add('shake')}}
+function eulaBox(){const f=document.getElementById('lf');if(!f||document.getElementById('leula'))return;
+ const w=document.createElement('label');w.id='leula';w.className='leula';
+ let on=false;try{on=localStorage.getItem(EK)==='1'}catch(x){}
+ w.innerHTML='<input type="checkbox" id="l-eula"'+(on?' checked':'')+'><span>'+T.terms+'</span>';
+ const sub=document.getElementById('l-sub');(document.getElementById('lsoc')||sub).insertAdjacentElement('afterend',w);
+ w.querySelector('input').onchange=e=>{try{e.target.checked?localStorage.setItem(EK,'1'):localStorage.removeItem(EK)}catch(x){}if(e.target.checked)setErr('')};
+ w.querySelectorAll('a').forEach(a=>a.addEventListener('click',e=>e.stopPropagation()))}
+// email sign-in / sign-up is blocked until the terms are accepted
+document.addEventListener('submit',e=>{if(e.target&&e.target.id==='lf'&&!agreed()){e.preventDefault();e.stopImmediatePropagation();needAgree()}},true);
+async function go(kind,btn){if(busy)return;if(!agreed()){needAgree();return}const F=window.__fb;if(!F)return;busy=true;setErr('');const old=btn.innerHTML;btn.disabled=true;btn.classList.add('ld');
  try{
   if(kind==='google'){
    if(native()){await F.signInWithCredential(F.auth,await credGoogle())}
@@ -4530,7 +4629,7 @@ function build(){
  box.innerHTML=(showApple()?'<button type="button" class="sbtn sapple" id="l-apple">'+ALOGO+'<span>'+T.apple+'</span></button>':'')+
   (showGoogle()?'<button type="button" class="sbtn sgoogle" id="l-google">'+GLOGO+'<span>'+T.google+'</span></button>':'')+
   '<div class="sor"><span>'+T.or+'</span></div><button type="button" class="lsw semail" id="l-em">'+T.email+'</button>'+
-  '<p class="sterms">'+T.terms+'</p>';
+  '';
  sub.insertAdjacentElement('afterend',box);
  const back=document.createElement('button');back.type='button';back.className='lsw sback';back.id='l-bk';back.textContent=T.back;
  f.appendChild(back);
@@ -4541,7 +4640,8 @@ function build(){
  document.getElementById('l-em').onclick=()=>{f.classList.add('em');sub.textContent=subOld;setErr('');setTimeout(()=>{const e=document.getElementById('l-e');e&&e.focus()},60)};
  back.onclick=()=>{f.classList.remove('em');sub.textContent=T.sub;setErr('')};
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
+function init(){build();eulaBox()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
 /* re-confirm identity before deleting an account (and revoke the Apple token, as Apple requires) */
 window.__socialReauth=async u=>{const F=window.__fb;if(!F||!u)return;
@@ -4584,7 +4684,7 @@ const wd=s=>({id:s.id,exists:s.exists(),data:()=>s.data(),metadata:s.metadata});
 const mkDoc=r=>({id:r.id,get:()=>getDoc(r).then(wd),set:d=>setDoc(r,d),update:d=>updateDoc(r,d),delete:()=>deleteDoc(r),onSnapshot:(n,e)=>onSnapshot(r,{includeMetadataChanges:true},s=>n(wd(s)),e)});
 const mkCol=(r,q)=>({get:()=>getDocs(q||r).then(s=>({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()}))})),doc:id=>mkDoc(id?doc(r,id):doc(r)),add:d=>addDoc(r,d),orderBy:(f,dir)=>mkCol(r,query(q||r,orderBy(f,dir||'asc'))),limitToLast:n=>mkCol(r,query(q||r,limitToLast(n))),
  onSnapshot:(n,e)=>onSnapshot(q||r,{includeMetadataChanges:true},s=>n({docs:s.docs.map(d=>({id:d.id,data:()=>d.data(),pending:d.metadata.hasPendingWrites})),metadata:s.metadata}),e)});
-const db={uid:null,base:'',collection:p=>mkCol(collection(fs,db.base+p)),doc:p=>mkDoc(doc(fs,db.base+p))};
+const db={uid:null,base:'',collection:p=>mkCol(collection(fs,db.base+p)),doc:p=>mkDoc(doc(fs,db.base+p))};window.__rootCol=p=>mkCol(collection(fs,p));window.__rootDoc=p=>mkDoc(doc(fs,p));
 window.__coupleApi={watch:cb=>onSnapshot(doc(fs,'couples',db.base.split('/')[1]),x=>cb(x.data()),()=>{}),set:d=>updateDoc(doc(fs,'couples',db.base.split('/')[1]),d)};
 const L=document.getElementById('login'),err=document.getElementById('l-err');
 window.__logout=()=>Promise.resolve(window.__socialSignOut&&window.__socialSignOut()).then(()=>signOut(auth)).then(()=>{try{localStorage.removeItem('hl-couple');localStorage.removeItem('hl-me-cache')}catch(x){}location.reload()});
