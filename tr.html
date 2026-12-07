@@ -4351,13 +4351,13 @@ const L=()=>{const l=(document.documentElement.lang||'ar').slice(0,2);return l==
 const TX={
  ar:{report:'🚩 بلّغ',rtitle:'الإبلاغ عن هذه الرسالة',rsub:'رح نخفي الرسالة عندك فورًا، وفريقنا بيراجع البلاغ خلال 24 ساعة ويحذف المحتوى المخالف ويوقف الحساب المسيء.',
      r1:'محتوى مسيء أو مهين',r2:'تحرّش أو تهديد',r3:'محتوى جنسي أو غير لائق',r4:'سبب آخر',cancel:'İptal',sent:'وصلنا بلاغك ✓ خبّينا الرسالة عندك، ورح نراجعه خلال 24 ساعة',fail:'ما قدرنا نبعت البلاغ، جرّب مرة تانية',
-     block:'🚫 حظر شريكي',unblock:'✅ إلغاء حظر شريكي',btitle:'حظر شريكك؟',bsub:'رح تختفي كل رسائل شريكك ومحتواه من محادثتك فورًا، ورح يوصلنا بلاغ نراجعه خلال 24 ساعة. فيك تلغي الحظر من الإعدادات بأي وقت.',bok:'احظر',bdone:'تم الحظر ✓ اختفت رسائله عندك وبلّغنا فريقنا',ubdone:'تم إلغاء الحظر',blockedNote:'🚫 حظرت شريكك، رسائله مخفية عندك. فيك تلغي الحظر من الإعدادات.'},
+     block:'🚫 حظر شريكي',unblock:'✅ إلغاء حظر شريكي',btitle:'حظر شريكك؟',bsub:'رح تختفي كل رسائل شريكك ومحتواه من محادثتك فورًا، ورح يوصلنا بلاغ نراجعه خلال 24 ساعة. فيك تلغي الحظر من الإعدادات بأي وقت.',bok:'احظر',bdone:'تم الحظر ✓ اختفت رسائله عندك وبلّغنا فريقنا',ubdone:'تم إلغاء الحظر',blockedNote:'🚫 حظرت شريكك، رسائله مخفية عندك. فيك تلغي الحظر من الإعدادات.',unhide:'👁️ إظهار الرسائل اللي بلّغت عنها',unhidden:'رجعت الرسائل المخفية ✓'},
  en:{report:'🚩 Report',rtitle:'Report this message',rsub:'We’ll hide the message for you right away. Our team reviews every report within 24 hours, removes violating content and removes the abusive user.',
      r1:'Abusive or offensive',r2:'Harassment or threats',r3:'Sexual or inappropriate',r4:'Something else',cancel:'Cancel',sent:'Report received ✓ The message is hidden for you and we’ll review it within 24 hours',fail:'Couldn’t send the report, please try again',
-     block:'🚫 Block my partner',unblock:'✅ Unblock my partner',btitle:'Block your partner?',bsub:'All of your partner’s messages and content will disappear from your chat right away, and we’ll be notified to review within 24 hours. You can unblock anytime in Settings.',bok:'Block',bdone:'Blocked ✓ Their messages are hidden and our team has been notified',ubdone:'Unblocked',blockedNote:'🚫 You blocked your partner — their messages are hidden. Unblock anytime in Settings.'},
+     block:'🚫 Block my partner',unblock:'✅ Unblock my partner',btitle:'Block your partner?',bsub:'All of your partner’s messages and content will disappear from your chat right away, and we’ll be notified to review within 24 hours. You can unblock anytime in Settings.',bok:'Block',bdone:'Blocked ✓ Their messages are hidden and our team has been notified',ubdone:'Unblocked',blockedNote:'🚫 You blocked your partner — their messages are hidden. Unblock anytime in Settings.',unhide:'👁️ Show messages I reported',unhidden:'Hidden messages are back ✓'},
  tr:{report:'🚩 Bildir',rtitle:'Bu mesajı bildir',rsub:'Mesajı senin için hemen gizleyeceğiz. Ekibimiz her bildirimi 24 saat içinde inceler, kurallara aykırı içeriği kaldırır ve kötüye kullanan hesabı kapatır.',
      r1:'Kötü veya saldırgan',r2:'Taciz veya tehdit',r3:'Cinsel veya uygunsuz',r4:'Başka bir neden',cancel:'Vazgeç',sent:'Bildirim alındı ✓ Mesaj senin için gizlendi, 24 saat içinde inceleyeceğiz',fail:'Bildirim gönderilemedi, tekrar dene',
-     block:'🚫 Partnerimi engelle',unblock:'✅ Partnerimin engelini kaldır',btitle:'Partnerini engelle?',bsub:'Partnerinin tüm mesajları ve içerikleri sohbetinden hemen kaybolur ve 24 saat içinde incelemek üzere bilgilendiriliriz. Engeli Ayarlar’dan istediğin zaman kaldırabilirsin.',bok:'Engelle',bdone:'Engellendi ✓ Mesajları gizlendi ve ekibimiz bilgilendirildi',ubdone:'Engel kaldırıldı',blockedNote:'🚫 Partnerini engelledin — mesajları gizli. Engeli Ayarlar’dan kaldırabilirsin.'}};
+     block:'🚫 Partnerimi engelle',unblock:'✅ Partnerimin engelini kaldır',btitle:'Partnerini engelle?',bsub:'Partnerinin tüm mesajları ve içerikleri sohbetinden hemen kaybolur ve 24 saat içinde incelemek üzere bilgilendiriliriz. Engeli Ayarlar’dan istediğin zaman kaldırabilirsin.',bok:'Engelle',bdone:'Engellendi ✓ Mesajları gizlendi ve ekibimiz bilgilendirildi',ubdone:'Engel kaldırıldı',blockedNote:'🚫 Partnerini engelledin — mesajları gizli. Engeli Ayarlar’dan kaldırabilirsin.',unhide:'👁️ Bildirdiğim mesajları göster',unhidden:'Gizlenen mesajlar geri geldi ✓'}};
 const T=k=>(TX[L()]||TX.ar)[k];
 window.__hkT=T;
 const A=()=>window.__app;
@@ -4413,7 +4413,10 @@ function addRow(){const del=document.getElementById('delacc');if(!del||document.
  const b=document.createElement('button');b.id='hkblock';b.type='button';b.className=del.className||'btn ghost';
  const on=isBlocked();b.textContent=on?T('unblock'):T('block');
  b.onclick=()=>{if(isBlocked()){setBlocked(false);b.textContent=T('block');A().toast(T('ubdone'))}else{try{A().close()}catch(x){}setTimeout(askBlock,320)}};
- del.parentNode.insertBefore(b,del)}
+ del.parentNode.insertBefore(b,del);
+ if(getSet('hidden').size&&!document.getElementById('hkunhide')){const u=document.createElement('button');u.id='hkunhide';u.type='button';u.className=b.className;u.textContent=T('unhide');
+  u.onclick=()=>{putSet('hidden',new Set());hidden=new Set();try{window.__hkRender&&window.__hkRender()}catch(x){}u.remove();A().toast(T('unhidden'))};
+  del.parentNode.insertBefore(u,del)}}
 new MutationObserver(addRow).observe(document.documentElement,{childList:true,subtree:true});
 
 /* شريط صغير بالمحادثة لما يكون الشريك محظور */
