@@ -28,3 +28,4 @@ html.hkrb,html.hkrb body{overscroll-behavior-y:none}
 .hero>.hkbg{position:absolute;inset:0;z-index:0;background:inherit;border-radius:inherit;pointer-events:none;transform-origin:50% 100%;will-change:transform}
 .hero>.sky{transform-origin:50% 100%}
 .hero.hkpull{overflow:visible!important;clip-path:inset(calc(-1px * var(--hkp,0) - 1px) 0 0 0 round 0 0 30px 30px)}
+.chtop,.chbar,.chpush,.chsr{position:relative;z-index:3}
