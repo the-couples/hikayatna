@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+ <radialGradient id="bg" cx="50%" cy="46%" r="70%"><stop offset="0" stop-color="#2c3478"/><stop offset=".55" stop-color="#1c2258"/><stop offset="1" stop-color="#121640"/></radialGradient>
+ <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff7fc0" stop-opacity=".35"/><stop offset="1" stop-color="#ff7fc0" stop-opacity="0"/></radialGradient>
+ <radialGradient id="hb" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#ff9fd2"/><stop offset=".45" stop-color="#f35aa6"/><stop offset="1" stop-color="#c22a7c"/></radialGradient>
+ <radialGradient id="hs" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#ffb0da"/><stop offset=".5" stop-color="#f566ad"/><stop offset="1" stop-color="#c93084"/></radialGradient>
+ <linearGradient id="rib" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e0559c" stop-opacity=".25"/><stop offset=".5" stop-color="#ee6aae"/><stop offset="1" stop-color="#e0559c" stop-opacity=".9"/></linearGradient>
+ <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#0a0c2a" flood-opacity=".45"/></filter>
+ <path id="heart" d="M0 -60 C -18 -105 -100 -105 -100 -38 C -100 18 -40 60 0 100 C 40 60 100 18 100 -38 C 100 -105 18 -105 0 -60 Z"/>
+<linearGradient id="rib2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f27ab8"/><stop offset="1" stop-color="#d4458f"/></linearGradient>
+ <clipPath id="front"><rect x="560" y="560" width="464" height="464"/></clipPath>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<circle cx="512" cy="520" r="400" fill="url(#glow)"/>
+<g fill="#fff" opacity=".55"><circle cx="190" cy="210" r="4"/><circle cx="830" cy="170" r="3.5"/><circle cx="870" cy="600" r="3"/><circle cx="150" cy="700" r="3"/><circle cx="760" cy="860" r="4"/><circle cx="300" cy="880" r="2.5"/></g>
+<!-- ribbon back -->
+<g transform="rotate(-24 520 490)"><path fill-rule="evenodd" fill="url(#rib2)" d="M 190 490 A 330 175 0 1 0 850 490 A 330 175 0 1 0 190 490 Z M 236 506 A 300 150 0 1 0 836 506 A 300 150 0 1 0 236 506 Z"/></g>
+<!-- small heart -->
+<g transform="translate(655 400) rotate(14) scale(1.18)" filter="url(#sh)"><use href="#heart" fill="url(#hs)"/>
+ <path d="M -62 -70 C -40 -92 -14 -82 -8 -62 C -30 -70 -50 -64 -66 -44 Z" fill="url(#shine)"/></g>
+<!-- big heart -->
+<g transform="translate(470 585) rotate(-10) scale(2.05)" filter="url(#sh)"><use href="#heart" fill="url(#hb)"/>
+ <path d="M -66 -72 C -44 -94 -16 -84 -9 -63 C -32 -72 -54 -66 -70 -44 Z" fill="url(#shine)"/></g>
+<!-- ribbon front -->
+<g clip-path="url(#front)"><g transform="rotate(-24 520 490)"><path fill-rule="evenodd" fill="url(#rib2)" d="M 190 490 A 330 175 0 1 0 850 490 A 330 175 0 1 0 190 490 Z M 236 506 A 300 150 0 1 0 836 506 A 300 150 0 1 0 236 506 Z"/></g></g>
+</svg>
