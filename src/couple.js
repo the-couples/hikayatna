@@ -283,3 +283,37 @@ function note(){const l=document.getElementById('chlist');if(!l)return;let n=doc
  if(isBlocked()){if(!n){n=document.createElement('div');n.id='hkbnote';n.className='hkbnote';l.parentNode.insertBefore(n,l)}n.textContent=T('blockedNote')}else if(n)n.remove()}
 setInterval(note,1500);
 })();
+
+/* ---------- سحب مطّاطي: الهيدر بيتمدد لما تسحب لتحت بأول الصفحة، والصفحة بتطلع شوي لفوق بآخرها (الشريط السفلي ثابت) ---------- */
+(function(){
+if(!('ontouchstart' in window))return;
+const R=document.documentElement;R.classList.add('hkrb');
+const hero=()=>document.getElementById('hero'),main=()=>document.querySelector('main');
+let y0=0,x0=0,mode=null,p=0,hh=1,bg=null,sky=null,anim=0,locked=false;
+function ensureBg(h){bg=h.querySelector(':scope>.hkbg');if(!bg){bg=document.createElement('div');bg.className='hkbg';bg.setAttribute('aria-hidden','true');h.insertBefore(bg,h.firstChild)}sky=h.querySelector(':scope>.sky')}
+const blocked=t=>document.body.classList.contains('chat-open')||document.querySelector('.scrim.on')||(t&&t.closest&&t.closest('input,textarea,select,[contenteditable],.sheet,.ch,.bnav,.modal,dialog'));
+function innerScroller(t){for(let e=t;e&&e!==document.body&&e!==R;e=e.parentElement){const cs=getComputedStyle(e);if(/(auto|scroll)/.test(cs.overflowY)&&e.scrollHeight>e.clientHeight+2)return e}return null}
+const docBottom=()=>scrollY+innerHeight>=Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)-2;
+const rubber=(x,D)=>(1-1/(x*0.55/D+1))*D;
+function setT(v,tr){const h=hero(),m=main();[h,m].forEach(e=>{if(!e)return;e.style.transition=tr||'none';e.style.transform=v?'translate3d(0,'+v+'px,0)':''})}
+function apply(){const h=hero();
+ if(mode==='top'){setT(p);if(h){h.classList.add('hkpull');h.style.setProperty('--hkp',p.toFixed(1));const s='scale('+(1+p/hh).toFixed(4)+')';[bg,sky].forEach(e=>{if(e){e.style.transition='none';e.style.transform=s}})}}
+ else if(mode==='bot'){setT(-p)}}
+function release(){if(!mode)return;const m=mode,h=hero();mode=null;
+ const tr='transform .55s cubic-bezier(.2,.9,.25,1.12)';
+ if(p<0.5){reset();return}
+ setT(0,tr);if(m==='top'&&h){[bg,sky].forEach(e=>{if(e){e.style.transition=tr;e.style.transform='scale(1)'}});h.style.transition=tr+',--hkp 0s';}
+ clearTimeout(anim);anim=setTimeout(reset,600);p=0}
+function reset(){const h=hero();setT(0);[bg,sky].forEach(e=>{if(e){e.style.transition='';e.style.transform=''}});if(h){h.classList.remove('hkpull');h.style.removeProperty('--hkp');h.style.transition=''}mode=null;p=0}
+document.addEventListener('touchstart',e=>{locked=false;if(e.touches.length!==1||blocked(e.target)||innerScroller(e.target)){locked=true;return}
+ clearTimeout(anim);if(mode)reset();y0=e.touches[0].clientY;x0=e.touches[0].clientX},{passive:true});
+document.addEventListener('touchmove',e=>{if(locked||e.touches.length!==1)return;const t=e.touches[0],dy=t.clientY-y0,dx=t.clientX-x0;
+ if(!mode){if(Math.abs(dx)>Math.abs(dy))return;
+  if(dy>3&&scrollY<=0){const h=hero();if(h){ensureBg(h);hh=Math.max(h.offsetHeight,1)}mode='top';y0=t.clientY}
+  else if(dy<-3&&docBottom()&&document.documentElement.scrollHeight>innerHeight-1){mode='bot';y0=t.clientY}
+  else return}
+ const d=mode==='top'?t.clientY-y0:y0-t.clientY;
+ if(d<0){reset();y0=t.clientY;return}
+ e.preventDefault();p=rubber(d,innerHeight*(mode==='top'?0.55:0.35));apply()},{passive:false});
+['touchend','touchcancel'].forEach(n=>document.addEventListener(n,release,{passive:true}));
+})();

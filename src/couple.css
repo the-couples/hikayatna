@@ -24,3 +24,7 @@ body.chat-open #scrim.on{z-index:80}
 .leula a{color:inherit;text-decoration:underline}
 .leula.shake{animation:hkshake .4s}
 @keyframes hkshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+html.hkrb,html.hkrb body{overscroll-behavior-y:none}
+.hero>.hkbg{position:absolute;inset:0;z-index:0;background:inherit;border-radius:inherit;pointer-events:none;transform-origin:50% 100%;will-change:transform}
+.hero>.sky{transform-origin:50% 100%}
+.hero.hkpull{overflow:visible!important;clip-path:inset(calc(-1px * var(--hkp,0) - 1px) 0 0 0 round 0 0 30px 30px)}
