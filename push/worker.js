@@ -8,6 +8,8 @@
 //   FIREBASE_PROJECT : hikayatna-app
 //   FCM_SA        : مفتاح حساب الخدمة (JSON) لإرسال إشعارات تطبيق الأندرويد عبر FCM
 // ربط R2 باسم VID (Bindings → R2 bucket) لتخزين الفيديو والملفات الصوتية في المحادثة عبر /vid
+// الخادم «ساعي بريد» فقط: الرفع من التطبيق الجديد يكون بـ /vid?tmp=1 (مفتاح يبدأ بـ t)، وهاتف المستلم يحفظ الملف
+// عنده ثم يطلب حذفه عبر /vid/done. قاعدة R2 Lifecycle: احذف ما يبدأ بـ t بعد 30 يومًا (للملفات التي لم تُستلم).
 
 const ORIGINS = ['https://the-couples.github.io', 'capacitor://localhost', 'http://localhost', 'https://localhost'];
 const te = new TextEncoder();
@@ -133,7 +135,7 @@ async function sendFcm(token, msg, open, env) {
 /* ---------- فيديو وملفات صوتية في المحادثة (R2) ---------- */
 const VID_MAX = 26e6;
 async function vidGet(req, env, id) {
-  if (!env.VID || !/^[a-f0-9-]{36}$/.test(id)) return new Response('not found', { status: 404, headers: cors(req) });
+  if (!env.VID || !/^t?[a-f0-9-]{36}$/.test(id)) return new Response('not found', { status: 404, headers: cors(req) });
   const rg = req.headers.get('Range');
   const obj = await env.VID.get(id, rg ? { range: req.headers } : undefined);
   if (!obj) return new Response('not found', { status: 404, headers: cors(req) });
@@ -148,7 +150,7 @@ async function vidGet(req, env, id) {
   h.set('Content-Length', String(obj.size));
   return new Response(obj.body, { status: 200, headers: h });
 }
-async function vidPut(req, env, uid) {
+async function vidPut(req, env, uid, tmp) {
   if (!env.VID) return json(req, { error: 'no storage' }, 503);
   const ct = (req.headers.get('Content-Type') || '').toLowerCase();
   if (!/^(video|audio)\/[a-z0-9.+-]+$/.test(ct)) return json(req, { error: 'type' }, 415);
@@ -157,9 +159,21 @@ async function vidPut(req, env, uid) {
   const buf = await req.arrayBuffer();
   if (!buf.byteLength) return json(req, { error: 'empty' }, 400);
   if (buf.byteLength > VID_MAX) return json(req, { error: 'size' }, 413);
-  const id = crypto.randomUUID();
+  const id = (tmp ? 't' : '') + crypto.randomUUID();
   await env.VID.put(id, buf, { httpMetadata: { contentType: ct }, customMetadata: { uid, t: String(Date.now()) } });
   return json(req, { id });
+}
+/* هاتف المستلم حفظ الملف عنده: احذفه من الخادم (المرسل نفسه لا يستطيع، وفقط الملفات المؤقتة) */
+async function vidDone(req, env, uid) {
+  if (!env.VID) return json(req, { error: 'no storage' }, 503);
+  let d; try { d = await req.json(); } catch (e) { return json(req, { error: 'bad json' }, 400); }
+  const id = String(d && d.id || '');
+  if (!/^t[a-f0-9-]{36}$/.test(id)) return json(req, { error: 'id' }, 400);
+  const h = await env.VID.head(id);
+  if (!h) return json(req, { ok: true, gone: true });
+  if ((h.customMetadata || {}).uid === uid) return json(req, { error: 'own' }, 403);
+  await env.VID.delete(id);
+  return json(req, { ok: true });
 }
 
 /* ---------- حدّ بسيط لمنع الإساءة ---------- */
@@ -172,13 +186,14 @@ export default {
     const url = new URL(req.url);
     if (req.method === 'GET' && url.pathname.startsWith('/vid/')) return vidGet(req, env, decodeURIComponent(url.pathname.slice(5)));
     if (req.method === 'GET') return json(req, { ok: true, service: 'hikayatna-push', vapid: env.VAPID_PUBLIC || null, vid: !!env.VID });
-    if (req.method !== 'POST' || (url.pathname !== '/notify' && url.pathname !== '/stt' && url.pathname !== '/vid')) return json(req, { error: 'not found' }, 404);
+    if (req.method !== 'POST' || (url.pathname !== '/notify' && url.pathname !== '/stt' && url.pathname !== '/vid' && url.pathname !== '/vid/done')) return json(req, { error: 'not found' }, 404);
     let uid;
     try { uid = await verifyFirebase((req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), env.FIREBASE_PROJECT || 'hikayatna-app'); }
     catch (e) { return json(req, { error: 'unauthorized' }, 401); }
     if (limited(uid)) return json(req, { error: 'slow down' }, 429);
     if (url.pathname === '/stt') return stt(req, env);
-    if (url.pathname === '/vid') return vidPut(req, env, uid);
+    if (url.pathname === '/vid/done') return vidDone(req, env, uid);
+    if (url.pathname === '/vid') return vidPut(req, env, uid, url.searchParams.get('tmp') === '1');
     let d; try { d = await req.json(); } catch (e) { return json(req, { error: 'bad json' }, 400); }
     const subs = Array.isArray(d.subs) ? d.subs.slice(0, 6) : [];
     const msg = { title: String(d.title || '').slice(0, 80), body: String(d.body || '').slice(0, 200), tag: String(d.tag || 'hk').slice(0, 30), url: String(d.url || './').slice(0, 200) };

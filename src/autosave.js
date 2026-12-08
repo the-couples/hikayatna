@@ -66,7 +66,8 @@ async function saveOne(m,db){
     await M.savePhoto({path:data,albumIdentifier:await albumId(),fileName:'hikayatna-'+stamp(m.t)});return true;
   }
   if(m.vid&&on('vid')){
-    const src=typeof m.vid==='string'?m.vid:(m.vid.url||m.vid.src||'');if(!src)return false;
+    if(typeof m.vid!=='string'||m.vid==='local')return false;
+    const H=window.__hkMedia,src=(H&&await H.ensure(m.vid,m.vt,false))||(window.__PUSH_URL||'')+'/vid/'+encodeURIComponent(m.vid);
     await M.saveVideo({path:src,albumIdentifier:await albumId(),fileName:'hikayatna-'+stamp(m.t)});return true;
   }
   if(m.aud&&on('aud')&&F){

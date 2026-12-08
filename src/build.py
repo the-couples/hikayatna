@@ -31,6 +31,7 @@ rep(".g-moments{background:linear-gradient(145deg,#8a63f2,#4b3aa8)}",".g-moments
 rep("'عم يتصل فيك'+(G[me]==='f'?'ي':'')","'عم يتصل فيك'")
 css=open(D+'/features.css',encoding='utf-8').read()+'\n'+open(D+'/paywall.css',encoding='utf-8').read()+'\n'+open(D+'/couple.css',encoding='utf-8').read();js=open(D+'/features.js',encoding='utf-8').read()+'\n'+open(D+'/paywall.js',encoding='utf-8').read()+'\n'+open(D+'/couple.js',encoding='utf-8').read()
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/pushtext.js',encoding='utf-8').read())
+js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/media.js',encoding='utf-8').read())
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/autosave.js',encoding='utf-8').read())
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/socialauth.js',encoding='utf-8').read())
 i=s.rfind('</style>',0,s.find('</head>'));s=s[:i]+css+s[i:]
@@ -152,7 +153,7 @@ rep("cat=lf&&CMD.df&&CMD.df.length&&Math.random()<.6?'df':cat+'s'","cat=lf&&G[ot
 # ---- video / audio-file messages need the push worker's /vid route (R2 binding VID):
 # uploads carry the Firebase token; the options stay hidden until the worker reports vid:true
 rep("function vidUpload(file,onp){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',PUSH_URL+'/vid');",
-    "function vidUpload(file,onp){return Promise.resolve(window.__idToken?window.__idToken().catch(()=>''):'').then(tok=>new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',PUSH_URL+'/vid');if(tok)x.setRequestHeader('Authorization','Bearer '+tok);")
+    "function vidUpload(file,onp){return Promise.resolve(window.__idToken?window.__idToken().catch(()=>''):'').then(tok=>new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',PUSH_URL+'/vid?tmp=1');if(tok)x.setRequestHeader('Authorization','Bearer '+tok);")
 rep("x.send(file)})}","x.send(file)}))}")
 rep("const PUSH_URL='","const PUSH_URL=window.__PUSH_URL='")
 rep('<input type="file" id="chcamf" accept="image/*,video/*"','<input type="file" id="chcamf" accept="image/*"')

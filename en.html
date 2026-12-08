@@ -2214,7 +2214,7 @@ function chMarkRead(){if(!chOpen||document.hidden||!me||!db)return;const last=ch
  if(last>cur&&Date.now()-chReadT>800){chReadT=Date.now();chMeta[me]={...(chMeta[me]||{}),read:last};db.doc('chatmeta/'+me).set({...(chMeta[me]||{}),read:last,seen:Date.now()}).catch(()=>{});chBadge()}}
 let chOlder=[],chLive=[],chNoMore=false,chOldBusy=false;
 function chMerge(){const mp=new Map();chOlder.forEach(m=>mp.set(m.id,m));chLive.forEach(m=>mp.set(m.id,m));return [...mp.values()].sort((a,b)=>(a.t||0)-(b.t||0))}
-function onChat(docs){const before=chSeenIds;chLive=docs;if(!chOlder.length)chNoMore=docs.length<chLimit;chat=chMerge();
+function onChat(docs){const before=chSeenIds;chLive=docs;if(!chOlder.length)chNoMore=docs.length<chLimit;chat=chMerge();try{window.__hkKeep&&setTimeout(()=>window.__hkKeep(chat,me),0)}catch(x){}
  if(before){const fresh=chat.filter(m=>!before.has(m.id)&&m.by&&m.by!==me&&!m.del&&(m.t||0)>chLoadT);
   if(fresh.length){try{window.__autoSave&&window.__autoSave(fresh,db)}catch(x){}try{CSnd.recv()}catch(x){}if(chOpen&&!chStick)chNew+=fresh.length;const m=fresh[fresh.length-1];
    if(!chOpen)toast('💬 '+(WHO[m.by]||'')+': '+(m.stk?'🌟 Sticker':m.aud?'🎤 Voice message':m.afile?'🎵 Audio file':m.img?'📷 Photo':(m.text||'').slice(0,40)),'Open',openChat)}}
@@ -2315,8 +2315,8 @@ function aflHtml(m){const up=m._up!=null,on=afId===m.id&&afEl&&!afEl.paused;cons
  return '<span class="cafl'+(on?' on':'')+'" data-afl="'+esc(m.id)+'"><button type="button" class="afb" aria-label="Play">'+(up?'<svg class="afr" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/><circle class="fg" cx="20" cy="20" r="16" stroke-dasharray="100.5" stroke-dashoffset="'+(100.5*(1-(m._up||0))).toFixed(1)+'"/></svg>':(on?AFPAUSE:AFPLAY))+'</button><span class="afi"><b>'+esc(nm)+'</b><span class="afbar"><i style="transform:translateX('+((1-(afId===m.id&&afEl&&afEl.duration?afEl.currentTime/afEl.duration:0))*100).toFixed(2)+'%)"></i></span><span class="afm"><span class="aft">'+fmtDur(Math.round(afId===m.id&&afEl?afEl.currentTime:(m.adur||0)))+'</span>'+(m.asz?'<span>'+fmtSz(m.asz)+'</span>':'')+'</span></span><span class="afic">🎵</span></span>'}
 function aflUI(){if(!afId)return;const el=chl.querySelector('[data-afl="'+afId+'"]');if(!el||!afEl)return;const d=afEl.duration||0,c=afEl.currentTime||0;el.classList.toggle('on',!afEl.paused);el.querySelector('.afb').innerHTML=afEl.paused?AFPLAY:AFPAUSE;const bar=el.querySelector('.afbar i');if(bar){const q=1-(d?Math.min(1,c/d):0),rt=getComputedStyle(bar).direction!=='ltr';bar.style.transform='translateX('+((rt?1:-1)*q*100).toFixed(2)+'%)'}const t=el.querySelector('.aft');if(t)t.textContent=fmtDur(Math.round(afEl.paused&&!c?(d||0):c))}
 function aflPlay(m,seek){if(!m||!m.afile||m.afile==='local')return;try{if(auEl&&!auEl.paused)auEl.pause()}catch(x){}
- if(!afEl){afEl=new Audio();afEl.preload='auto';afEl.setAttribute('playsinline','');['timeupdate','play','pause','loadedmetadata'].forEach(ev=>afEl.addEventListener(ev,aflUI));afEl.addEventListener('ended',()=>{afEl.currentTime=0;aflUI()})}
- if(afId!==m.id){const prev=afId;afEl.pause();afId=m.id;afEl.src=PUSH_URL+'/vid/'+encodeURIComponent(m.afile);if(prev){const pe=chl.querySelector('[data-afl="'+prev+'"]');if(pe){pe.classList.remove('on');pe.querySelector('.afb').innerHTML=AFPLAY}}}
+ if(!afEl){afEl=new Audio();afEl.preload='auto';afEl.setAttribute('playsinline','');['timeupdate','play','pause','loadedmetadata'].forEach(ev=>afEl.addEventListener(ev,aflUI));afEl.addEventListener('ended',()=>{afEl.currentTime=0;aflUI()});afEl.addEventListener('error',()=>{const mm=chat.find(x=>x.id===afId);if(mm&&window.__hkMedia)window.__hkMedia.miss(mm.afile)})}
+ if(afId!==m.id){const prev=afId;afEl.pause();afId=m.id;afEl.src=window.__hkMedia?window.__hkMedia.src(m.afile):PUSH_URL+'/vid/'+encodeURIComponent(m.afile);if(prev){const pe=chl.querySelector('[data-afl="'+prev+'"]');if(pe){pe.classList.remove('on');pe.querySelector('.afb').innerHTML=AFPLAY}}}
  if(seek!=null){const go=()=>{if(afEl.duration)afEl.currentTime=seek*afEl.duration};afEl.duration?go():afEl.addEventListener('loadedmetadata',go,{once:true});if(afEl.paused)afEl.play().catch(()=>{});return}
  if(afEl.paused)afEl.play().catch(()=>toast('Couldn’t play the file'));else afEl.pause()}
 chl.addEventListener('click',e=>{const el=e.target.closest('[data-afl]');if(!el)return;e.stopPropagation();const m=chat.find(x=>x.id===el.dataset.afl);const bar=e.target.closest('.afbar');
@@ -2329,7 +2329,7 @@ async function sendAudioFile(file){if(needMe()||!db)return;if(file.size>25e6){to
  chat.push(tmp);chStick=true;renderChat();
  const setP=p=>{tmp._up=p;const e=chl.querySelector('[data-afl="'+tmp.id+'"] .fg');if(e)e.setAttribute('stroke-dashoffset',(100.5*(1-p)).toFixed(1))};
  try{const ft=file.type||(/\.m4a$/i.test(name)?'audio/mp4':/\.wav$/i.test(name)?'audio/wav':/\.ogg|\.opus$/i.test(name)?'audio/ogg':'audio/mpeg');
-  const id=await vidUpload(file.type?file:new Blob([file],{type:ft}),setP);chat=chat.filter(x=>x!==tmp);
+  const id=await vidUpload(file.type?file:new Blob([file],{type:ft}),setP);try{window.__hkMedia&&window.__hkMedia.put(id,file,ft).catch(()=>{})}catch(x){}chat=chat.filter(x=>x!==tmp);
   await chSend('','',{afile:id,at:ft,aname:name,adur:Math.round(dur),asz:file.size})}
  catch(e){chat=chat.filter(x=>x!==tmp);renderChat();toast(e&&e.message==='size'?'File is too large':'File wasn’t sent, try again')}}
 $('#chaudf').onchange=async e=>{const fs=[...(e.target.files||[])].slice(0,5);e.target.value='';for(const f of fs)await sendAudioFile(f)};
@@ -2343,7 +2343,7 @@ function vidMeta(file){return new Promise(res=>{const u=URL.createObjectURL(file
  const fin=(poster)=>{if(done)return;done=true;const r={dur:isFinite(v.duration)?v.duration:0,w:v.videoWidth||0,h:v.videoHeight||0,poster:poster||'',url:u};try{v.removeAttribute('src');v.load()}catch(x){}res(r)};
  const grab=()=>{try{const W=v.videoWidth,Hh=v.videoHeight;if(!W||!Hh)return fin('');const sc=Math.min(1,480/Math.max(W,Hh)),c=document.createElement('canvas');c.width=Math.round(W*sc);c.height=Math.round(Hh*sc);c.getContext('2d').drawImage(v,0,0,c.width,c.height);fin(c.toDataURL('image/jpeg',.72))}catch(x){fin('')}};
  v.onloadeddata=()=>{try{v.currentTime=Math.min(.15,(v.duration||1)/2)}catch(x){grab()}};v.onseeked=grab;v.onerror=()=>fin('');setTimeout(()=>fin(''),6000);v.src=u;try{v.load()}catch(x){}})}
-function vidUpload(file,onp){return Promise.resolve(window.__idToken?window.__idToken().catch(()=>''):'').then(tok=>new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',PUSH_URL+'/vid');if(tok)x.setRequestHeader('Authorization','Bearer '+tok);x.setRequestHeader('content-type',file.type||'video/mp4');x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded/e.total)};x.onload=()=>{try{if(x.status===200)res(JSON.parse(x.responseText).id);else rej(new Error(x.status===413?'size':'http'))}catch(e){rej(e)}};x.onerror=()=>rej(new Error('net'));x.send(file)}))}
+function vidUpload(file,onp){return Promise.resolve(window.__idToken?window.__idToken().catch(()=>''):'').then(tok=>new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',PUSH_URL+'/vid?tmp=1');if(tok)x.setRequestHeader('Authorization','Bearer '+tok);x.setRequestHeader('content-type',file.type||'video/mp4');x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded/e.total)};x.onload=()=>{try{if(x.status===200)res(JSON.parse(x.responseText).id);else rej(new Error(x.status===413?'size':'http'))}catch(e){rej(e)}};x.onerror=()=>rej(new Error('net'));x.send(file)}))}
 function loadMB(){return window.MBC?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='mb.js?v=1';sc.onload=()=>window.MBC?res():rej(new Error('mb'));sc.onerror=()=>rej(new Error('mb'));document.head.appendChild(sc)})}
 async function vidCompress(file,meta,onp){await loadMB();const dur=meta.dur||0;let w=meta.w,h=meta.h;const L=Math.max(w,h);
  if(L>1280){const sc=1280/L;w=Math.round(w*sc/2)*2;h=Math.round(h*sc/2)*2}else{w=Math.round(w/2)*2;h=Math.round(h/2)*2}
@@ -2363,10 +2363,10 @@ async function sendVideo(file,cap){if(needMe()||!db)return;
    if(blob.size>25e6)throw new Error('size')}
   else if(file.size>25e6)throw new Error('size');
   setSt('Sending…');
-  const id=await vidUpload(blob,p=>setP(base+p*(1-base)));chat=chat.filter(x=>x!==tmp);try{URL.revokeObjectURL(meta.url)}catch(x){}
+  const id=await vidUpload(blob,p=>setP(base+p*(1-base)));try{window.__hkMedia&&window.__hkMedia.put(id,blob,blob.type||file.type).catch(()=>{})}catch(x){}chat=chat.filter(x=>x!==tmp);try{URL.revokeObjectURL(meta.url)}catch(x){}
   await chSend(cap||'',meta.poster||'',{vid:id,vt:blob.type||file.type||'video/mp4',vdur:Math.round(meta.dur||0),iw:meta.w,ih:meta.h})}
  catch(e){chat=chat.filter(x=>x!==tmp);renderChat();toast(e&&e.message==='size'?'This video is too large and couldn’t be compressed, try a shorter one':'The video wasn’t sent, please try again')}}
-function vidOpen(m){if(!m||!m.vid||m.vid==='local')return;try{if(auEl&&!auEl.paused)auEl.pause()}catch(x){}const v=$('#vvv');v.src=PUSH_URL+'/vid/'+encodeURIComponent(m.vid);if(m.img)v.poster=m.img;$('#vview').hidden=false;v.play().catch(()=>{})}
+function vidOpen(m){if(!m||!m.vid||m.vid==='local')return;try{if(auEl&&!auEl.paused)auEl.pause()}catch(x){}const v=$('#vvv');v.onerror=()=>{if(window.__hkMedia)window.__hkMedia.miss(m.vid)};v.src=window.__hkMedia?window.__hkMedia.src(m.vid):PUSH_URL+'/vid/'+encodeURIComponent(m.vid);if(m.img)v.poster=m.img;$('#vview').hidden=false;v.play().catch(()=>{})}
 function vidClose(){const v=$('#vvv');try{v.pause()}catch(x){}v.removeAttribute('src');v.removeAttribute('poster');try{v.load()}catch(x){}$('#vview').hidden=true}
 $('#vvx').onclick=vidClose;
 chl.addEventListener('click',e=>{const el=e.target.closest('[data-cvid]');if(!el)return;e.stopPropagation();vidOpen(chat.find(x=>x.id===el.dataset.cvid))});
@@ -4654,6 +4654,47 @@ window.__pushText=(kind,en,nm,fem,ofem)=>{
  if(kind.missed)return en?['📞 '+nm,'Missed call']:['📞 '+nm,'\u0645\u0643\u0627\u0644\u0645\u0629 \u0641\u0627\u0626\u062a\u0629'];
  return null};
 
+/* ---------- Chat videos & audio files live on the couple's phones (store app) ----------
+   The push worker (/vid, R2) is only a courier: the receiving phone downloads the file, keeps it in the
+   app's own storage, then asks the worker to delete it (/vid/done). Undelivered files expire on the server
+   (R2 lifecycle rule on the "t" prefix). Album / moments photos are not touched by this. */
+(function(){
+const C=()=>window.Capacitor,PL=()=>(C()&&C().Plugins)||{};
+const ok=()=>!!(window.__NATIVE&&PL().Filesystem);
+const L=(document.documentElement.lang||'ar').slice(0,2);
+const T={ar:'\u0647\u0630\u0627 \u0627\u0644\u0645\u0644\u0641 \u063a\u064a\u0631 \u0645\u062d\u0641\u0648\u0638 \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u062c\u0647\u0627\u0632\u060c \u0648\u0644\u0645 \u064a\u0639\u062f \u0645\u0648\u062c\u0648\u062f\u064b\u0627 \u0639\u0644\u0649 \u0627\u0644\u062e\u0627\u062f\u0645.',en:'This file isn’t saved on this device and is no longer on the server.',tr:'Bu dosya bu cihazda kayıtlı değil ve artık sunucuda da yok.'}[L==='en'||L==='tr'?L:'ar'];
+const K='hk-med',DIR='DATA',FOLD='hkmedia',CH=3145728;
+let idx={},gone={};try{idx=JSON.parse(localStorage.getItem(K)||'{}')}catch(x){}try{gone=JSON.parse(localStorage.getItem(K+'-g')||'{}')}catch(x){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(idx));localStorage.setItem(K+'-g',JSON.stringify(gone))}catch(x){}};
+const SRV=id=>(window.__PUSH_URL||'')+'/vid/'+encodeURIComponent(id);
+let base=null,baseP=null;
+const getBase=()=>base?Promise.resolve(base):baseP||(baseP=PL().Filesystem.getUri({path:FOLD,directory:DIR}).then(r=>(base=String(r.uri).replace(/\/?$/,'/'))).catch(()=>{baseP=null;return null}));
+if(ok())getBase();
+const ext=t=>{t=String(t||'').toLowerCase();return /quicktime/.test(t)?'mov':/webm/.test(t)?'webm':/ogg|opus/.test(t)?'ogg':/wav/.test(t)?'wav':/mpeg|mp3/.test(t)?'mp3':/^audio\//.test(t)?'m4a':'mp4'};
+const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const s=String(r.result);res(s.slice(s.indexOf(',')+1))};r.onerror=rej;r.readAsDataURL(b)});
+const fileUri=id=>idx[id]&&base?base+idx[id]:null;
+/* local file the web view can play, or the server copy while it still exists */
+const src=id=>{const f=fileUri(id);if(f)try{return C().convertFileSrc(f)}catch(x){}return SRV(id)};
+async function put(id,blob,type){if(!ok()||!id||!blob||idx[id])return;const F=PL().Filesystem,name=id+'.'+ext(type||blob.type),path=FOLD+'/'+name;
+ for(let o=0;o<Math.max(blob.size,1);o+=CH){const d=await b64(blob.slice(o,o+CH));if(!o)await F.writeFile({path,data:d,directory:DIR,recursive:true});else await F.appendFile({path,data:d,directory:DIR})}
+ idx[id]=name;save();await getBase()}
+async function done(id){if(!/^t/.test(id))return;try{const tok=window.__idToken?await window.__idToken():'';if(!tok)return;
+ await fetch((window.__PUSH_URL||'')+'/vid/done',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({id})})}catch(x){}}
+const inflight={};
+/* make sure a file is on this phone; resolves to its file:// path (or null) */
+function ensure(id,type,mine){if(!ok()||!id||id==='local')return Promise.resolve(null);
+ if(idx[id])return getBase().then(()=>fileUri(id));if(gone[id])return Promise.resolve(null);
+ return inflight[id]||(inflight[id]=(async()=>{try{const r=await fetch(SRV(id));if(r.status===404){gone[id]=Date.now();save();return null}if(!r.ok)return null;
+  const b=await r.blob();await put(id,b,type||r.headers.get('content-type'));if(!mine)done(id);return fileUri(id)}catch(x){console.warn('hkmedia',x);return null}finally{delete inflight[id]}})())}
+let q=Promise.resolve();const seen={};
+window.__hkKeep=function(chat,me){if(!ok()||!Array.isArray(chat))return;const lim=Date.now()-31*864e5;
+ chat.forEach(m=>{if(!m||m.del||m._p||(m.t||0)<lim)return;const id=m.vid&&m.vid!=='local'?m.vid:m.afile&&m.afile!=='local'?m.afile:null;
+  if(!id||idx[id]||gone[id]||seen[id])return;seen[id]=1;const mine=m.by===me;q=q.then(()=>ensure(id,m.vid?m.vt:m.at,mine)).catch(()=>{})})};
+/* playback failed: tell the user only when the file really is gone */
+function miss(id){if(!id||idx[id])return;fetch(SRV(id),{method:'HEAD'}).then(r=>{if(r.status===404){try{window.__app.toast(T)}catch(x){}}}).catch(()=>{})}
+window.__hkMedia={src,put,ensure,miss,has:id=>!!idx[id]};
+})();
+
 /* ---------- Auto-save received chat media to the phone (store app only) ----------
    Photos/videos -> the phone's gallery (Capacitor Media plugin), voice messages -> Files/Documents (Filesystem plugin).
    One switch each, stored per device. Only the partner's messages that arrive while the app is open are saved. */
@@ -4722,7 +4763,8 @@ async function saveOne(m,db){
     await M.savePhoto({path:data,albumIdentifier:await albumId(),fileName:'hikayatna-'+stamp(m.t)});return true;
   }
   if(m.vid&&on('vid')){
-    const src=typeof m.vid==='string'?m.vid:(m.vid.url||m.vid.src||'');if(!src)return false;
+    if(typeof m.vid!=='string'||m.vid==='local')return false;
+    const H=window.__hkMedia,src=(H&&await H.ensure(m.vid,m.vt,false))||(window.__PUSH_URL||'')+'/vid/'+encodeURIComponent(m.vid);
     await M.saveVideo({path:src,albumIdentifier:await albumId(),fileName:'hikayatna-'+stamp(m.t)});return true;
   }
   if(m.aud&&on('aud')&&F){
