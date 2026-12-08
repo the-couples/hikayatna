@@ -3200,12 +3200,12 @@ function open(html){clearTimeout(sheetT);sheet.classList.remove('drag');sheet.st
 let sheetT=0;
 function close(){clearTimeout(sheetT);sheet.classList.remove('drag');sheet.style.transition='';scrim.style.transition='';sheet.style.transform='';scrim.style.opacity='';scrim.classList.remove('on');if(vIdx<0)document.body.style.overflow=''}
 {let y0=null,dy=0,on=false,raf=0,samples=[];
- const H=()=>sheet.offsetHeight||600;
- const paint=()=>{raf=0;const d=dy>0?dy:dy/6;sheet.style.transform='translate3d(0,'+d.toFixed(1)+'px,0)';scrim.style.opacity=String(Math.max(.15,1-Math.max(0,dy)/(H()*1.05)))};
+ let hC=600;const H=()=>hC;
+ const paint=()=>{raf=0;const d=dy>0?dy:dy/6;sheet.style.transform='translate3d(0,'+d.toFixed(1)+'px,0)';scrim.style.opacity=String(Math.max(.15,1-Math.max(0,dy)/(hC*1.05)))};
  sheet.addEventListener('touchstart',e=>{if(e.touches.length!==1){y0=null;return}const g=e.target.closest('.grab');if(!g&&sheet.scrollTop>0){y0=null;return}y0=e.touches[0].clientY;dy=0;on=false;samples=[{y:y0,t:performance.now()}]},{passive:true});
  sheet.addEventListener('touchmove',e=>{if(y0==null)return;const y=e.touches[0].clientY;dy=y-y0;
   const now=performance.now();samples.push({y,t:now});while(samples.length>2&&now-samples[0].t>90)samples.shift();
-  if(!on){if(dy>4&&sheet.scrollTop<=0){on=true;y0=y;dy=0;clearTimeout(sheetT);sheet.classList.add('drag');sheet.style.transition='none';scrim.style.transition='none';const a=document.activeElement;if(a&&a.blur&&a!==document.body)a.blur()}else if(dy<-4){y0=null;return}else return}
+  if(!on){if(dy>2&&sheet.scrollTop<=0){on=true;hC=sheet.offsetHeight||600;clearTimeout(sheetT);sheet.classList.add('drag');sheet.style.transition='none';scrim.style.transition='none';const a=document.activeElement;if(a&&a.blur&&a!==document.body)a.blur()}else if(dy<0){y0=null;return}else return}
   e.preventDefault();if(!raf)raf=requestAnimationFrame(paint)},{passive:false});
  const end=()=>{if(y0==null)return;y0=null;if(raf){cancelAnimationFrame(raf);raf=0}if(!on)return;on=false;sheet.classList.remove('drag');
   const s0=samples[0],s1=samples[samples.length-1],v=s1&&s0&&s1.t>s0.t?(s1.y-s0.y)/(s1.t-s0.t):0,h=H();
