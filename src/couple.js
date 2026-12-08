@@ -280,7 +280,7 @@ new MutationObserver(addRow).observe(document.documentElement,{childList:true,su
 
 /* شريط صغير بالمحادثة لما يكون الشريك محظور */
 function note(){const l=document.getElementById('chlist');if(!l)return;let n=document.getElementById('hkbnote');
- if(isBlocked()){if(!n){n=document.createElement('div');n.id='hkbnote';n.className='hkbnote';l.parentNode.insertBefore(n,l)}n.textContent=T('blockedNote')}else if(n)n.remove()}
+ if(isBlocked()){if(!n){n=document.createElement('div');n.id='hkbnote';n.className='hkbnote';l.parentNode.insertBefore(n,l)}const t=T('blockedNote');if(n.textContent!==t)n.textContent=t}else if(n)n.remove()}
 setInterval(note,1500);
 })();
 

@@ -25,6 +25,8 @@ body.chat-open #scrim.on{z-index:80}
 .leula.shake{animation:hkshake .4s}
 @keyframes hkshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .chtop,.chbar,.chpush,.chsr{position:relative;z-index:3}
+/* قائمة ⋮ لازم تطلع فوق شريط "فعّل الإشعارات" وشريط البحث */
+.chtop{z-index:6}
 #hkunder{position:fixed;top:0;left:0;right:0;z-index:-1;display:none;pointer-events:none;transform-origin:50% 0;will-change:transform;backface-visibility:hidden;overflow:hidden}
 #hkunder.on{display:block}
 #hkunder>.sky{position:absolute;inset:0}
