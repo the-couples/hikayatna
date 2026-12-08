@@ -123,7 +123,7 @@ function watch(){
 setInterval(watch,1500);
 function circle(w,big){
   const a=A(),src=av[w],nm=(a.WHO&&a.WHO[w])||'?';
-  return '<div class="avc'+(big?' big':'')+'"'+(src?' style="background-image:url(&quot;'+src+'&quot;)"':'')+'>'+(src?'':String(nm).charAt(0))+'</div>';
+  return '<div class="avc'+(big?' big':'')+'" data-w="'+w+'"'+(src?' style="background-image:url(&quot;'+src+'&quot;)"':'')+'>'+(src?'':String(nm).charAt(0))+'</div>';
 }
 function fill(sh){
   const a=A(),me=a.me,o=oth(me);
@@ -154,8 +154,27 @@ async function save(patch){
   await a.db.doc('meta/avatars').set(n);
 }
 window.__hkAv={get:w=>av[w]||'',set:(w,d)=>save({[w]:d}),shrink};
+/* تكبير الصورة الشخصية: بتكبر من مكانها لنص الشاشة، وكبسة تانية بترجعها لمكانها */
+function zoomAv(from,src){
+  if(!src||document.querySelector('.avz'))return;
+  const r=from.getBoundingClientRect(),W=innerWidth,H=innerHeight,S=Math.min(W*.86,H*.62,460);
+  const ov=document.createElement('div');ov.className='avz';
+  const im=document.createElement('img');im.alt='';im.src=src;im.draggable=false;
+  im.style.cssText='width:'+S+'px;height:'+S+'px;left:'+(W-S)/2+'px;top:'+(H-S)/2+'px';
+  const k=r.width/S,dx=r.left+r.width/2-W/2,dy=r.top+r.height/2-H/2;
+  const fromT='translate('+dx+'px,'+dy+'px) scale('+k+')';
+  im.style.transform=fromT;ov.appendChild(im);document.body.appendChild(ov);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ov.classList.add('on');im.style.transform='none'}));
+  let done=false;const close=()=>{if(done)return;done=true;ov.classList.remove('on');im.style.transform=fromT;setTimeout(()=>ov.remove(),320)};
+  ov.addEventListener('click',e=>{e.stopPropagation();close()});
+}
+window.__hkZoomAv=zoomAv;
 document.addEventListener('click',e=>{
-  if(e.target.closest('#chav')||e.target.closest('.chtop .nm')){openAv();return}
+  const cv=e.target.closest('#chav');
+  if(cv){const a=A(),src=a&&a.me&&av[oth(a.me)];if(src){zoomAv(cv,src);return}openAv();return}
+  if(e.target.closest('.chtop .nm')){openAv();return}
+  const ac=e.target.closest('#avsh .avc');
+  if(ac){const a=A(),w=ac.dataset.w,src=w&&av[w];if(src)zoomAv(ac,src);else if(w===a.me){const f=document.getElementById('avf');if(f){f.value='';f.click()}}return}
   const b=e.target.closest('#avsh [data-av]');if(!b)return;
   const a=A();
   if(b.dataset.av==='pick'){const f=document.getElementById('avf');if(f){f.value='';f.click()}}

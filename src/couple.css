@@ -40,3 +40,10 @@ html.hkscr body{position:relative!important;top:auto!important}
    هيك الحد من تحت (مع زواياه المدوّرة) ثابت وما بيرجف، لأن موقع الطبقة الممدودة بيوصل متأخر فريم من iOS */
 #hero.hkst::before{content:'';position:absolute;left:0;right:0;bottom:0;height:90px;z-index:0;pointer-events:none;background-image:var(--hkbg);background-color:var(--hkbgc);background-size:100% var(--hkh,100%);background-position:bottom;background-repeat:no-repeat}
 #hero.hkst>.sky{clip-path:inset(calc(100% - 90px) 0 0 0)}
+
+/* الصور الشخصية: ما في تحديد نص ولا قائمة Copy/Look Up، والكبسة بتكبّر الصورة */
+#chav,.avc,.avp,.avrow{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.avc{cursor:pointer}
+.avz{position:fixed;inset:0;z-index:10000;background:rgba(6,5,16,0);transition:background .3s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.avz.on{background:rgba(6,5,16,.9)}
+.avz img{position:absolute;border-radius:50%;object-fit:cover;transform-origin:50% 50%;transition:transform .32s cubic-bezier(.22,1,.36,1);will-change:transform;box-shadow:0 20px 60px rgba(0,0,0,.5);-webkit-touch-callout:none;pointer-events:none}
