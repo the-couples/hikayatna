@@ -34,7 +34,7 @@ class MainViewController: CAPBridgeViewController {
         enableBounce()
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
             self?.enableBounce()
-            if let sv = self?.webView?.scrollView { NSLog("HKBOUNCE late bounces=%d", sv.bounces ? 1 : 0) }
+            if let sv = self?.webView?.scrollView { if #available(iOS 17.4, *) { NSLog("HKBOUNCE late b=%d v=%d h=%d ios=%@", sv.bounces ? 1 : 0, sv.bouncesVertically ? 1 : 0, sv.bouncesHorizontally ? 1 : 0, UIDevice.current.systemVersion) } else { NSLog("HKBOUNCE late old b=%d", sv.bounces ? 1 : 0) } }
         }
     }
 }
