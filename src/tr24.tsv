@@ -3,3 +3,10 @@
 4166	جارٍ الاتصال…	Calling…
 4167	=	🔒 End-to-end encrypted
 4168	🔒 ينتقل الصوت والصورة مشفّرين من هاتفك إلى هاتف الطرف الآخر مباشرة، ولا يستطيع أحد غيركما سماعهما أو رؤيتهما.	🔒 Voice and video travel encrypted directly from your phone to the other phone. Nobody else can hear or see them.
+4169	=	selected
+4170	يمكنك تحديد رسائلك فقط	You can only select your own messages
+4171	حذف الرسائل المحدّدة؟ (	Delete the selected messages? (
+4172	لم تُحذف جميع الرسائل	Not all messages were deleted
+4173	🗑️ حُذفت الرسائل	🗑️ Messages deleted
+4174	=	<button data-a="sel">☑️ Select</button>
+4175	=	☑️ Select

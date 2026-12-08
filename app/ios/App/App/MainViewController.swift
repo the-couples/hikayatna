@@ -60,6 +60,9 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
             let on = body["on"] as? Bool ?? false
             callOn = on
             callSpk = on && (body["spk"] as? Bool ?? false)
+            // voice call on the earpiece: screen turns off when the phone is held to the ear (proximity sensor)
+            let video = body["video"] as? Bool ?? false
+            UIDevice.current.isProximityMonitoringEnabled = on && !callSpk && !video
             if on {
                 applyCallRoute(onlyIfWrong: false)
                 // the microphone may start a moment later and change the session: apply again
