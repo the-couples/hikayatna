@@ -826,6 +826,10 @@ body.kbopen .bnav{transform:translateY(120%)}
 .mgrid button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 4px;border-radius:20px;background:var(--soft);color:var(--ink);font-weight:800;font-size:14px}
 .mgrid button .ti{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-size:23px;color:#fff}
 .mgrid button[aria-current=page]{box-shadow:inset 0 0 0 2px var(--rose)}
+.mgrid button .ti{position:relative}
+html.hk-lock #chBtn::before,html.hk-lock .htile.g-games::before,html.hk-lock .mgrid [data-mg=games] .ti::before{content:'🔒';position:absolute;top:-3px;inset-inline-end:-5px;font-size:12px;line-height:1;width:20px;height:20px;display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18);z-index:2}
+html.hk-lock .htile.g-games::before{top:10px;inset-inline-end:10px}
+html.hk-lock #chBtn::before{top:-2px;inset-inline-end:calc(50% - 26px)}
 .tm .ed{font-style:normal;opacity:.8;font-size:.92em}
 .callv{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 80px) 24px calc(env(safe-area-inset-bottom) + 64px);background:radial-gradient(120% 70% at 50% 25%,color-mix(in srgb,var(--rose) 32%,var(--bg)),var(--bg) 72%);color:var(--ink);opacity:0;transform:scale(1.04);transition:opacity .3s ease,transform .3s ease;-webkit-user-select:none;user-select:none}
 .callv[hidden]{display:none}
@@ -1542,8 +1546,10 @@ function sendFx(){const fx=$('#kissfx'),b=$('#kissBtn').getBoundingClientRect();
  fx.className='kissfx';void fx.offsetWidth;
  fx.innerHTML='<div class="kbg"></div><div class="kstage"><div class="klips" style="--sx:'+(b.left+b.width/2-cx).toFixed(0)+'px;--sy:'+(b.top+b.height/2-cy).toFixed(0)+'px;--ex:'+(innerWidth*.42).toFixed(0)+'px;--ey:'+(-innerHeight*.55).toFixed(0)+'px"><svg viewBox="0 0 120 80"><use href="#lips"/></svg>'+burst(14,.8,130)+'</div><div class="kmsg"><b>bir öpücük '+LI(other(me))+'</b><span>ona doğru yolda 💌</span></div></div>'.replace('ona 💌',G[other(me)]==='f'?'ona':'ona');
  fx.classList.add('on','send');setTimeout(kissSound,780);kissT=setTimeout(hideKiss,2150)}
-async function sendKiss(){if(needMe())return;if(Date.now()-(window.__lastKiss||0)<2200)return;window.__lastKiss=Date.now();
- unlockAudio();sendFx();
+function proLock(w){const s=window.__sub;if(s&&s.locked&&s.locked()){s.open(w);return true}return false}
+function kissesLeft(){const s=window.__sub;if(!s||!s.locked||!s.locked())return Infinity;const d0=new Date().setHours(0,0,0,0);return Math.max(0,(s.freeKisses||5)-kisses.filter(k=>k.from===me&&(k.createdAt||0)>=d0).length)}
+async function sendKiss(){if(needMe())return;if(Date.now()-(window.__lastKiss||0)<2200)return;const kl=kissesLeft();if(kl<=0)return proLock('kiss');window.__lastKiss=Date.now();
+ unlockAudio();sendFx();if(kl<=3&&kl-1>0)setTimeout(()=>toast(kl-1===1?'Bugün 1 ücretsiz öpücüğün kaldı':'Bugün '+(kl-1)+' ücretsiz öpücüğün kaldı'),2300);else if(kl===1)setTimeout(()=>toast('Bugünkü son ücretsiz öpücüğündü 💋'),2300);
  try{await db.collection('kisses').add({from:me,to:other(me),createdAt:Date.now(),seenAt:0});notifyOther('💋 '+(WHO[me]||''),G[me]==='f'?'sana kocaman bir öpücük gönderdi 😘':'sana kocaman bir öpücük gönderdi 😘','kiss','kiss','kiss')}catch(x){setTimeout(()=>toast('Öpücük gönderilemedi. İnternetini kontrol et'),2200)}}
 $('#kissBtn').onclick=sendKiss;
 async function checkKisses(){if(!me||!kissLoaded||!window.__spDone)return;const pend=kisses.filter(k=>k.to===me&&!k.seenAt);if(!pend.length)return;
@@ -1586,7 +1592,7 @@ function chsCardHtml(){const d=chsDoc(),o=other(me),fo=G[o]==='f';let st;
  else{const turn=(d.fen.split(' ')[1]==='w')===(d.white===me);st=turn?'Sıra sende ♟️':'Sıra: '+WHO[o]+'…'}
  const sc=d&&d.score?'<span class="chscs">'+WHO.hassan+' '+(d.score.hassan||0)+' · '+(d.score.leen||0)+' '+WHO.leen+'</span>':'';
  return '<div class="gcard chscard" id="chscard"><h2>Satranç ♟️</h2><p>'+st+'</p>'+sc+'<button class="gbtn" data-chs="open">'+(d&&d.fen&&!d.over?'Oyuna devam et':'Tahtayı aç')+'</button></div>'}
-async function chsOpen(){if(needMe())return;try{await chsLoad()}catch(x){toast('Oyun yüklenemedi, tekrar dene');return}
+async function chsOpen(){if(needMe())return;if(proLock('games'))return;try{await chsLoad()}catch(x){toast('Oyun yüklenemedi, tekrar dene');return}
  let v=$('#chsv');if(!v){v=document.createElement('div');v.id='chsv';v.className='chsv';v.innerHTML='<div class="chstop"><button class="x" data-chs="close" aria-label="Geri"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><b>Satranç ♟️</b><button class="x" data-chs="menu" aria-label="Seçenekler"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg></button><div class="chsdd" id="chsdd" hidden><button data-chs="new">♻️ Yeni oyun</button><button data-chs="resign">🏳️ Pes et</button></div></div><div class="chsp" id="chsop"></div><div class="chsbw"><div class="chsb" id="chsb"></div><div class="chspr" id="chspr" hidden></div></div><div class="chsp me" id="chsme"></div><div class="chsst" id="chsst"></div><div class="chsmv" id="chsmv"></div>';document.body.appendChild(v)}
  v.hidden=false;void v.offsetWidth;v.classList.add('on');chsView=true;chsSel=null;chsRender(true);const d=chsDoc();if(!d||!d.fen)chsNew(true)}
 function chsClose(){const v=$('#chsv');if(!v)return;v.classList.remove('on');chsView=false;setTimeout(()=>{if(!chsView)v.hidden=true},250)}
@@ -1682,7 +1688,7 @@ function dmCardHtml(){const d=dmDoc(),o=other(me),fo=G[o]==='f';let st;
  else st=d.turn===dmMy(d)?'Sıra sende ⚪':'Sıra: '+WHO[o]+'…';
  const sc=d&&d.score?'<span class="chscs">'+WHO.hassan+' '+(d.score.hassan||0)+' · '+(d.score.leen||0)+' '+WHO.leen+'</span>':'';
  return '<div class="gcard dmcard" id="dmcard"><h2>Dama ⚫⚪</h2><p>'+st+'</p>'+sc+'<button class="gbtn" data-dm="open">'+(d&&d.b&&!d.over?'Oyuna devam et':'Tahtayı aç')+'</button></div>'}
-function dmOpen(){if(needMe())return;let v=$('#dmv');if(!v){v=document.createElement('div');v.id='dmv';v.className='chsv';v.innerHTML='<div class="chstop"><button class="x" data-dm="close" aria-label="Geri"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><b>Dama ⚫⚪</b><button class="x" data-dm="menu" aria-label="Seçenekler"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg></button><div class="chsdd" id="dmdd" hidden><button data-dm="new">♻️ Yeni oyun</button><button data-dm="resign">🏳️ Pes et</button><button data-dm="rules">📖 Kurallar</button></div></div><div class="chsp" id="dmop"></div><div class="chsbw"><div class="dmb" id="dmb"></div></div><div class="chsp me" id="dmme"></div><div class="chsst" id="dmst"></div>';document.body.appendChild(v)}
+function dmOpen(){if(needMe())return;if(proLock('games'))return;let v=$('#dmv');if(!v){v=document.createElement('div');v.id='dmv';v.className='chsv';v.innerHTML='<div class="chstop"><button class="x" data-dm="close" aria-label="Geri"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><b>Dama ⚫⚪</b><button class="x" data-dm="menu" aria-label="Seçenekler"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg></button><div class="chsdd" id="dmdd" hidden><button data-dm="new">♻️ Yeni oyun</button><button data-dm="resign">🏳️ Pes et</button><button data-dm="rules">📖 Kurallar</button></div></div><div class="chsp" id="dmop"></div><div class="chsbw"><div class="dmb" id="dmb"></div></div><div class="chsp me" id="dmme"></div><div class="chsst" id="dmst"></div>';document.body.appendChild(v)}
  v.hidden=false;void v.offsetWidth;v.classList.add('on');dmView=true;dmSel=null;dmRender(true);const d=dmDoc();if(!d||!d.b)dmNew()}
 function dmClose(){const v=$('#dmv');if(!v)return;v.classList.remove('on');dmView=false;setTimeout(()=>{if(!dmView)v.hidden=true},250)}
 function dmNew(){const d=dmDoc();const white=d&&d.white?(d.white==='hassan'?'leen':'hassan'):me;const nd={b:DM.init(),turn:'w',white,last:null,n:0,by:me,t:Date.now(),over:null,rid:Date.now().toString(36),score:(d&&d.score)||{}};
@@ -1770,7 +1776,7 @@ function unCardHtml(){const d=unDoc(),o=other(me),fo=G[o]==='f';let st;
  else st=d.turn===me?'Sıra sende 🃏':'Sıra: '+WHO[o]+'…';
  const sc=d&&d.score?'<span class="chscs">'+WHO.hassan+' '+(d.score.hassan||0)+' · '+(d.score.leen||0)+' '+WHO.leen+'</span>':'';
  return '<div class="gcard uncard" id="uncard"><h2>Son Kart 🃏</h2><p>'+st+'</p>'+sc+'<button class="gbtn" data-un="open">'+(d&&d.hands&&!d.over?'Ele devam et':'Masayı aç')+'</button></div>'}
-function unOpen(){if(needMe())return;let v=$('#unv');if(!v){v=document.createElement('div');v.id='unv';v.className='chsv unv';v.innerHTML='<div class="chstop"><button class="x" data-un="close" aria-label="Geri"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><b>Son Kart 🃏</b><button class="x" data-un="menu" aria-label="Seçenekler"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg></button><div class="chsdd" id="undd" hidden><button data-un="new">♻️ Yeni el</button><button data-un="rules">📖 Kurallar</button></div></div><div class="unhint">Zaten bildiğiniz o meşhur renkli kart oyunu… yeni bir isimle 😉</div><div class="chsp" id="unop"></div><div class="unopc" id="unopc"></div><div class="untab" id="untab"></div><div class="chsst" id="unst"></div><div class="unact" id="unact"></div><div class="unhand" id="unhand"></div><div class="unpick" id="unpick" hidden></div><div class="unbig" id="unbig"></div>';document.body.appendChild(v)}
+function unOpen(){if(needMe())return;if(proLock('games'))return;let v=$('#unv');if(!v){v=document.createElement('div');v.id='unv';v.className='chsv unv';v.innerHTML='<div class="chstop"><button class="x" data-un="close" aria-label="Geri"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><b>Son Kart 🃏</b><button class="x" data-un="menu" aria-label="Seçenekler"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg></button><div class="chsdd" id="undd" hidden><button data-un="new">♻️ Yeni el</button><button data-un="rules">📖 Kurallar</button></div></div><div class="unhint">Zaten bildiğiniz o meşhur renkli kart oyunu… yeni bir isimle 😉</div><div class="chsp" id="unop"></div><div class="unopc" id="unopc"></div><div class="untab" id="untab"></div><div class="chsst" id="unst"></div><div class="unact" id="unact"></div><div class="unhand" id="unhand"></div><div class="unpick" id="unpick" hidden></div><div class="unbig" id="unbig"></div>';document.body.appendChild(v)}
  v.hidden=false;void v.offsetWidth;v.classList.add('on');unView=true;unRender(true);const d=unDoc();if(!d||!d.hands)unNew()}
 function unClose(){const v=$('#unv');if(!v)return;v.classList.remove('on');unView=false;setTimeout(()=>{if(!unView)v.hidden=true},250)}
 function unNew(){const d=unDoc();const first=d&&d.first?(d.first==='hassan'?'leen':'hassan'):me;const g=UN.start('hassan','leen');
@@ -2370,7 +2376,7 @@ function chLock(on){const b=document.body;if(on){chLockY=window.scrollY;b.style.
   e.preventDefault();const now=performance.now();vx=(t.clientX-lastX)/Math.max(1,now-lastT);lastX=t.clientX;lastT=now;C.style.transform='translateX('+Math.min(0,dx)+'px)'},{passive:false});
  C.addEventListener('touchend',()=>{if(!edg||!drag){edg=false;return}edg=false;drag=false;const cur=new DOMMatrix(getComputedStyle(C).transform).m41;
   if(cur<-innerWidth*.33||vx<-.5)closeChat();else{const an=C.animate([{transform:'translateX('+cur+'px)'},{transform:'translateX(0)'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'});C.style.transform='';}},{passive:true})}
-function openChat(){if(needMe())return;if(chOpen)return;bnSize();document.body.classList.add('chat-open');document.querySelectorAll('#bnav .bn').forEach(b=>b===$('#chBtn')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));{const r=(chMeta[me]||{}).read||0,o=other(me),f=chat.find(m=>m.by===o&&!m.del&&(m.t||0)>r);chUnreadKey=f?kOf(f):''}
+function openChat(){if(needMe())return;if(chOpen)return;if(proLock('chat'))return;bnSize();document.body.classList.add('chat-open');document.querySelectorAll('#bnav .bn').forEach(b=>b===$('#chBtn')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));{const r=(chMeta[me]||{}).read||0,o=other(me),f=chat.find(m=>m.by===o&&!m.del&&(m.t||0)>r);chUnreadKey=f?kOf(f):''}
  {const c0=$('#ch');c0.getAnimations().forEach(a=>a.cancel());c0.style.transform=''}chOpen=true;try{kbPin(true)}catch(x){}pushBanner();pushUI();try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(x){}fitH=-1;fitT=-1;setTimeout(healViewport,50);chFirst=true;chShow=CH_WIN;chStick=true;chNew=0;try{const d=localStorage.getItem('hl-chat-draft');if(d&&!chin.value){chin.value=d;setTimeout(chGrow,0)}}catch(x){}const c=$('#ch');c.classList.add('on');c.setAttribute('aria-hidden','false');chLock(true);fitCh();renderChat();chBadge();
  if(db)db.doc('chatmeta/'+me).set({...(chMeta[me]||{}),seen:Date.now()}).catch(()=>{});try{Music.hush(true)}catch(x){}}
 function closeChat(){if(!chOpen)return;chSelEnd();try{kbPin(false)}catch(x){}document.body.classList.remove('chat-open');try{syncNav()}catch(x){}if(recMR)stopRec(true);if(auEl){auEl.pause();auEl=null;auId=''}chOpen=false;chUnreadKey='';const c=$('#ch');c.setAttribute('aria-hidden','true');chLock(false);
@@ -2902,7 +2908,7 @@ function onDrawLive(){const o=other(me),od=drawLive[o]||{},here=!!(od.here&&Date
  if(here!==dOtherHere){dOtherHere=here;if(!dvOpen)renderGames()}
  if(dvOpen){$('#dvp').textContent=here?WHO[o]+(G[o]==='f'?' seninle çiziyor 💛':' seninle çiziyor 💛'):'Bekleniyor: '+WHO[o]+(G[o]==='f'?' katılıyor…':' katılıyor…');dLive()}
  const id=drawLive.idea;if(id&&id.i!=null&&DIDEAS[id.i]&&Date.now()-(id.t||0)<3*36e5){const k=id.i+':'+id.t;if(k!==dIdeaSeen){dIdeaSeen=k;$('#dvi').textContent='💡 Çiz: '+DIDEAS[id.i];$('#dvi').hidden=false;if(dvOpen)setTimeout(dSize,30)}}}
-function openDraw(){if(needMe())return;try{notifyGame('draw','Hadi çizelim 🎨')}catch(x){}dvOpen=true;try{Music.duck(true)}catch(x){}$('#dv').classList.add('on');$('#dv').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+function openDraw(){if(needMe())return;if(proLock('games'))return;try{notifyGame('draw','Hadi çizelim 🎨')}catch(x){}dvOpen=true;try{Music.duck(true)}catch(x){}$('#dv').classList.add('on');$('#dv').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
  if(!drawSub)drawSub=db.collection('draw').onSnapshot(sn=>onDraw(sn.docs.map(d=>({...d.data(),id:d.id}))),()=>{});
  requestAnimationFrame(()=>{dSize();onDrawLive()});dSend(true);clearInterval(dHb);dHb=setInterval(()=>{dSend(true);onDrawLive()},6000)}
 function closeDraw(){dvOpen=false;dCur=null;$('#dv').classList.remove('on');$('#dv').setAttribute('aria-hidden','true');document.body.style.overflow='';clearInterval(dHb);dSend(true);try{Music.duck(tab==='games')}catch(x){}renderGames()}
@@ -2928,7 +2934,7 @@ function checkMeet(){const o=other(me),od=touchDocs[o]||{};if(!myT.down||!od.dow
   const mx=((myT.x+od.x)/2*100).toFixed(1)+'%',my=((myT.y+od.y)/2*100).toFixed(1)+'%';tva.style.setProperty('--mx',mx);tva.style.setProperty('--my',my);tva.classList.add('meet');setTimeout(()=>tva.classList.remove('meet'),1200);
   const fx=$('#tvfx');fx.innerHTML=burst(16,0,140).replace('class="kburst"','class="kburst" style="left:'+mx+';top:'+my+'"');setTimeout(()=>{fx.innerHTML=''},1500);
   try{navigator.vibrate&&navigator.vibrate([30,60,30])}catch(x){}}}
-function openTouch(){if(needMe())return;try{notifyGame('touch','Uzaktan dokunuş 🤍')}catch(x){}tvOpen=true;Music.duck(true);$('#tv').classList.add('on');$('#tv').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';meets=0;$('#tvn').textContent='';$('#tvhint').style.opacity='.6';
+function openTouch(){if(needMe())return;if(proLock('games'))return;try{notifyGame('touch','Uzaktan dokunuş 🤍')}catch(x){}tvOpen=true;Music.duck(true);$('#tv').classList.add('on');$('#tv').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';meets=0;$('#tvn').textContent='';$('#tvhint').style.opacity='.6';
  sendTouch(true);clearInterval(hb);hb=setInterval(()=>sendTouch(true),6000);tvPresence();tvOther()}
 function closeTouch(){tvOpen=false;Music.duck(tab==='games');myT.down=false;$('#tv').classList.remove('on');$('#tv').setAttribute('aria-hidden','true');document.body.style.overflow='';clearInterval(hb);tgMe.classList.remove('on');sendTouch(true)}
 $('#tvx').onclick=closeTouch;
@@ -2939,7 +2945,7 @@ const tvUp=e=>{if(!myT.down)return;myT.down=false;tgMe.classList.remove('on');se
 tva.addEventListener('touchstart',tvDown,{passive:false});tva.addEventListener('touchmove',tvMove,{passive:false});tva.addEventListener('touchend',tvUp);tva.addEventListener('touchcancel',tvUp);
 tva.addEventListener('mousedown',tvDown);window.addEventListener('mousemove',e=>{if(tvOpen)tvMove(e)});window.addEventListener('mouseup',e=>{if(tvOpen)tvUp(e)});
 function onTouchDocs(){if(tvOpen){tvPresence();tvOther()}const o=other(me),od=touchDocs[o]||{};
- if(!tvOpen&&od.here&&Date.now()-od.here<10000&&od.here>lastInvite+60000&&me){lastInvite=od.here;toast(WHO[o]+(G[o]==='f'?' seni bekliyor':' Seni bekliyorum')+' uzaktan dokunuş için','Giriş yap',()=>{goTab('games');openTouch()})}
+ if(!tvOpen&&od.here&&Date.now()-od.here<10000&&od.here>lastInvite+60000&&me){lastInvite=od.here;toast(WHO[o]+(G[o]==='f'?' seni bekliyor':' Seni bekliyorum')+' uzaktan dokunuş için','Giriş yap',()=>{if(proLock('games'))return;goTab('games');openTouch()})}
  if(tab==='games')renderGames()}
 setInterval(()=>{if(tvOpen){tvPresence();tvOther()}},3000);
 
@@ -3783,6 +3789,7 @@ function secByTitle(t){const hs=[...document.querySelectorAll('main h2')].filter
 function flashTo(get,delay){setTimeout(()=>{const el=typeof get==='function'?get():get;if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('gflash');void el.offsetWidth;el.classList.add('gflash');setTimeout(()=>el.classList.remove('gflash'),1800)},delay||380)}
 function goTarget(t){t=String(t||'');const i=t.indexOf(':'),a=i<0?t:t.slice(0,i),id=i<0?'':t.slice(i+1);
  try{if(a!=='chat'&&chOpen)closeChat()}catch(x){}try{if(sheet&&sheet.closest&&document.querySelector('.scrim.on'))close()}catch(x){}
+ if(['draw','touch','wyr','cm','tod','chess','dama','uno','games'].includes(a)&&proLock('games'))return;
  switch(a){
   case 'chat':try{openChat()}catch(x){}return;
   case 'kiss':case 'home':goTab('home');window.scrollTo({top:0,behavior:'smooth'});return;
@@ -3815,7 +3822,7 @@ if(window.visualViewport)visualViewport.addEventListener('resize',kbCheck);
 document.addEventListener('focusin',()=>{kbCheck();setTimeout(kbCheck,300);setTimeout(kbCheck,700)});
 document.addEventListener('focusout',()=>{setTimeout(kbCheck,80);setTimeout(kbCheck,400);setTimeout(kbCheck,900)});
 const posMem={};
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;if(b.dataset.t===tab)return;posMem[tab]=window.scrollY;const stick=$('#hero').offsetHeight,wasStuck=window.scrollY>=stick-2;tab=b.dataset.t;
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;if(b.dataset.t===tab)return;if(b.dataset.t==='games'&&proLock('games'))return;posMem[tab]=window.scrollY;const stick=$('#hero').offsetHeight,wasStuck=window.scrollY>=stick-2;tab=b.dataset.t;
  document.querySelectorAll('.tabs [data-t]').forEach(x=>x.setAttribute('aria-selected',x===b));try{b.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})}catch(x){}
  ['home',...TABS.map(t=>t[0])].forEach(v=>{const el=$('#v-'+v);if(el)el.hidden=v!==tab});$('#fab').classList.toggle('hide',tab==='stats'||tab==='games'||tab==='home');syncNav();window.scrollTo({top:0,behavior:'instant'});if(tab==='home')renderHome();animateTab(tab);try{Music.duck(tab==='games'||tvOpen||dvOpen)}catch(x){}});
 $('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;renderFilters();renderMoments()});
@@ -4139,10 +4146,11 @@ window.__dbReady.then(d=>{db=d;const go=()=>{try{window.__extRender()}catch(x){}
  const iv=setInterval(()=>{if(A()&&A().me){clearInterval(iv);go()}},400)});
 })();
 
-/* ---------- الاشتراك: تجربة مجانية ثم اشتراك واحد للشريكين ---------- */
+/* ---------- الاشتراك: نسخة مجانية (بلا ألعاب ولا محادثة، 5 بوسات باليوم) واشتراك واحد للشريكين ---------- */
 (function(){
 const TRIAL_DAYS=7;
-const FREE_LAUNCH=true;          // إطلاق مجاني مؤقت: لا تجربة ولا اشتراك حتى تُفعَّل الاتفاقية المدفوعة
+const FREE_LAUNCH=false;         // true = كل شي مفتوح ببلاش (الإطلاق الأول)
+const FREE_KISSES=5;             // عدد البوسات باليوم بالنسخة المجانية
 const FREE_PLANS=['beta'];          // الأزواج اللي سجّلوا بالنسخة التجريبية على الويب
 const RC_KEY_ANDROID='goog_IZdxTBWhvccpTkjBnrbjuXrDQOo',RC_KEY_IOS='appl_QjEZwLRNLDWtzcqcGqSBaHvuHLY';
 const RC_KEY=(()=>{try{return window.Capacitor&&Capacitor.getPlatform&&Capacitor.getPlatform()==='ios'?RC_KEY_IOS:RC_KEY_ANDROID}catch(x){return RC_KEY_ANDROID}})();                     // مفتاح RevenueCat العام لأندرويد (goog_...) — يُضاف لاحقًا
@@ -4158,16 +4166,24 @@ let couple=null,rcReady=false,pkgs=null,shown=false,busy=false;
 const premiumOn=c=>!!(c&&c.premium&&c.premium.until>Date.now());
 // التجربة تبدأ من أول مرة تفتح فيها المساحة نسخة مدفوعة (trialFrom)، فاللي سجّلوا وقت الإطلاق المجاني ياخدوا 7 أيام كاملة
 const trialEnd=c=>((c&&(c.trialFrom||c.createdAt))||Date.now())+TRIAL_DAYS*DAY;
-function stampTrial(c){if(FREE_LAUNCH||!c||c.trialFrom||premiumOn(c)||FREE_PLANS.includes(c.plan))return;const a=A();c.trialFrom=Math.max(Date.now(),c.createdAt||0);try{a&&a.coupleSet&&a.coupleSet({trialFrom:c.trialFrom})}catch(x){}}
+function stampTrial(c){return;if(FREE_LAUNCH||!c||c.trialFrom||premiumOn(c)||FREE_PLANS.includes(c.plan))return;const a=A();c.trialFrom=Math.max(Date.now(),c.createdAt||0);try{a&&a.coupleSet&&a.coupleSet({trialFrom:c.trialFrom})}catch(x){}}
 const daysLeft=c=>Math.max(0,Math.ceil((trialEnd(c)-Date.now())/DAY));
+/* المزايا المقفولة (الألعاب، محادثتنا، البوسات فوق 5 باليوم) لغير المشتركين */
+function locked(c){
+  if(FREE_LAUNCH||!c||premiumOn(c))return false;
+  if(FREE_PLANS.includes(c.plan))return false;
+  return native()||c.plan==='store';
+}
+/* ما عاد في قفل كامل للتطبيق: النسخة المجانية بتضل شغّالة */
 function gated(c){
+  return false;
   if(FREE_LAUNCH)return false;
   if(!c||premiumOn(c))return false;
   if(FREE_PLANS.includes(c.plan))return false;
   if(!native()&&c.plan!=='store')return false;
   return Date.now()>=trialEnd(c);
 }
-window.__sub={get couple(){return couple},gated:()=>gated(couple),daysLeft:()=>daysLeft(couple),premium:()=>premiumOn(couple),open:()=>show(false)};
+window.__sub={get couple(){return couple},gated:()=>gated(couple),locked:()=>locked(couple),freeKisses:FREE_KISSES,daysLeft:()=>daysLeft(couple),premium:()=>premiumOn(couple),open:w=>show(false,w)};
 
 /* ---------- RevenueCat (داخل تطبيق الأندرويد فقط) ---------- */
 async function rcInit(){
@@ -4211,7 +4227,7 @@ async function restore(){
 }
 
 /* ---------- الواجهة ---------- */
-let el=null,blocking=false;
+let el=null,blocking=false,why='';
 function priceOf(which){const p=pkgs&&pkgs[which];return p&&p.product&&p.product.priceString||(which==='y'?'599.99 TL':'79.99 TL')}
 function paint(){
   if(!el)return;
@@ -4219,8 +4235,9 @@ function paint(){
   const left=daysLeft(couple),on=premiumOn(couple);
   let title='Hikayatna aboneliği',sub='Tek abonelik ikinizi de kapsar';
   if(on){title='Aboneliğin aktif';sub='Teşekkürler! Tüm özellikler iki partner için de açık.'}
-  else if(blocking){title='Ücretsiz deneme süren bitti';sub='Hikâyenizi birlikte yazmaya devam etmek için abone olun. Tüm anılarınız güvenle saklanıyor.'}
-  else if(left>0){sub='Kalan ücretsiz deneme: '+left+' '+(left===1?'gün':'gün')}
+  else if(why==='games'){title='Oyunlar abonelere özel';sub='Tüm oyunları birlikte oynamak için abone olun. Tek abonelik ikinize de yeter.'}
+  else if(why==='chat'){title='Sohbetimiz abonelere özel';sub='Hikayatna içinde mesajlaşmak ve aramak için abone olun. Tek abonelik ikinize de yeter.'}
+  else if(why==='kiss'){title='Bugünkü ücretsiz öpücüklerin bitti';sub='Ücretsiz sürümde günde '+FREE_KISSES+' öpücük gönderebilirsin. Sınırsız öpücük için abone olun.'}
   const dis=busy?' disabled':'';
   let plansHtml='';
   if(!on){
@@ -4236,7 +4253,7 @@ function paint(){
    <div class="pw-ic">💞</div>
    <h2>${esc(title)}</h2>
    <p class="pw-sub">${esc(sub)}</p>
-   <ul class="pw-f"><li>💬 Özel sohbet ve aramalar</li><li>📸 Sınırsız an ve albüm</li><li>🏠 Evimiz: alışveriş, yemekler ve hatırlatıcılar</li><li>🔔 Partnerine anlık bildirimler</li><li>👫 İki partner için tek abonelik</li></ul>
+   <ul class="pw-f"><li>💬 Sohbetimiz: özel mesajlar, sesli ve görüntülü aramalar</li><li>🎮 Tüm oyunlar: birlikte çizim, uzaktan dokunuş, satranç ve dahası</li><li>💋 Sınırsız öpücük</li><li>👫 İki partner için tek abonelik</li></ul>
    ${plansHtml}
    <p class="pw-legal">Abonelik otomatik olarak yenilenir ve Google Play ayarlarından istediğin zaman iptal edilebilir. <a href="https://the-couples.github.io/hikayatna/legal/terms.html" target="_blank" rel="noopener">Şartlar</a> · <a href="https://the-couples.github.io/hikayatna/legal/privacy.html" target="_blank" rel="noopener">Gizlilik</a></p>
    ${accHtml}
@@ -4245,8 +4262,8 @@ function paint(){
   /* the "≈ 50 TL / month" hint only makes sense when the store price is in lira */
   const yp=pkgs&&pkgs.y&&pkgs.y.product;if(yp&&yp.currencyCode&&yp.currencyCode!=='TRY'){const sm=el.querySelector('.pw-plan.best small');if(sm)sm.hidden=true}
 }
-function show(block){
-  blocking=!!block;
+function show(block,w){
+  blocking=!!block;why=w||'';
   if(!el){el=document.createElement('div');el.id='pw';el.className='pw';document.body.appendChild(el);
     el.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target===el&&!blocking)hide();return}
       const a=b.dataset.a;
@@ -4264,7 +4281,8 @@ function hide(){if(!el)return;el.hidden=true;shown=false;blocking=false;document
 function evaluate(){
   if(gated(couple)){if(!shown||!blocking)show(true)}
   else if(shown&&blocking)hide();
-  else lastDay();
+  if(shown&&!blocking&&why&&!locked(couple))hide();   /* اشترك الشريك التاني: سكّر الشاشة */
+  document.documentElement.classList.toggle('hk-lock',locked(couple));
 }
 
 /* تذكير قبل يوم من نهاية التجربة المجانية (مرة باليوم) */
@@ -4298,7 +4316,7 @@ function addSettingsRow(){
   const del=document.getElementById('delacc');if(!del||document.getElementById('subrow'))return;
   const b=document.createElement('button');b.id='subrow';b.type='button';b.className=del.className||'btn ghost';
   const on=premiumOn(couple),left=daysLeft(couple),free=couple&&FREE_PLANS.includes(couple.plan);
-  b.textContent='💎 Abonelik'+(on?' · aktif':free?' · ücretsiz (kurucu çift)':left>0?' · '+left+' deneme günü':'');
+  b.textContent='💎 Abonelik'+(on?' · aktif':free?' · ücretsiz (kurucu çift)':'');
   b.onclick=()=>{try{A().close()}catch(x){}show(false)};
   del.parentNode.insertBefore(b,del);
 }
@@ -4316,7 +4334,7 @@ setInterval(()=>{
 
 /* ---------- إجبار التحديث: لما نرفع minRev بملف app-config.json، النسخ الأقدم بتنقفل وبتطلب تحديث ---------- */
 (function(){
-const APP_REV=1;   // زِده مع كل نسخة لازم تُفرض (مثلاً نسخة الاشتراك = 2)
+const APP_REV=2;   // زِده مع كل نسخة لازم تُفرض (2 = نسخة الاشتراك)
 const CFG='https://the-couples.github.io/hikayatna/app-config.json';
 const L=()=>(document.documentElement.lang||'ar').slice(0,2);
 const T={ar:['يتوفّر تحديث جديد لحكايتنا','حدّث التطبيق لتكمل استخدامه، بياناتكما محفوظة كما هي.','تحديث الآن'],

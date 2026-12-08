@@ -1,7 +1,8 @@
-/* ---------- الاشتراك: تجربة مجانية ثم اشتراك واحد للشريكين ---------- */
+/* ---------- الاشتراك: نسخة مجانية (بلا ألعاب ولا محادثة، 5 بوسات باليوم) واشتراك واحد للشريكين ---------- */
 (function(){
 const TRIAL_DAYS=7;
-const FREE_LAUNCH=true;          // إطلاق مجاني مؤقت: لا تجربة ولا اشتراك حتى تُفعَّل الاتفاقية المدفوعة
+const FREE_LAUNCH=false;         // true = كل شي مفتوح ببلاش (الإطلاق الأول)
+const FREE_KISSES=5;             // عدد البوسات باليوم بالنسخة المجانية
 const FREE_PLANS=['beta'];          // الأزواج اللي سجّلوا بالنسخة التجريبية على الويب
 const RC_KEY_ANDROID='goog_IZdxTBWhvccpTkjBnrbjuXrDQOo',RC_KEY_IOS='appl_QjEZwLRNLDWtzcqcGqSBaHvuHLY';
 const RC_KEY=(()=>{try{return window.Capacitor&&Capacitor.getPlatform&&Capacitor.getPlatform()==='ios'?RC_KEY_IOS:RC_KEY_ANDROID}catch(x){return RC_KEY_ANDROID}})();                     // مفتاح RevenueCat العام لأندرويد (goog_...) — يُضاف لاحقًا
@@ -17,16 +18,24 @@ let couple=null,rcReady=false,pkgs=null,shown=false,busy=false;
 const premiumOn=c=>!!(c&&c.premium&&c.premium.until>Date.now());
 // التجربة تبدأ من أول مرة تفتح فيها المساحة نسخة مدفوعة (trialFrom)، فاللي سجّلوا وقت الإطلاق المجاني ياخدوا 7 أيام كاملة
 const trialEnd=c=>((c&&(c.trialFrom||c.createdAt))||Date.now())+TRIAL_DAYS*DAY;
-function stampTrial(c){if(FREE_LAUNCH||!c||c.trialFrom||premiumOn(c)||FREE_PLANS.includes(c.plan))return;const a=A();c.trialFrom=Math.max(Date.now(),c.createdAt||0);try{a&&a.coupleSet&&a.coupleSet({trialFrom:c.trialFrom})}catch(x){}}
+function stampTrial(c){return;if(FREE_LAUNCH||!c||c.trialFrom||premiumOn(c)||FREE_PLANS.includes(c.plan))return;const a=A();c.trialFrom=Math.max(Date.now(),c.createdAt||0);try{a&&a.coupleSet&&a.coupleSet({trialFrom:c.trialFrom})}catch(x){}}
 const daysLeft=c=>Math.max(0,Math.ceil((trialEnd(c)-Date.now())/DAY));
+/* المزايا المقفولة (الألعاب، محادثتنا، البوسات فوق 5 باليوم) لغير المشتركين */
+function locked(c){
+  if(FREE_LAUNCH||!c||premiumOn(c))return false;
+  if(FREE_PLANS.includes(c.plan))return false;
+  return native()||c.plan==='store';
+}
+/* ما عاد في قفل كامل للتطبيق: النسخة المجانية بتضل شغّالة */
 function gated(c){
+  return false;
   if(FREE_LAUNCH)return false;
   if(!c||premiumOn(c))return false;
   if(FREE_PLANS.includes(c.plan))return false;
   if(!native()&&c.plan!=='store')return false;
   return Date.now()>=trialEnd(c);
 }
-window.__sub={get couple(){return couple},gated:()=>gated(couple),daysLeft:()=>daysLeft(couple),premium:()=>premiumOn(couple),open:()=>show(false)};
+window.__sub={get couple(){return couple},gated:()=>gated(couple),locked:()=>locked(couple),freeKisses:FREE_KISSES,daysLeft:()=>daysLeft(couple),premium:()=>premiumOn(couple),open:w=>show(false,w)};
 
 /* ---------- RevenueCat (داخل تطبيق الأندرويد فقط) ---------- */
 async function rcInit(){
@@ -70,7 +79,7 @@ async function restore(){
 }
 
 /* ---------- الواجهة ---------- */
-let el=null,blocking=false;
+let el=null,blocking=false,why='';
 function priceOf(which){const p=pkgs&&pkgs[which];return p&&p.product&&p.product.priceString||(which==='y'?'599.99 TL':'79.99 TL')}
 function paint(){
   if(!el)return;
@@ -78,8 +87,9 @@ function paint(){
   const left=daysLeft(couple),on=premiumOn(couple);
   let title='اشتراك حكايتنا',sub='اشتراك واحد يكفي لكما معًا';
   if(on){title='اشتراككما فعّال';sub='شكرًا لكما! كل المزايا مفتوحة للشريكين.'}
-  else if(blocking){title='انتهت التجربة المجانية';sub='اشتركا لتواصلا حكايتكما معًا. كل ذكرياتكما محفوظة بأمان.'}
-  else if(left>0){sub='باقٍ من تجربتكما المجانية: '+left+' '+(left===1?'يوم':'أيام')}
+  else if(why==='games'){title='الألعاب للمشتركين';sub='اشتركا لتلعبا معًا كل الألعاب. اشتراك واحد يكفيكما.'}
+  else if(why==='chat'){title='محادثتنا للمشتركين';sub='اشتركا لتتراسلا وتتصلا ببعض داخل حكايتنا. اشتراك واحد يكفيكما.'}
+  else if(why==='kiss'){title='انتهت قبلاتك المجانية لهذا اليوم';sub='في النسخة المجانية يمكنك إرسال '+FREE_KISSES+' قبلات يوميًا. اشتركا لترسلا القبلات بلا حدود.'}
   const dis=busy?' disabled':'';
   let plansHtml='';
   if(!on){
@@ -95,7 +105,7 @@ function paint(){
    <div class="pw-ic">💞</div>
    <h2>${esc(title)}</h2>
    <p class="pw-sub">${esc(sub)}</p>
-   <ul class="pw-f"><li>💬 محادثة خاصة ومكالمات</li><li>📸 لحظاتنا وألبومنا بلا حدود</li><li>🏠 بيتنا: المشتريات والوجبات والتذكيرات</li><li>🔔 إشعارات فورية لشريكك</li><li>👫 اشتراك واحد يكفي للشريكين</li></ul>
+   <ul class="pw-f"><li>💬 محادثتنا: رسائل خاصة ومكالمات صوت وفيديو</li><li>🎮 كل الألعاب: الرسم معًا، اللمسة عن بعد، الشطرنج وغيرها</li><li>💋 قبلات بلا حدود</li><li>👫 اشتراك واحد يكفي للشريكين</li></ul>
    ${plansHtml}
    <p class="pw-legal">يتجدد الاشتراك تلقائيًا ويمكن إلغاؤه في أي وقت من إعدادات Google Play. <a href="https://the-couples.github.io/hikayatna/legal/terms.html" target="_blank" rel="noopener">الشروط</a> · <a href="https://the-couples.github.io/hikayatna/legal/privacy.html" target="_blank" rel="noopener">الخصوصية</a></p>
    ${accHtml}
@@ -104,8 +114,8 @@ function paint(){
   /* the "≈ 50 TL / month" hint only makes sense when the store price is in lira */
   const yp=pkgs&&pkgs.y&&pkgs.y.product;if(yp&&yp.currencyCode&&yp.currencyCode!=='TRY'){const sm=el.querySelector('.pw-plan.best small');if(sm)sm.hidden=true}
 }
-function show(block){
-  blocking=!!block;
+function show(block,w){
+  blocking=!!block;why=w||'';
   if(!el){el=document.createElement('div');el.id='pw';el.className='pw';document.body.appendChild(el);
     el.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target===el&&!blocking)hide();return}
       const a=b.dataset.a;
@@ -123,7 +133,8 @@ function hide(){if(!el)return;el.hidden=true;shown=false;blocking=false;document
 function evaluate(){
   if(gated(couple)){if(!shown||!blocking)show(true)}
   else if(shown&&blocking)hide();
-  else lastDay();
+  if(shown&&!blocking&&why&&!locked(couple))hide();   /* اشترك الشريك التاني: سكّر الشاشة */
+  document.documentElement.classList.toggle('hk-lock',locked(couple));
 }
 
 /* تذكير قبل يوم من نهاية التجربة المجانية (مرة باليوم) */
@@ -157,7 +168,7 @@ function addSettingsRow(){
   const del=document.getElementById('delacc');if(!del||document.getElementById('subrow'))return;
   const b=document.createElement('button');b.id='subrow';b.type='button';b.className=del.className||'btn ghost';
   const on=premiumOn(couple),left=daysLeft(couple),free=couple&&FREE_PLANS.includes(couple.plan);
-  b.textContent='💎 الاشتراك'+(on?' · فعّال':free?' · مجاني (من الأوائل)':left>0?' · '+left+' أيام تجربة':'');
+  b.textContent='💎 الاشتراك'+(on?' · فعّال':free?' · مجاني (من الأوائل)':'');
   b.onclick=()=>{try{A().close()}catch(x){}show(false)};
   del.parentNode.insertBefore(b,del);
 }
@@ -175,7 +186,7 @@ setInterval(()=>{
 
 /* ---------- إجبار التحديث: لما نرفع minRev بملف app-config.json، النسخ الأقدم بتنقفل وبتطلب تحديث ---------- */
 (function(){
-const APP_REV=1;   // زِده مع كل نسخة لازم تُفرض (مثلاً نسخة الاشتراك = 2)
+const APP_REV=2;   // زِده مع كل نسخة لازم تُفرض (2 = نسخة الاشتراك)
 const CFG='https://the-couples.github.io/hikayatna/app-config.json';
 const L=()=>(document.documentElement.lang||'ar').slice(0,2);
 const T={ar:['يتوفّر تحديث جديد لحكايتنا','حدّث التطبيق لتكمل استخدامه، بياناتكما محفوظة كما هي.','تحديث الآن'],
