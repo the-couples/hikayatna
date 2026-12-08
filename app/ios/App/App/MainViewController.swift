@@ -22,6 +22,8 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     private var callOn = false
     private var callSpk = false
     private var routeObserver: NSObjectProtocol?
+    // ring-back tone while calling (message "hkaudio" {ring:true/false}); played here because iOS blocks it in the page
+    private var ringPlayer: AVAudioPlayer?
 
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
@@ -57,6 +59,10 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         if message.name == "hkaudio", let body = message.body as? [String: Any] {
+            if let ring = body["ring"] as? Bool {
+                if ring { startRingback() } else { stopRingback() }
+                return
+            }
             let on = body["on"] as? Bool ?? false
             callOn = on
             callSpk = on && (body["spk"] as? Bool ?? false)
@@ -70,6 +76,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
                     DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in self?.applyCallRoute(onlyIfWrong: true) }
                 }
             } else {
+                stopRingback()
                 try? AVAudioSession.sharedInstance().overrideOutputAudioPort(.none)
             }
             return
@@ -121,6 +128,41 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
             print("hkaudio route error: \(error)")
         }
     }
+
+    /// Ring-back: 440+480 Hz for 1.2 s, then 2.8 s of silence, looped (like a phone line), through the call's route.
+    private func startRingback() {
+        stopRingback()
+        if callOn { applyCallRoute(onlyIfWrong: true) }
+        guard let p = try? AVAudioPlayer(data: Self.ringbackWav) else { return }
+        p.numberOfLoops = -1
+        p.volume = 1
+        p.prepareToPlay()
+        if p.play() { ringPlayer = p } else { print("hkaudio ringback did not start") }
+    }
+
+    private func stopRingback() {
+        ringPlayer?.stop()
+        ringPlayer = nil
+    }
+
+    private static let ringbackWav: Data = {
+        let sr = 16000, n = sr * 4
+        var pcm = [Int16](repeating: 0, count: n)
+        for i in 0..<Int(Double(sr) * 1.2) {
+            let t = Double(i) / Double(sr)
+            let fade = min(1, t * 40, (1.2 - t) * 40)
+            let v = (sin(2 * .pi * 440 * t) + sin(2 * .pi * 480 * t)) * 0.5 * 0.6 * fade
+            pcm[i] = Int16(max(-1, min(1, v)) * 32767)
+        }
+        var d = Data()
+        func u32(_ x: UInt32) { var v = x.littleEndian; d.append(Data(bytes: &v, count: 4)) }
+        func u16(_ x: UInt16) { var v = x.littleEndian; d.append(Data(bytes: &v, count: 2)) }
+        d.append("RIFF".data(using: .ascii)!); u32(UInt32(36 + n * 2)); d.append("WAVE".data(using: .ascii)!)
+        d.append("fmt ".data(using: .ascii)!); u32(16); u16(1); u16(1); u32(UInt32(sr)); u32(UInt32(sr * 2)); u16(2); u16(16)
+        d.append("data".data(using: .ascii)!); u32(UInt32(n * 2))
+        pcm.withUnsafeBufferPointer { d.append(Data(buffer: $0)) }
+        return d
+    }()
 
     /// Removes the grey "‹ › Done" bar iOS shows above the keyboard for web text fields,
     /// so the chat input sits right on top of the keyboard like a native messenger.

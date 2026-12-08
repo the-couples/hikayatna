@@ -1931,8 +1931,9 @@ function toneUrl(kind){const sr=8000,len=kind==='back'?sr*4:sr*3,b=new Float32Ar
 const TONES={};let ringEl=null;
 /* ring-back is played through the call's WebAudio context (unlocked by the tap on the call button):
    an <audio> started seconds later, after the mic / connection setup, is blocked by iOS */
-let ringNode=null,ringTok=0;const RBUF={};
+let ringNode=null,ringTok=0,ringNat=false;const RBUF={};
 function ringPlay(kind){ringStop();
+ if(kind==='back'){const na=CALL_NA();if(na){try{na.postMessage({ring:true});ringNat=true;return}catch(x){}}}
  if(kind==='back'&&callOut&&callOut.ctx&&callOut.ctx.state!=='closed'){const tok=++ringTok,ctx=callOut.ctx;
   (async()=>{try{if(ctx.state!=='running')await ctx.resume().catch(()=>{});TONES.back=TONES.back||toneUrl('back');
    const buf=RBUF.back||(RBUF.back=await ctx.decodeAudioData(await (await fetch(TONES.back)).arrayBuffer()));
@@ -1940,7 +1941,7 @@ function ringPlay(kind){ringStop();
    catch(x){if(tok===ringTok)ringPlayEl(kind)}})();return}
  ringPlayEl(kind)}
 function ringPlayEl(kind){try{TONES[kind]=TONES[kind]||toneUrl(kind);ringEl=new Audio(TONES[kind]);ringEl.loop=true;ringEl.volume=kind==='back'?.5:1;ringEl.play().catch(()=>{})}catch(x){}try{if(kind==='in'&&navigator.vibrate)navigator.vibrate([400,300,400,300,400])}catch(x){}}
-function ringStop(){ringTok++;if(ringNode){try{ringNode.stop()}catch(x){}ringNode=null}if(ringEl){try{ringEl.pause()}catch(x){}ringEl=null}}
+function ringStop(){ringTok++;if(ringNat){ringNat=false;try{const na=CALL_NA();na&&na.postMessage({ring:false})}catch(x){}}if(ringNode){try{ringNode.stop()}catch(x){}ringNode=null}if(ringEl){try{ringEl.pause()}catch(x){}ringEl=null}}
 function callPrepAudio(){if(!callAudioEl){callAudioEl=document.createElement('audio');callAudioEl.autoplay=true;callAudioEl.setAttribute('playsinline','');document.body.appendChild(callAudioEl)}try{callAudioEl.play().catch(()=>{})}catch(x){}}
 function callShow(){const o=call.role==='out'?other(me):(call.from||other(me));const v=$('#callv');v.classList.remove('min');$('#callpill').hidden=true;callFlShow(false);$('#callnm').textContent=WHO[o]||'';$('#callav').textContent=(WHO[o]||'?').charAt(0);avPaint($('#callav'),o);
  v.classList.toggle('inc',call.role==='in'&&call.state==='incoming');v.classList.remove('conn','end','rv','rvoff','camoff','hid','sw');{const lv=$('#calllv');lv.style.left=lv.style.top=lv.style.bottom=lv.style.translate='';lv._x=lv._y=null}v.classList.toggle('vid',!!call.video);$('#callcam').setAttribute('aria-pressed','false');$('#callaway').hidden=true;$('#callmute').setAttribute('aria-pressed','false');$('#callspk').setAttribute('aria-pressed',String(callSpk));v.hidden=false;v.classList.add('on')}
