@@ -35,7 +35,11 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkaudio")
         routeObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
-        ) { [weak self] _ in
+        ) { [weak self] note in
+            if self?.callOn == true {
+                let why = (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt) ?? 0
+                Self.logRoute("change reason=\(why)")
+            }
             // WebKit may reset the audio session when the microphone starts: put our choice back
             guard let self = self, self.callOn else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self.applyCallRoute(onlyIfWrong: true); self.keepRingback() }
@@ -129,9 +133,17 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
             }
             if !external { try s.overrideOutputAudioPort(callSpk ? .speaker : .none) }
             try s.setActive(true)
+            Self.logRoute("applied want=\(callSpk ? "speaker" : "earpiece")")
         } catch {
             print("hkaudio route error: \(error)")
         }
+    }
+
+    /// One line per audio route event, for checking calls from the Mac console (device logs).
+    static func logRoute(_ what: String) {
+        let s = AVAudioSession.sharedInstance()
+        let outs = s.currentRoute.outputs.map { $0.portType.rawValue }.joined(separator: ",")
+        print("HKROUTE \(what) outputs=\(outs) cat=\(s.category.rawValue) mode=\(s.mode.rawValue) opts=\(s.categoryOptions.rawValue)")
     }
 
     /// Ring-back: 440+480 Hz for 1.2 s, then 2.8 s of silence, looped (like a phone line), through the call's route.
