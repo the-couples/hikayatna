@@ -4477,14 +4477,19 @@ function syncU(){const h=hero();if(!h)return null;
  const cs=getComputedStyle(h);U.style.backgroundImage=cs.backgroundImage;U.style.backgroundColor=cs.backgroundColor;uh=Math.max(h.offsetHeight,1);U.style.height=uh+'px';
  const sk=h.querySelector(':scope>.sky');const old=U.querySelector('.sky');if(old)old.remove();if(sk){const c=sk.cloneNode(true);c.removeAttribute('id');U.appendChild(c)}
  return U}
-function paintU(){uRaf=0;const y=window.scrollY,h=hero();
- const show=y<=0&&h&&h.offsetParent!==null&&!document.body.classList.contains('chat-open');
- if(show){if(!uOn){if(!syncU())return;U.classList.add('on');uOn=true}
-  const o=-y;U.style.transform=o>0?'scale('+(1+o/uh).toFixed(4)+')':''}
- else if(uOn){U.classList.remove('on');U.style.transform='';uOn=false}}
+function paintU(){uRaf=0;const y=window.scrollY;
+ if(!U&&!syncU())return;
+ const h=hero();const show=y<=0&&h&&h.offsetParent!==null&&!document.body.classList.contains('chat-open');
+ if(show!==uOn){U.style.visibility=show?'visible':'hidden';uOn=show}
+ const t=show&&y<0?'translate3d(0,0,0) scale('+(1-y/uh).toFixed(4)+')':'translate3d(0,0,0)';
+ if(t!==U.__t){U.style.transform=t;U.__t=t}}
 addEventListener('scroll',()=>{if(!uRaf)uRaf=requestAnimationFrame(paintU)},{passive:true});
+/* الطبقة بتنبنى مرة وحدة من قبل (مش وقت ما توصل الصفحة لفوق)، لحتى ما يصير أي حساب تخطيط وقت حركة الزخم */
+function prep(){if(syncU()){U.classList.add('on');U.style.visibility='hidden';uOn=false;paintU()}}
+if(document.readyState==='complete')setTimeout(prep,300);else addEventListener('load',()=>setTimeout(prep,300));
+addEventListener('resize',()=>{if(U)syncU()});
 /* لون الطور (صبح/مسا) بيتغيّر: منحدّث الطبقة لما يتغير */
-new MutationObserver(()=>{if(uOn)syncU()}).observe(R,{attributes:true,attributeFilter:['data-phase']});
+new MutationObserver(()=>{if(U)syncU()}).observe(R,{attributes:true,attributeFilter:['data-phase']});
 
 /* 2) المحادثة */
 const L=document.getElementById('chlist');if(!L)return;
