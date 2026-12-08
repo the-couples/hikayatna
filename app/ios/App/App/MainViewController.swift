@@ -24,6 +24,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     private var routeObserver: NSObjectProtocol?
     // ring-back tone while calling (message "hkaudio" {ring:true/false}); played here because iOS blocks it in the page
     private var ringPlayer: AVAudioPlayer?
+    private var ringWanted = false
 
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
@@ -37,7 +38,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         ) { [weak self] _ in
             // WebKit may reset the audio session when the microphone starts: put our choice back
             guard let self = self, self.callOn else { return }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self.applyCallRoute(onlyIfWrong: true) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self.applyCallRoute(onlyIfWrong: true); self.keepRingback() }
         }
         hideKeyboardAccessoryBar(wv)
         kbObserver = NotificationCenter.default.addObserver(
@@ -60,6 +61,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         if message.name == "hkaudio", let body = message.body as? [String: Any] {
             if let ring = body["ring"] as? Bool {
+                ringWanted = ring
                 if ring { startRingback() } else { stopRingback() }
                 return
             }
@@ -71,11 +73,14 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
             UIDevice.current.isProximityMonitoringEnabled = on && !callSpk && !video
             if on {
                 applyCallRoute(onlyIfWrong: false)
+                // the player may look "playing" but be silenced by the session change: restart it
+                if ringWanted { startRingback() }
                 // the microphone may start a moment later and change the session: apply again
                 for t in [0.4, 1.2, 2.5] {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in self?.applyCallRoute(onlyIfWrong: true) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in self?.applyCallRoute(onlyIfWrong: true); self?.keepRingback() }
                 }
             } else {
+                ringWanted = false
                 stopRingback()
                 try? AVAudioSession.sharedInstance().overrideOutputAudioPort(.none)
             }
@@ -138,6 +143,13 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         p.volume = 1
         p.prepareToPlay()
         if p.play() { ringPlayer = p } else { print("hkaudio ringback did not start") }
+    }
+
+    /// Switching earpiece / speaker changes the audio session, which stops the player: start it again if still ringing.
+    private func keepRingback() {
+        guard ringWanted, callOn else { return }
+        if let p = ringPlayer, p.isPlaying { return }
+        startRingback()
     }
 
     private func stopRingback() {
