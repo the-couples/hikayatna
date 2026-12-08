@@ -1,6 +1,7 @@
 import UIKit
 import WebKit
 import Capacitor
+import AVFoundation
 
 /// Root view controller (created by SceneDelegate).
 /// The page itself scrolls inside a web container (#hkscr), which gets the
@@ -17,6 +18,10 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     private var kbHeight: CGFloat = -1
     private var kbObserver: NSObjectProtocol?
     private var offsetObserver: NSKeyValueObservation?
+    // calls: earpiece / speaker (message "hkaudio" {on, spk})
+    private var callOn = false
+    private var callSpk = false
+    private var routeObserver: NSObjectProtocol?
 
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
@@ -24,6 +29,14 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         wv.scrollView.bounces = false
         wv.scrollView.alwaysBounceVertical = false
         wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkkb")
+        wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkaudio")
+        routeObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            // WebKit may reset the audio session when the microphone starts: put our choice back
+            guard let self = self, self.callOn else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self.applyCallRoute(onlyIfWrong: true) }
+        }
         hideKeyboardAccessoryBar(wv)
         kbObserver = NotificationCenter.default.addObserver(
             forName: UIResponder.keyboardWillChangeFrameNotification, object: nil, queue: .main
@@ -38,10 +51,26 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
 
     deinit {
         if let o = kbObserver { NotificationCenter.default.removeObserver(o) }
+        if let o = routeObserver { NotificationCenter.default.removeObserver(o) }
         offsetObserver?.invalidate()
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "hkaudio", let body = message.body as? [String: Any] {
+            let on = body["on"] as? Bool ?? false
+            callOn = on
+            callSpk = on && (body["spk"] as? Bool ?? false)
+            if on {
+                applyCallRoute(onlyIfWrong: false)
+                // the microphone may start a moment later and change the session: apply again
+                for t in [0.4, 1.2, 2.5] {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in self?.applyCallRoute(onlyIfWrong: true) }
+                }
+            } else {
+                try? AVAudioSession.sharedInstance().overrideOutputAudioPort(.none)
+            }
+            return
+        }
         guard message.name == "hkkb", let body = message.body as? [String: Any] else { return }
         if let pin = body["pin"] as? Bool {
             pinDoc = pin
@@ -63,6 +92,31 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         kbHeight = h
         let js = String(format: "window.__hkKb&&window.__hkKb(%.1f,%.3f)", h, duration)
         wv.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    /// Calls: voice calls start in the earpiece (like a phone call); the speaker button switches to the loudspeaker.
+    /// Headphones / Bluetooth keep working (the system routes to them when connected).
+    private func applyCallRoute(onlyIfWrong: Bool) {
+        guard callOn else { return }
+        let s = AVAudioSession.sharedInstance()
+        let outs = s.currentRoute.outputs.map { $0.portType }
+        let external = outs.contains { [.headphones, .bluetoothA2DP, .bluetoothHFP, .bluetoothLE, .airPlay, .carAudio, .usbAudio].contains($0) }
+        let onSpeaker = outs.contains(.builtInSpeaker)
+        if onlyIfWrong {
+            if external { return }
+            if callSpk == onSpeaker && s.category == .playAndRecord { return }
+        }
+        do {
+            var opts: AVAudioSession.CategoryOptions = [.allowBluetooth, .allowBluetoothA2DP]
+            if callSpk { opts.insert(.defaultToSpeaker) }
+            if s.category != .playAndRecord || s.categoryOptions != opts || s.mode != .voiceChat {
+                try s.setCategory(.playAndRecord, mode: .voiceChat, options: opts)
+            }
+            if !external { try s.overrideOutputAudioPort(callSpk ? .speaker : .none) }
+            try s.setActive(true)
+        } catch {
+            print("hkaudio route error: \(error)")
+        }
     }
 
     /// Removes the grey "‹ › Done" bar iOS shows above the keyboard for web text fields,

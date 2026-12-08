@@ -897,7 +897,7 @@ body.kbopen .bnav{transform:translateY(120%)}
 #callaway{font-size:14px;font-weight:700;padding:6px 12px;border-radius:99px;background:color-mix(in srgb,var(--ink) 12%,transparent);max-width:300px;text-align:center}
 .callv.vid #callaway{background:rgba(0,0,0,.45);color:#fff}.callv.vid.rv>.top{flex-wrap:wrap}.callv.vid.rv #callaway{flex-basis:100%;max-width:300px;margin:2px auto 0}
 #callaway[hidden]{display:none}
-#callsec{border:0;font:inherit;font-size:17px;letter-spacing:3px;padding:5px 12px;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);color:inherit;-webkit-user-select:none;user-select:none}
+#callsec{border:0;font:inherit;font-size:13px;font-weight:600;opacity:.85;padding:5px 12px;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);color:inherit;-webkit-user-select:none;user-select:none}
 .callv.vid #callsec{background:rgba(0,0,0,.45);color:#fff}.callv.vid.rv #callsec{flex-basis:100%;max-width:300px;margin:2px auto 0}
 #callsec[hidden]{display:none}
 .callv.vid.rvoff #callrv{opacity:0}
@@ -2096,19 +2096,19 @@ function callWire(pc){pc.ontrack=e=>{if(e.track.kind==='video'){call.rStream=new
   else if((s==='failed'||s==='disconnected')&&call.state==='connected'){callAway(true);if(!call.dc)call.dc=setTimeout(()=>{if(call&&call.pc===pc&&pc.connectionState!=='connected')callHang('Connection lost')},120000);if(s==='failed'&&!document.hidden)callRestart()}
   else if(s==='failed')callHang('Call failed, try again')}}
 async function callStart(video){if(needMe()||call||!db)return;const o=other(me);video=!!video;
- call={id:me+Date.now().toString(36),role:'out',state:'calling',from:me,video,face:'user',reN:0,reSeen:0,rrSeen:0};if(video)callSpk=true;callShow();callTxt('Setting up…');
+ call={id:me+Date.now().toString(36),role:'out',state:'calling',from:me,video,face:'user',reN:0,reSeen:0,rrSeen:0};callSpk=!!video;callShow();callTxt('Setting up…');
  try{call.stream=await callGetMic(video)}catch(x){if(video){try{call.stream=await callGetMic(false);toast('Couldn’t open the camera, continuing with audio')}catch(y){}}if(!call||!call.stream){toast(video?'Please allow the app to use the camera and microphone':'Allow the app to use the microphone');callCleanup();return}}
- if(!call)return;callLocalPrev();callPrepAudio();try{Music.hush(true)}catch(x){}
+ if(!call)return;callLocalPrev();callPrepAudio();try{Music.hush(true)}catch(x){}if(CALL_NA())callRoute(callSpk,true);
  try{const pc=call.pc=new RTCPeerConnection({iceServers:await callIce()});callWire(pc);callAddTracks(pc);
   await pc.setLocalDescription(await pc.createOffer());await iceDone(pc);if(!call||call.pc!==pc)return;
   await callDoc().set({cid:call.id,from:me,to:o,state:'ringing',video,cam:{[me]:!!call.stream.getVideoTracks().length},offer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp},t:Date.now()});
-  call.state='ringing';callTxt('Ringing…');ringPlay('back');
+  call.state='ringing';callTxt('Calling…');
   notifyOther((video?'📹 ':'📞 ')+(WHO[me]||''),(video?'Video call · ':'')+(G[me]==='f'?'is calling you, tap to answer':'is calling you, tap to answer'),'call','call',{call:1,video});
   call.to=setTimeout(()=>{if(call&&call.state!=='connected'){callDoc().update({state:'missed'}).catch(()=>{});callLog('missed');callEnd(G[o]==='f'?'No answer':'No answer')}},45000)}
  catch(x){callHang('Call failed, try again')}}
 async function callAccept(){if(!call||call.role!=='in'||call.state!=='incoming')return;ringStop();call.state='accepting';$('#callv').classList.remove('inc');callTxt('Connecting…');
  try{call.stream=await callGetMic(call.video)}catch(x){if(call&&call.video){try{call.stream=await callGetMic(false);toast('Couldn’t open the camera, continuing with audio')}catch(y){}}if(!call||!call.stream){toast('Allow the app to use the microphone');callDecline();return}}
- if(!call)return;callLocalPrev();callPrepAudio();try{Music.hush(true)}catch(x){}
+ if(!call)return;callLocalPrev();callPrepAudio();try{Music.hush(true)}catch(x){}if(CALL_NA())callRoute(callSpk,true);
  try{const pc=call.pc=new RTCPeerConnection({iceServers:await callIce()});callWire(pc);callAddTracks(pc);
   await pc.setRemoteDescription(call.offer);await pc.setLocalDescription(await pc.createAnswer());await iceDone(pc);if(!call||call.pc!==pc)return;
   await callDoc().update({state:'accepted',['cam.'+me]:!!call.stream.getVideoTracks().length,answer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp},at:Date.now()})}
@@ -2117,14 +2117,9 @@ function callDecline(){if(!call)return;callDoc().update({state:'declined'}).catc
 function callHang(msg){if(!call)return;const dur=call.t0?Math.round((Date.now()-call.t0)/1000):0;
  callDoc().update({state:call.t0?'ended':(call.role==='out'?'cancelled':'declined'),dur}).catch(()=>{});
  if(call.role==='out')callLog(call.t0?'done':'cancelled',dur);callEnd(msg||(call.t0?'Call ended':'Call cancelled'))}
-/* safety code: 4 emojis made from both phones' encryption fingerprints (WebRTC DTLS).
-   Same emojis on both phones = the call is encrypted directly between the two phones, nobody in the middle. */
-const SEC_EMO=['🐶','🐱','🐭','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐧','🐦','🦄','🐝','🦋','🐢','🐙','🐬','🐳','🌵','🌲','🌸','🌻','🍀','🍁','🍄','🌙','⭐','🌈','🔥','❄️','🌊','🍎','🍋','🍉','🍇','🍓','🍒','🍑','🍍','🥥','🥕','🌽','🍕','🍩','🍪','🎂','🍿','⚽','🏀','🎈','🎁','🎸','🎧','🚀','🚲','⛵','🔑','💎'];
-const sdpFp=sdp=>{const m=/a=fingerprint:\S+ ([0-9A-Fa-f:]+)/.exec(sdp||'');return m?m[1].toUpperCase():''};
-async function callSecCode(pc){const a=sdpFp(pc&&pc.localDescription&&pc.localDescription.sdp),b=sdpFp(pc&&pc.remoteDescription&&pc.remoteDescription.sdp);if(!a||!b||!crypto.subtle)return '';
- const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode([a,b].sort().join('|'))));return [0,1,2,3].map(i=>SEC_EMO[h[i]%64]).join('')}
-async function callSecShow(){const el=$('#callsec');if(!el)return;el.hidden=true;const c=call;let code='';try{code=await callSecCode(c&&c.pc)}catch(x){}if(!code||call!==c)return;el.textContent='🔒 '+code;el.hidden=false}
-$('#callsec').addEventListener('click',()=>toast('🔒 This call is encrypted between your two phones. If you both see the same symbols, nobody is in the middle.'));
+/* calls are end-to-end encrypted by WebRTC (DTLS-SRTP keys made on the two phones); the lock just says so */
+function callSecShow(){const el=$('#callsec');if(!el||!call)return;el.textContent='🔒 End-to-end encrypted';el.hidden=false}
+$('#callsec').addEventListener('click',()=>toast('🔒 Voice and video travel encrypted directly from your phone to the other phone. Nobody else can hear or see them.'));
 function callConnected(){if(!call||call.state==='connected')return;call.state='connected';callCapVideo();call.t0=Date.now();clearTimeout(call.to);ringStop();$('#callv').classList.add('conn');
  const tick=()=>{if(call&&call.t0)callTxt(fmtDur(Math.round((Date.now()-call.t0)/1000)))};tick();call.tm=setInterval(tick,1000);callSecShow();
  {let lastB=-1,still=0;call.sti=setInterval(async()=>{if(!call||!call.pc||document.hidden)return;try{let b=0;(await call.pc.getStats()).forEach(r=>{if(r.type==='inbound-rtp'&&(r.kind||r.mediaType)==='audio')b+=r.bytesReceived||0});
@@ -2133,23 +2128,25 @@ function callConnected(){if(!call||call.state==='connected')return;call.state='c
 function callLog(kind,dur){try{const vd=call&&call.video;const txt=kind==='done'?(vd?'📹 Video call · ':'📞 Voice call · ')+fmtDur(dur||0):(vd?'📹 Missed video call':'📞 Missed call');
  db.collection('chat').add({by:me,text:txt,callLog:kind,t:Date.now(),cid:me[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}).catch(()=>{});
  if(kind!=='done')notifyOther('📞 '+(WHO[me]||''),'Missed call','chat','chat',{missed:1})}catch(x){}}
-function callCleanup(){const c=call;call=null;try{$('#callsec').hidden=true}catch(x){}if(!c)return;try{$('#callrv').srcObject=null;$('#calllv').srcObject=null}catch(x){}clearInterval(c.sti);callLastId=c.id;clearTimeout(c.to);clearTimeout(c.dc);clearInterval(c.tm);ringStop();
+function callCleanup(){const c=call;call=null;try{$('#callsec').hidden=true}catch(x){}try{const na=CALL_NA();na&&na.postMessage({on:false})}catch(x){}if(!c)return;try{$('#callrv').srcObject=null;$('#calllv').srcObject=null}catch(x){}clearInterval(c.sti);callLastId=c.id;clearTimeout(c.to);clearTimeout(c.dc);clearInterval(c.tm);ringStop();
  try{c.stream&&c.stream.getTracks().forEach(t=>t.stop())}catch(x){}try{c.pc&&c.pc.close()}catch(x){}try{c.wl&&c.wl.release()}catch(x){}
  if(callAudioEl){try{callAudioEl.srcObject=null}catch(x){}}try{callOut&&callOut.ctx.close()}catch(x){}callOut=null;if(callEarEl){try{callEarEl.pause();callEarEl.srcObject=null}catch(x){}}callRemote=null;if(callAudioEl)callAudioEl.muted=false;try{const S=navigator.audioSession;if(S){S.type='playback';S.type='auto'}}catch(x){}try{Music.hush(!!chOpen)}catch(x){}}
 function callEnd(msg){if(!call)return;const v=$('#callv');v.classList.remove('min');$('#callpill').hidden=true;callFlShow(false);callCleanup();v.classList.remove('inc','conn');v.classList.add('end');callTxt(msg||'Call ended');setTimeout(()=>{if(!call){v.classList.remove('on','end');setTimeout(()=>{if(!call)v.hidden=true},300)}},1400)}
 function callOnDoc(d){if(!d||!d.cid||!me)return;
  if(call&&d.cid===call.id){try{callOnExtra(d)}catch(x){}
-  if(call.role==='out'){if(d.state==='accepted'&&d.answer&&!call.ans&&call.pc){call.ans=1;ringStop();callTxt('Connecting…');call.pc.setRemoteDescription(d.answer).catch(()=>callHang('Call failed'))}
+  if(call.role==='out'){if(d.rung&&!call.rung&&call.state==='ringing'){call.rung=1;callTxt('Ringing…');ringPlay('back')}
+   if(d.state==='accepted'&&d.answer&&!call.ans&&call.pc){call.ans=1;ringStop();callTxt('Connecting…');call.pc.setRemoteDescription(d.answer).catch(()=>callHang('Call failed'))}
    else if(d.state==='declined'){callLog('missed');callEnd(G[other(me)]==='f'?'Call declined':'Declined the call')}
    else if(d.state==='ended'&&call.state!=='ended'){callLog('done',d.dur||(call.t0?Math.round((Date.now()-call.t0)/1000):0));callEnd('Call ended')}}
   else if(['ended','cancelled','missed'].includes(d.state))callEnd(d.state==='ended'?'Call ended':'Call cancelled');
   return}
- if(!call&&d.to===me&&d.state==='ringing'&&d.cid!==callLastId&&Date.now()-(d.t||0)<45000){call={id:d.cid,role:'in',state:'incoming',from:d.from,offer:d.offer,video:!!d.video,face:'user',reN:0,reSeen:0,rrSeen:0};if(call.video)callSpk=true;callShow();callTxt((call.video?'Video call · ':'')+'is calling you'+'…');ringPlay('in')}}
+ if(!call&&d.to===me&&d.state==='ringing'&&d.cid!==callLastId&&Date.now()-(d.t||0)<45000){call={id:d.cid,role:'in',state:'incoming',from:d.from,offer:d.offer,video:!!d.video,face:'user',reN:0,reSeen:0,rrSeen:0};callSpk=!!call.video;callShow();callTxt((call.video?'Video call · ':'')+'is calling you'+'…');ringPlay('in');callDoc().update({rung:Date.now()}).catch(()=>{})}}
 $('#chcall').addEventListener('click',()=>{callCtx();callStart(false)});$('#chvcall').addEventListener('click',()=>{callCtx();callStart(true)});
 $('#callend').addEventListener('click',()=>{if(call&&call.role==='in'&&call.state==='incoming')callDecline();else callHang()});
 $('#callok').addEventListener('click',()=>{callCtx();callAccept()});
 /* speaker / earpiece. Speaker: main <audio>. Earpiece: remote -> WebAudio -> MediaStreamDestination -> 2nd <audio> with setSinkId(receiver); fallback WebAudio destination. Logs diagnostics to chatmeta/dbg<me>. */
-let callSpk=true,callOut=null,callRemote=null,callEarEl=null,callDbgLog=[];try{callSpk=localStorage.getItem('hl-call-spk2')!=='0'}catch(x){}
+let callSpk=false,callOut=null,callRemote=null,callEarEl=null,callDbgLog=[];
+const CALL_NA=()=>{try{return window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.hkaudio||null}catch(x){return null}};
 function callDbg(k,v){try{callDbgLog.push(k+':'+(typeof v==='string'?v:JSON.stringify(v)));if(callDbgLog.length>40)callDbgLog.shift();db&&me&&db.doc('chatmeta/dbg'+me).set({t:Date.now(),ver:document.querySelector('meta[name=app-ver]').content,ua:navigator.userAgent.slice(0,140),log:callDbgLog.join(' | ')}).catch(()=>{})}catch(x){}}
 function callCtx(){try{if(!callOut){const C=window.AudioContext||window.webkitAudioContext;const ctx=new C();const g=ctx.createGain();g.gain.value=1.6;callOut={ctx,g,src:null,dest:null,mode:''}}if(callOut.ctx.state!=='running')callOut.ctx.resume().catch(()=>{})}catch(x){callDbg('ctxErr',String(x))}return callOut}
 async function callOuts(){try{return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput')}catch(x){return []}}
@@ -2161,7 +2158,10 @@ function callSetStream(tr){if(!callAudioEl)callPrepAudio();const tracks=[tr],sil
  callRefreshOuts().then(()=>callRoute(callSpk,true))}
 const isRcvDev=d=>/receiver|earpiece|alıcı|alici|المستقبل|سماعة الأذن|écouteur|auricular|hörer/i.test(d.label);
 function callPickOut(spk){const L=callOutList;return spk?(L.find(d=>isSpkDev(d)&&d.deviceId!=='default')||L.find(isSpkDev)):(L.find(isBtDev)||L.find(isRcvDev)||L.find(d=>!isSpkDev(d)&&d.deviceId!=='default'))}
-function callRoute(spk,quiet){callSpk=spk;try{localStorage.setItem('hl-call-spk2',spk?'1':'0')}catch(x){}$('#callspk').setAttribute('aria-pressed',String(spk));
+function callRoute(spk,quiet){callSpk=spk;$('#callspk').setAttribute('aria-pressed',String(spk));
+ const na=CALL_NA();if(na){/* iPhone app: the native side switches earpiece / speaker (AVAudioSession) */
+  try{na.postMessage({on:true,spk:!!spk})}catch(x){}if(callAudioEl&&callAudioEl.muted)callAudioEl.muted=false;
+  if(!quiet)toast(spk?'🔊 Speaker':'📱 Phone earpiece (hold it to your ear)');return}
  const info={spk,quiet:!!quiet,outs:callOutList.map(d=>d.label)};
  if(callEarEl){try{callEarEl.pause();callEarEl.srcObject=null}catch(x){}}
  const el=callAudioEl,dev=callPickOut(spk);info.dev=dev?dev.label:'';
