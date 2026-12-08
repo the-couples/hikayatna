@@ -25,7 +25,7 @@ body.chat-open #scrim.on{z-index:80}
 .leula.shake{animation:hkshake .4s}
 @keyframes hkshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .chtop,.chbar,.chpush,.chsr{position:relative;z-index:3}
-#hkunder{position:fixed;top:0;left:0;right:0;z-index:-1;display:none;pointer-events:none;transform-origin:50% 0;will-change:transform;backface-visibility:hidden;border-radius:0 0 30px 30px;overflow:hidden}
+#hkunder{position:fixed;top:0;left:0;right:0;z-index:-1;display:none;pointer-events:none;transform-origin:50% 0;will-change:transform;backface-visibility:hidden;overflow:hidden}
 #hkunder.on{display:block}
 #hkunder>.sky{position:absolute;inset:0}
 
@@ -33,7 +33,8 @@ body.chat-open #scrim.on{z-index:80}
 html.hkscr,html.hkscr body{height:100%;overflow:hidden;overscroll-behavior:none}
 html.hkscr body{position:relative!important;top:auto!important}
 #hkscr{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
-#hero.hkst{background:transparent!important;box-shadow:none!important;border-radius:0!important}
-/* وقت المطّ: الطبقة الممدودة بتكبر بالعرض كمان فزواياها المدوّرة بتطلع برّا الشاشة، فالهيدر نفسه بيرسم زاويتين بلون الصفحة لحتى يضل الحد من تحت مدوّر متل وقت الراحة (بيتحركوا مع الصفحة لحالهم، بدون أي شغل بكل فريم) */
-#hero.hkst::after{content:'';position:absolute;left:0;right:0;bottom:0;height:30px;z-index:5;pointer-events:none;background:radial-gradient(circle at 100% 0,transparent 29.5px,var(--bg) 30px) left bottom/30px 30px no-repeat,radial-gradient(circle at 0 0,transparent 29.5px,var(--bg) 30px) right bottom/30px 30px no-repeat}
-#hero.hkst>.sky{visibility:hidden}
+#hero.hkst{background:transparent!important;box-shadow:none!important}
+/* وقت المطّ: آخر 90px من الهيدر بيرسمهم الهيدر الأصلي نفسه (بيتحرك مع الصفحة بدون أي تأخير)، والطبقة الممدودة بتخلص فوقهم ومخبّاية وراهم.
+   هيك الحد من تحت (مع زواياه المدوّرة) ثابت وما بيرجف، لأن موقع الطبقة الممدودة بيوصل متأخر فريم من iOS */
+#hero.hkst::before{content:'';position:absolute;left:0;right:0;bottom:0;height:90px;z-index:0;pointer-events:none;background-image:var(--hkbg);background-color:var(--hkbgc);background-size:100% var(--hkh,100%);background-position:bottom;background-repeat:no-repeat}
+#hero.hkst>.sky{clip-path:inset(calc(100% - 90px) 0 0 0)}
