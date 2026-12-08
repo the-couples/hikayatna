@@ -284,6 +284,32 @@ function note(){const l=document.getElementById('chlist');if(!l)return;let n=doc
 setInterval(note,1500);
 })();
 
+/* ---------- حاوية التمرير (بالتطبيق بس): الصفحة بتتمرر جوّا عنصر، مش المستند كله.
+   هيك الارتداد المطّاطي تبع iOS بيشتغل لحاله (أصلي، ١٢٠ هرتز) فوق وتحت،
+   والشريط السفلي بيضل ثابت 100% لأنه برّا الحاوية. ---------- */
+(function(){
+const R=document.documentElement;
+if(!window.__NATIVE)return;
+const hero=document.getElementById('hero'),bn=document.getElementById('bnav');
+if(!hero||!bn||document.getElementById('hkscr'))return;
+const S=document.createElement('div');S.id='hkscr';
+hero.parentNode.insertBefore(S,hero);
+let n=S.nextSibling;const move=[];
+while(n&&n!==bn){const nx=n.nextSibling;
+ if(n.nodeType!==1||!/^(fixed|absolute)$/.test(getComputedStyle(n).position))move.push(n);
+ n=nx}
+move.forEach(x=>S.appendChild(x));
+R.classList.add('hkscr');
+window.__hkScroller=S;
+/* كل الكود القديم يلي بيستعمل window.scrollY / scrollTo / حدث scroll بيشتغل متل ما هو */
+const get=()=>S.scrollTop;
+try{Object.defineProperty(window,'scrollY',{configurable:true,get});Object.defineProperty(window,'pageYOffset',{configurable:true,get})}catch(e){}
+const to=function(a,b){if(a&&typeof a==='object')S.scrollTo(a);else S.scrollTo(a||0,b||0)};
+window.scrollTo=to;window.scroll=to;
+window.scrollBy=function(a,b){if(a&&typeof a==='object')S.scrollBy(a);else S.scrollBy(a||0,b||0)};
+S.addEventListener('scroll',()=>window.dispatchEvent(new Event('scroll')),{passive:true});
+})();
+
 /* ---------- الارتداد المطّاطي:
    الصفحة: الارتداد الأصلي تبع iOS (مفعّل من MainViewController.swift) لأنه أنعم شي ممكن، ونحن بس منكبّر خلفية الهيدر ورا الفراغ.
    المحادثة: سحب مطّاطي بالجافاسكربت على قائمة الرسائل بس (مش على كل الصفحة) مع ارتداد للزخم ---------- */
