@@ -1,40 +1,146 @@
-/* ---------- Chat videos & audio files live on the couple's phones (store app) ----------
-   The push worker (/vid, R2) is only a courier: the receiving phone downloads the file, keeps it in the
-   app's own storage, then asks the worker to delete it (/vid/done). Undelivered files expire on the server
-   (R2 lifecycle rule on the "t" prefix). Album / moments photos are not touched by this. */
+/* ---------- Media lives on the couple's phones (store app) ----------
+   Chat videos / audio files and album photos are kept in the app's own storage on both phones.
+   The push worker (/vid, R2) is only a courier: the receiving phone downloads a file, keeps it, then asks
+   the worker to delete it (/vid/done). Undelivered files expire on the server (R2 lifecycle, "t" prefix).
+   A phone that is missing a file (new phone, reinstall) asks for it in `mediareq`; the partner's phone
+   sends its copy through the courier. Export / import writes everything into one backup file.
+   Keys: chat media = the courier id ("t…"); album photo = "p"+docId (full), "q"+docId (thumbnail). */
 (function(){
 const C=()=>window.Capacitor,PL=()=>(C()&&C().Plugins)||{};
 const ok=()=>!!(window.__NATIVE&&PL().Filesystem);
+const A=()=>window.__app||{},DB=()=>A().db,ME=()=>A().me||'',OTHER=m=>m==='hassan'?'leen':m==='leen'?'hassan':'';
+const PUSH=()=>window.__PUSH_URL||'';
 const L=(document.documentElement.lang||'ar').slice(0,2);
-const T={ar:'هذا الملف غير محفوظ على هذا الجهاز، ولم يعد موجودًا على الخادم.',en:'This file isn’t saved on this device and is no longer on the server.',tr:'Bu dosya bu cihazda kayıtlı değil ve artık sunucuda da yok.'}[L==='en'||L==='tr'?L:'ar'];
-const K='hk-med',DIR='DATA',FOLD='hkmedia',CH=3145728;
-let idx={},gone={};try{idx=JSON.parse(localStorage.getItem(K)||'{}')}catch(x){}try{gone=JSON.parse(localStorage.getItem(K+'-g')||'{}')}catch(x){}
+const T={
+ ar:{miss:'هذا الملف غير محفوظ على هذا الجهاز، ولم يعد موجودًا على الخادم.',bt:'نسخة احتياطية للصور والفيديو',
+     bd:'صور الألبوم وفيديوهات وملفات المحادثة محفوظة على هاتفك. قبل تغيير الهاتف صدّرها في ملف واحد، ثم استوردها على الهاتف الجديد.',
+     ex:'📤 تصدير',im:'📥 استيراد',exw:'جارٍ تجهيز النسخة… ',exd:'حُفظت النسخة في تطبيق «الملفات» ← على الـiPhone ← حكايتنا. انقلها إلى هاتفك الجديد أو إلى iCloud Drive.',
+     exa:'حُفظت النسخة في مجلد Documents/Hikayatna. انقلها إلى هاتفك الجديد أو إلى Google Drive.',ex0:'لا توجد صور أو فيديوهات على هذا الهاتف بعد.',
+     imw:'جارٍ الاستيراد… ',imd:'تم! رجعت كل الصور والفيديوهات.',imb:'هذا الملف ليس نسخة احتياطية من حكايتنا.',err:'لم ينجح، حاول مرة أخرى.',
+     lot:'قبل تسجيل الخروج',lod:'صورك وفيديوهاتك محفوظة على هذا الهاتف. إذا كنت ستغيّر هاتفك، صدّر نسخة احتياطية أولًا ثم استوردها على الهاتف الجديد. (ويمكن أيضًا أن ترجع تلقائيًا من هاتف شريكك.)',
+     loe:'📤 صدّر نسخة أولًا',loo:'تسجيل الخروج',lon:'إلغاء'},
+ en:{miss:'This file isn’t saved on this device and is no longer on the server.',bt:'Photos & videos backup',
+     bd:'Album photos and chat videos/files are kept on your phone. Before changing phones, export them into one file, then import it on the new phone.',
+     ex:'📤 Export',im:'📥 Import',exw:'Preparing backup… ',exd:'Saved in the Files app → On My iPhone → Hikayatna. Move it to your new phone or to iCloud Drive.',
+     exa:'Saved in Documents/Hikayatna. Move it to your new phone or to Google Drive.',ex0:'There are no photos or videos on this phone yet.',
+     imw:'Importing… ',imd:'Done! All photos and videos are back.',imb:'This file isn’t a Hikayatna backup.',err:'That didn’t work, please try again.',
+     lot:'Before you sign out',lod:'Your photos and videos are kept on this phone. If you’re changing phones, export a backup first and import it on the new phone. (They can also come back automatically from your partner’s phone.)',
+     loe:'📤 Export first',loo:'Sign out',lon:'Cancel'},
+ tr:{miss:'Bu dosya bu cihazda kayıtlı değil ve artık sunucuda da yok.',bt:'Fotoğraf ve video yedeği',
+     bd:'Albüm fotoğrafları ve sohbet videoları/dosyaları telefonunda saklanır. Telefon değiştirmeden önce hepsini tek dosyaya aktar, sonra yeni telefonda içe aktar.',
+     ex:'📤 Dışa aktar',im:'📥 İçe aktar',exw:'Yedek hazırlanıyor… ',exd:'Dosyalar uygulaması → iPhone’umda → Hikayatna klasörüne kaydedildi. Yeni telefonuna veya iCloud Drive’a taşı.',
+     exa:'Documents/Hikayatna klasörüne kaydedildi. Yeni telefonuna veya Google Drive’a taşı.',ex0:'Bu telefonda henüz fotoğraf veya video yok.',
+     imw:'İçe aktarılıyor… ',imd:'Tamam! Tüm fotoğraflar ve videolar geri geldi.',imb:'Bu dosya bir Hikayatna yedeği değil.',err:'Olmadı, tekrar dene.',
+     lot:'Çıkış yapmadan önce',lod:'Fotoğrafların ve videoların bu telefonda saklanıyor. Telefon değiştireceksen önce yedeği dışa aktar, sonra yeni telefonda içe aktar. (Partnerinin telefonundan otomatik olarak da geri gelebilirler.)',
+     loe:'📤 Önce dışa aktar',loo:'Çıkış yap',lon:'Vazgeç'}
+}[L==='en'||L==='tr'?L:'ar'];
+const toast=t=>{try{A().toast(t)}catch(x){}};
+const K='hk-med',DIR='LIBRARY',FOLD='hkmedia',CH=3145728;
+let idx={},gone={},DEV='';try{DEV=localStorage.getItem(K+'-dev')||'';if(!DEV){DEV=Math.random().toString(36).slice(2,10);localStorage.setItem(K+'-dev',DEV)}}catch(x){DEV='d'+Date.now()}
+try{idx=JSON.parse(localStorage.getItem(K)||'{}')}catch(x){}try{gone=JSON.parse(localStorage.getItem(K+'-g')||'{}')}catch(x){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(idx));localStorage.setItem(K+'-g',JSON.stringify(gone))}catch(x){}};
-const SRV=id=>(window.__PUSH_URL||'')+'/vid/'+encodeURIComponent(id);
+const SRV=id=>PUSH()+'/vid/'+encodeURIComponent(id);
 let base=null,baseP=null;
 const getBase=()=>base?Promise.resolve(base):baseP||(baseP=PL().Filesystem.getUri({path:FOLD,directory:DIR}).then(r=>(base=String(r.uri).replace(/\/?$/,'/'))).catch(()=>{baseP=null;return null}));
-if(ok())getBase();
-const ext=t=>{t=String(t||'').toLowerCase();return /quicktime/.test(t)?'mov':/webm/.test(t)?'webm':/ogg|opus/.test(t)?'ogg':/wav/.test(t)?'wav':/mpeg|mp3/.test(t)?'mp3':/^audio\//.test(t)?'m4a':'mp4'};
+if(ok())getBase().then(()=>ping());
+const ext=t=>{t=String(t||'').toLowerCase();return /jpe?g/.test(t)?'jpg':/png/.test(t)?'png':/webp/.test(t)?'webp':/quicktime/.test(t)?'mov':/webm/.test(t)?'webm':/ogg|opus/.test(t)?'ogg':/wav/.test(t)?'wav':/mpeg|mp3/.test(t)?'mp3':/^audio\//.test(t)?'m4a':'mp4'};
+const typeOf=n=>{const e=String(n).split('.').pop();return {jpg:'image/jpeg',png:'image/png',webp:'image/webp',mov:'video/quicktime',webm:'video/webm',ogg:'audio/ogg',wav:'audio/wav',mp3:'audio/mpeg',m4a:'audio/mp4'}[e]||'video/mp4'};
 const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const s=String(r.result);res(s.slice(s.indexOf(',')+1))};r.onerror=rej;r.readAsDataURL(b)});
-const fileUri=id=>idx[id]&&base?base+idx[id]:null;
-/* local file the web view can play, or the server copy while it still exists */
-const src=id=>{const f=fileUri(id);if(f)try{return C().convertFileSrc(f)}catch(x){}return SRV(id)};
-async function put(id,blob,type){if(!ok()||!id||!blob||idx[id])return;const F=PL().Filesystem,name=id+'.'+ext(type||blob.type),path=FOLD+'/'+name;
- for(let o=0;o<Math.max(blob.size,1);o+=CH){const d=await b64(blob.slice(o,o+CH));if(!o)await F.writeFile({path,data:d,directory:DIR,recursive:true});else await F.appendFile({path,data:d,directory:DIR})}
- idx[id]=name;save();await getBase()}
-async function done(id){if(!/^t/.test(id))return;try{const tok=window.__idToken?await window.__idToken():'';if(!tok)return;
- await fetch((window.__PUSH_URL||'')+'/vid/done',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({id})})}catch(x){}}
+const fileUri=k=>idx[k]&&base?base+idx[k]:null;
+/* a URL the web view can show: the local file, or the server copy while it still exists */
+const src=k=>{const f=fileUri(k);if(f)try{return C().convertFileSrc(f)}catch(x){}return SRV(k)};
+let evT=0;const ping=()=>{clearTimeout(evT);evT=setTimeout(()=>{try{window.dispatchEvent(new Event('hkmedia'))}catch(x){}},250)};
+async function writeChunks(path,dir,blob,append){const F=PL().Filesystem;for(let o=0;o<Math.max(blob.size,1);o+=CH){const d=await b64(blob.slice(o,o+CH));if(!o&&!append)await F.writeFile({path,data:d,directory:dir,recursive:true});else await F.appendFile({path,data:d,directory:dir})}}
+async function put(k,blob,type){if(!ok()||!k||!blob)return;if(idx[k])return;const name=k+'.'+ext(type||blob.type);await writeChunks(FOLD+'/'+name,DIR,blob);idx[k]=name;save();await getBase();ping()}
+async function drop(k){if(!idx[k])return;const name=idx[k];delete idx[k];save();try{await PL().Filesystem.deleteFile({path:FOLD+'/'+name,directory:DIR})}catch(x){}}
+const blobOf=async k=>(await fetch(src(k))).blob();
+async function token(){try{return window.__idToken?await window.__idToken():''}catch(x){return ''}}
+async function upload(blob,type){const tok=await token();const r=await fetch(PUSH()+'/vid?tmp=1',{method:'POST',headers:{'Authorization':'Bearer '+tok,'content-type':type||blob.type||'application/octet-stream'},body:blob});if(!r.ok)throw new Error(r.status===413?'size':'http');return (await r.json()).id}
+async function done(cid){if(!/^t/.test(cid||''))return;try{const tok=await token();if(!tok)return;
+ await fetch(PUSH()+'/vid/done',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({id:cid})})}catch(x){}}
+function mkThumb(blob){return new Promise(res=>{const u=URL.createObjectURL(blob),im=new Image();im.onload=()=>{try{const W=im.naturalWidth,H=im.naturalHeight,m=Math.min(W,H),c=document.createElement('canvas');c.width=c.height=360;c.getContext('2d').drawImage(im,(W-m)/2,(H-m)/2,m,m,0,0,360,360);URL.revokeObjectURL(u);c.toBlob(b=>res(b),'image/jpeg',.72)}catch(x){res(null)}};im.onerror=()=>{URL.revokeObjectURL(u);res(null)};im.src=u})}
+/* ask the partner's phone for a file this phone doesn't have */
+const asked={};
+function request(k,type){const db=DB(),me=ME();if(!db||!me||asked[k])return;asked[k]=1;db.doc('mediareq/'+k).set({need:me,dev:DEV,t:Date.now(),type:type||'',cid:''}).catch(()=>{delete asked[k]})}
 const inflight={};
 /* make sure a file is on this phone; resolves to its file:// path (or null) */
-function ensure(id,type,mine){if(!ok()||!id||id==='local')return Promise.resolve(null);
- if(idx[id])return getBase().then(()=>fileUri(id));if(gone[id])return Promise.resolve(null);
- return inflight[id]||(inflight[id]=(async()=>{try{const r=await fetch(SRV(id));if(r.status===404){gone[id]=Date.now();save();return null}if(!r.ok)return null;
-  const b=await r.blob();await put(id,b,type||r.headers.get('content-type'));if(!mine)done(id);return fileUri(id)}catch(x){console.warn('hkmedia',x);return null}finally{delete inflight[id]}})())}
-let q=Promise.resolve();const seen={};
+function ensure(k,cid,type,mine,noReq){if(!ok()||!k||k==='local')return Promise.resolve(null);cid=cid||k;
+ if(idx[k])return getBase().then(()=>fileUri(k));
+ if(gone[cid]){if(!noReq)request(k,type);return Promise.resolve(null)}
+ return inflight[k]||(inflight[k]=(async()=>{try{const r=await fetch(SRV(cid));
+   if(r.status===404){gone[cid]=Date.now();save();if(!noReq)request(k,type);return null}if(!r.ok)return null;
+   const b=await r.blob();await put(k,b,type||r.headers.get('content-type'));
+   if(k[0]==='p'){const th=await mkThumb(b);if(th)await put('q'+k.slice(1),th,'image/jpeg')}
+   if(!mine)done(cid);return fileUri(k)}catch(x){console.warn('hkmedia',x);return null}finally{delete inflight[k]}})())}
+let q=Promise.resolve();const seen={};const later=f=>{q=q.then(f).catch(()=>{})};
+/* chat: keep every video / audio file of the last month */
 window.__hkKeep=function(chat,me){if(!ok()||!Array.isArray(chat))return;const lim=Date.now()-31*864e5;
  chat.forEach(m=>{if(!m||m.del||m._p||(m.t||0)<lim)return;const id=m.vid&&m.vid!=='local'?m.vid:m.afile&&m.afile!=='local'?m.afile:null;
-  if(!id||idx[id]||gone[id]||seen[id])return;seen[id]=1;const mine=m.by===me;q=q.then(()=>ensure(id,m.vid?m.vt:m.at,mine)).catch(()=>{})})};
+  if(!id||idx[id]||seen[id])return;seen[id]=1;const mine=m.by===me;later(()=>ensure(id,id,m.vid?m.vt:m.at,mine))});startReq()};
+/* album: show local thumbnails, fetch new photos, move old server photos onto both phones */
+const migr={};
+window.__hkAlbum=function(list,me){if(!Array.isArray(list))return;
+ list.forEach(p=>{if(p.loc&&idx['q'+p.id])p.thumb=src('q'+p.id)});
+ if(!ok()||!me)return;startReq();
+ list.forEach(p=>{const k='p'+p.id;
+  if(p.loc){if(!idx[k]&&!seen[k]){seen[k]=1;later(()=>p.cid?ensure(k,p.cid,'image/jpeg',p.by===me):(request(k,'image/jpeg'),null))}return}
+  if(!partnerVault)return;
+  if(idx[k]&&idx['q'+p.id]){if(!p['h_'+me]&&!migr[k]){migr[k]=1;DB().doc('photos/'+p.id).set({['h_'+me]:1},{merge:true}).catch(()=>{delete migr[k]})}
+   else if(p.h_hassan&&p.h_leen&&!migr['f'+k]){migr['f'+k]=1;later(async()=>{await DB().doc('photos/'+p.id).set({loc:1,thumb:'',cid:''},{merge:true});try{await DB().doc('photoFull/'+p.id).delete()}catch(x){}})}return}
+  if(seen[k])return;seen[k]=1;
+  later(async()=>{const s=await DB().doc('photoFull/'+p.id).get();const d=s.exists&&s.data().data;if(!d||!/^data:image\//.test(d))return;
+   await put(k,await (await fetch(d)).blob(),'image/jpeg');
+   if(/^data:image\//.test(p.thumb||''))await put('q'+p.id,await (await fetch(p.thumb)).blob(),'image/jpeg');else{const th=await mkThumb(await blobOf(k));if(th)await put('q'+p.id,th,'image/jpeg')}})})};
+/* chat meta: remember whether the partner's phone keeps media too, and say that this one does */
+let partnerVault=false,flagT=0;
+window.__hkMeta=function(cm,me){if(!cm||!me)return;const o=OTHER(me);partnerVault=!!(o&&cm[o]&&cm[o].vault);
+ if(ok()&&!(cm[me]&&cm[me].vault)&&Date.now()-flagT>15000){flagT=Date.now();const db=DB();if(db)db.doc('chatmeta/'+me).set({vault:1},{merge:true}).catch(()=>{})}};
+/* new album photo: keep it here, send it through the courier (only when the partner's phone keeps media too) */
+const canLocal=()=>{try{return ok()&&partnerVault&&localStorage.getItem('hk-vid')==='1'}catch(x){return false}};
+async function addPhoto(id,fullBlob,thumbBlob){await put('p'+id,fullBlob,'image/jpeg');if(thumbBlob)await put('q'+id,thumbBlob,'image/jpeg');return upload(fullBlob,'image/jpeg')}
+/* requests between the two phones */
+let reqOn=false;const giving={};
+function startReq(){const db=DB(),me=ME();if(reqOn||!ok()||!db||!me)return;reqOn=true;
+ try{db.collection('mediareq').onSnapshot(s=>s.docs.forEach(d=>later(()=>onReq(d.id,d.data()))),()=>{reqOn=false})}catch(x){reqOn=false}}
+async function onReq(k,d){const db=DB(),me=ME();if(!d||!db||!me)return;
+ if(d.dev===DEV){if(idx[k]){db.doc('mediareq/'+k).delete().catch(()=>{});return}
+  if(d.cid){const p=await ensure(k,d.cid,d.type,false,true);if(p)db.doc('mediareq/'+k).delete().catch(()=>{});else if(gone[d.cid])db.doc('mediareq/'+k).set({need:me,dev:DEV,t:Date.now(),type:d.type||'',cid:''}).catch(()=>{})}
+  return}
+ if(d.need&&!d.cid&&idx[k]&&!giving[k]){giving[k]=1;try{const b=await blobOf(k);const cid=await upload(b,d.type||typeOf(idx[k]));await db.doc('mediareq/'+k).set({...d,cid,from:me,gt:Date.now()})}catch(x){}delete giving[k]}}
 /* playback failed: tell the user only when the file really is gone */
-function miss(id){if(!id||idx[id])return;fetch(SRV(id),{method:'HEAD'}).then(r=>{if(r.status===404){try{window.__app.toast(T)}catch(x){}}}).catch(()=>{})}
-window.__hkMedia={src,put,ensure,miss,has:id=>!!idx[id]};
+function miss(k){if(!k||idx[k])return;fetch(SRV(k),{method:'HEAD'}).then(r=>{if(r.status===404){toast(T.miss);request(k,'')}}).catch(()=>{})}
+async function dataUrl(k){const b=await blobOf(k);return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result));r.onerror=rej;r.readAsDataURL(b)})}
+
+/* ---- export / import: one file with everything kept on this phone ----
+   format: "HKB1" + 10-digit header length + JSON header {v,t,files:[[key,name,size]]} + the files' bytes */
+const enc=new TextEncoder();
+async function exportAll(){if(!ok())return;const keys=Object.keys(idx);if(!keys.length){toast(T.ex0);return}
+ await getBase();const files=[];for(const k of keys){try{const b=await blobOf(k);files.push([k,idx[k],b])}catch(x){}}
+ const head=enc.encode(JSON.stringify({v:1,t:Date.now(),files:files.map(f=>[f[0],f[1],f[2].size])}));
+ const d=new Date(),p=n=>String(n).padStart(2,'0'),name='Hikayatna/hikayatna-backup-'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'.hkb';
+ await writeChunks(name,'DOCUMENTS',new Blob([enc.encode('HKB1'+String(head.length).padStart(10,'0')),head]));
+ for(let i=0;i<files.length;i++){toast(T.exw+(i+1)+' / '+files.length);await writeChunks(name,'DOCUMENTS',files[i][2],true)}
+ let ios=false;try{ios=C().getPlatform()==='ios'}catch(x){}
+ A().open('<h2>✅</h2><p class="small" style="line-height:1.7">'+(ios?T.exd:T.exa)+'</p><div class="acts"><button class="btn pri" type="button" onclick="window.__app.close()">OK</button></div>')}
+async function importFile(f){if(!ok()||!f)return;try{
+ const h=await f.slice(0,14).text();if(h.slice(0,4)!=='HKB1'){toast(T.imb);return}
+ const n=+h.slice(4,14),head=JSON.parse(await f.slice(14,14+n).text());let off=14+n,i=0;
+ for(const [k,name,size] of head.files||[]){i++;toast(T.imw+i+' / '+head.files.length);if(!idx[k]&&/^[A-Za-z0-9_-]+$/.test(k))await put(k,f.slice(off,off+size),typeOf(name));off+=size}
+ gone={};save();ping();toast(T.imd)}catch(x){console.warn('import',x);toast(T.err)}}
+function pickImport(){const i=document.createElement('input');i.type='file';i.onchange=()=>{const f=i.files&&i.files[0];if(f)importFile(f)};i.click()}
+
+/* settings block (next to auto-save) */
+function block(){const d=document.createElement('div');d.className='srow';d.style.display='block';d.id='hkbk';
+ d.innerHTML='<label class="l">'+T.bt+'</label><p class="small" style="margin:2px 0 8px;opacity:.8;line-height:1.6">'+T.bd+'</p><div class="acts" style="margin-top:0"><button type="button" class="btn" data-hk="ex">'+T.ex+'</button><button type="button" class="btn" data-hk="im">'+T.im+'</button></div>';
+ d.addEventListener('click',e=>{const b=e.target.closest('[data-hk]');if(!b)return;if(b.dataset.hk==='ex')exportAll().catch(x=>{console.warn(x);toast(T.err)});else pickImport()});return d}
+function inject(){if(!ok())return;const bk=document.getElementById('bk');if(!bk||document.getElementById('hkbk'))return;
+ const as=document.getElementById('asv');if(as&&as.parentNode){as.parentNode.insertBefore(block(),as.nextSibling);return}
+ const acts=bk.closest('.acts');if(acts&&acts.parentNode)acts.parentNode.insertBefore(block(),acts)}
+new MutationObserver(()=>inject()).observe(document.documentElement,{childList:true,subtree:true});
+/* sign-out reminder */
+setInterval(()=>{const lo=window.__logout;if(!lo||lo.__hk)return;const w=function(){if(!ok()||!Object.keys(idx).length)return lo.apply(this,arguments);
+ A().open('<h2>'+T.lot+'</h2><p class="small" style="line-height:1.7">'+T.lod+'</p><div class="acts" style="flex-wrap:wrap"><button class="btn pri" type="button" id="hklx">'+T.loe+'</button><button class="btn" type="button" id="hklo">'+T.loo+'</button><button class="btn" type="button" id="hkln">'+T.lon+'</button></div>');
+ const g=id=>document.getElementById(id);g('hkln').onclick=()=>A().close();g('hklx').onclick=()=>{A().close();exportAll().catch(()=>toast(T.err))};g('hklo').onclick=()=>{A().close();lo()}};
+ w.__hk=1;window.__logout=w},1500);
+window.__hkMedia={ok,src,put,drop,ensure,miss,dataUrl,addPhoto,canLocal,exportAll,importFile,has:k=>!!idx[k]};
 })();

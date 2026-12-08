@@ -7,7 +7,7 @@
 //   VAPID_SUBJECT : mailto:you@example.com
 //   FIREBASE_PROJECT : hikayatna-app
 //   FCM_SA        : مفتاح حساب الخدمة (JSON) لإرسال إشعارات تطبيق الأندرويد عبر FCM
-// ربط R2 باسم VID (Bindings → R2 bucket) لتخزين الفيديو والملفات الصوتية في المحادثة عبر /vid
+// ربط R2 باسم VID (Bindings → R2 bucket) لتمرير الفيديو والملفات الصوتية وصور الألبوم بين هاتفي الزوجين عبر /vid
 // الخادم «ساعي بريد» فقط: الرفع من التطبيق الجديد يكون بـ /vid?tmp=1 (مفتاح يبدأ بـ t)، وهاتف المستلم يحفظ الملف
 // عنده ثم يطلب حذفه عبر /vid/done. قاعدة R2 Lifecycle: احذف ما يبدأ بـ t بعد 30 يومًا (للملفات التي لم تُستلم).
 
@@ -153,7 +153,7 @@ async function vidGet(req, env, id) {
 async function vidPut(req, env, uid, tmp) {
   if (!env.VID) return json(req, { error: 'no storage' }, 503);
   const ct = (req.headers.get('Content-Type') || '').toLowerCase();
-  if (!/^(video|audio)\/[a-z0-9.+-]+$/.test(ct)) return json(req, { error: 'type' }, 415);
+  if (!/^(video|audio|image)\/[a-z0-9.+-]+$/.test(ct)) return json(req, { error: 'type' }, 415);
   const n = +(req.headers.get('Content-Length') || 0);
   if (n > VID_MAX) return json(req, { error: 'size' }, 413);
   const buf = await req.arrayBuffer();
