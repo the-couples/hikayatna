@@ -60,6 +60,8 @@ async function saveOne(m,db){
   const M=PL().Media,F=PL().Filesystem;
   if(m.img&&!m.stk&&!m.vid&&on('img')){
     let data='';
+    const H=window.__hkMedia,ik=H?H.imgK(m):'';
+    if(ik&&(H.has(ik)||H.imgLoc(m))){if(!H.has(ik)&&!m.ifile)return false;const p=await H.ensure(ik,m.ifile||ik,'image/jpeg',false,!m.ifile);if(p){await M.savePhoto({path:p,albumIdentifier:await albumId(),fileName:'hikayatna-'+stamp(m.t)});return true}if(H.imgLoc(m))return false}
     if(m.imgId){try{const d=await db.doc('chatimg/'+m.imgId).get();data=d.exists&&d.data().data||''}catch(x){}}
     if(!data)data=m.img;
     if(!data)return false;
@@ -71,6 +73,9 @@ async function saveOne(m,db){
     await M.saveVideo({path:src,albumIdentifier:await albumId(),fileName:'hikayatna-'+stamp(m.t)});return true;
   }
   if(m.aud&&on('aud')&&F){
+    const H=window.__hkMedia,ak=H?H.audK(m):'';
+    if(ak&&(H.has(ak)||H.audLoc(m))){if(!m.al&&!H.has(ak))return false;await H.ensure(ak,m.al?m.aud:ak,m.at||'audio/mp4',false,!m.al);if(!H.has(ak))return false;const d=await H.dataUrl(ak);
+      await F.writeFile({path:'Hikayatna/voice-'+stamp(m.t)+'.'+extOf(d),data:d.slice(d.indexOf(',')+1),directory:'DOCUMENTS',recursive:true});return true}
     const n=m.parts||1;const ps=await Promise.all([...Array(n)].map((_,i)=>db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).get()));
     if(!ps.every(x=>x.exists))return false;
     const data=ps.map(x=>x.data().data).join('');const b64=data.slice(data.indexOf(',')+1);

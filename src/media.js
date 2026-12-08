@@ -13,21 +13,21 @@ const PUSH=()=>window.__PUSH_URL||'';
 const L=(document.documentElement.lang||'ar').slice(0,2);
 const T={
  ar:{miss:'هذا الملف غير محفوظ على هذا الجهاز، ولم يعد موجودًا على الخادم.',bt:'نسخة احتياطية للصور والفيديو',
-     bd:'صور الألبوم وفيديوهات وملفات المحادثة محفوظة على هاتفك. قبل تغيير الهاتف صدّرها في ملف واحد، ثم استوردها على الهاتف الجديد.',
+     bd:'صور الألبوم وصور المحادثة وفيديوهاتها ورسائلها الصوتية محفوظة على هاتفك. قبل تغيير الهاتف صدّرها في ملف واحد، ثم استوردها على الهاتف الجديد.',
      ex:'📤 تصدير',im:'📥 استيراد',exw:'جارٍ تجهيز النسخة… ',exd:'حُفظت النسخة في تطبيق «الملفات» ← على الـiPhone ← حكايتنا. انقلها إلى هاتفك الجديد أو إلى iCloud Drive.',
      exa:'حُفظت النسخة في مجلد Documents/Hikayatna. انقلها إلى هاتفك الجديد أو إلى Google Drive.',ex0:'لا توجد صور أو فيديوهات على هذا الهاتف بعد.',
      imw:'جارٍ الاستيراد… ',imd:'تم! رجعت كل الصور والفيديوهات.',imb:'هذا الملف ليس نسخة احتياطية من حكايتنا.',err:'لم ينجح، حاول مرة أخرى.',
      lot:'قبل تسجيل الخروج',lod:'صورك وفيديوهاتك محفوظة على هذا الهاتف. إذا كنت ستغيّر هاتفك، صدّر نسخة احتياطية أولًا ثم استوردها على الهاتف الجديد. (ويمكن أيضًا أن ترجع تلقائيًا من هاتف شريكك.)',
      loe:'📤 صدّر نسخة أولًا',loo:'تسجيل الخروج',lon:'إلغاء'},
  en:{miss:'This file isn’t saved on this device and is no longer on the server.',bt:'Photos & videos backup',
-     bd:'Album photos and chat videos/files are kept on your phone. Before changing phones, export them into one file, then import it on the new phone.',
+     bd:'Album photos and chat photos, videos and voice messages are kept on your phone. Before changing phones, export them into one file, then import it on the new phone.',
      ex:'📤 Export',im:'📥 Import',exw:'Preparing backup… ',exd:'Saved in the Files app → On My iPhone → Hikayatna. Move it to your new phone or to iCloud Drive.',
      exa:'Saved in Documents/Hikayatna. Move it to your new phone or to Google Drive.',ex0:'There are no photos or videos on this phone yet.',
      imw:'Importing… ',imd:'Done! All photos and videos are back.',imb:'This file isn’t a Hikayatna backup.',err:'That didn’t work, please try again.',
      lot:'Before you sign out',lod:'Your photos and videos are kept on this phone. If you’re changing phones, export a backup first and import it on the new phone. (They can also come back automatically from your partner’s phone.)',
      loe:'📤 Export first',loo:'Sign out',lon:'Cancel'},
  tr:{miss:'Bu dosya bu cihazda kayıtlı değil ve artık sunucuda da yok.',bt:'Fotoğraf ve video yedeği',
-     bd:'Albüm fotoğrafları ve sohbet videoları/dosyaları telefonunda saklanır. Telefon değiştirmeden önce hepsini tek dosyaya aktar, sonra yeni telefonda içe aktar.',
+     bd:'Albüm fotoğrafları ile sohbet fotoğrafları, videoları ve sesli mesajları telefonunda saklanır. Telefon değiştirmeden önce hepsini tek dosyaya aktar, sonra yeni telefonda içe aktar.',
      ex:'📤 Dışa aktar',im:'📥 İçe aktar',exw:'Yedek hazırlanıyor… ',exd:'Dosyalar uygulaması → iPhone’umda → Hikayatna klasörüne kaydedildi. Yeni telefonuna veya iCloud Drive’a taşı.',
      exa:'Documents/Hikayatna klasörüne kaydedildi. Yeni telefonuna veya Google Drive’a taşı.',ex0:'Bu telefonda henüz fotoğraf veya video yok.',
      imw:'İçe aktarılıyor… ',imd:'Tamam! Tüm fotoğraflar ve videolar geri geldi.',imb:'Bu dosya bir Hikayatna yedeği değil.',err:'Olmadı, tekrar dene.',
@@ -55,10 +55,12 @@ async function put(k,blob,type){if(!ok()||!k||!blob)return;if(idx[k])return;cons
 async function drop(k){if(!idx[k])return;const name=idx[k];delete idx[k];save();try{await PL().Filesystem.deleteFile({path:FOLD+'/'+name,directory:DIR})}catch(x){}}
 const blobOf=async k=>(await fetch(src(k))).blob();
 async function token(){try{return window.__idToken?await window.__idToken():''}catch(x){return ''}}
-async function upload(blob,type){const tok=await token();const r=await fetch(PUSH()+'/vid?tmp=1',{method:'POST',headers:{'Authorization':'Bearer '+tok,'content-type':type||blob.type||'application/octet-stream'},body:blob});if(!r.ok)throw new Error(r.status===413?'size':'http');return (await r.json()).id}
+async function upload(blob,type){const tok=await token();const r=await fetch(PUSH()+'/vid?tmp=1',{method:'POST',headers:{'Authorization':'Bearer '+tok,'content-type':String(type||blob.type||'application/octet-stream').split(';')[0].trim()},body:blob});if(!r.ok)throw new Error(r.status===413?'size':'http');return (await r.json()).id}
 async function done(cid){if(!/^t/.test(cid||''))return;try{const tok=await token();if(!tok)return;
  await fetch(PUSH()+'/vid/done',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({id:cid})})}catch(x){}}
 function mkThumb(blob){return new Promise(res=>{const u=URL.createObjectURL(blob),im=new Image();im.onload=()=>{try{const W=im.naturalWidth,H=im.naturalHeight,m=Math.min(W,H),c=document.createElement('canvas');c.width=c.height=360;c.getContext('2d').drawImage(im,(W-m)/2,(H-m)/2,m,m,0,0,360,360);URL.revokeObjectURL(u);c.toBlob(b=>res(b),'image/jpeg',.72)}catch(x){res(null)}};im.onerror=()=>{URL.revokeObjectURL(u);res(null)};im.src=u})}
+/* chat photo preview: keeps the photo's shape (longest side 520px) */
+function mkPrev(blob,max,qq){max=max||520;return new Promise(res=>{const u=URL.createObjectURL(blob),im=new Image();im.onload=()=>{try{const W=im.naturalWidth,H=im.naturalHeight,f=Math.min(1,max/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(W*f));c.height=Math.max(1,Math.round(H*f));c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b),'image/jpeg',qq||.72)}catch(x){res(null)}};im.onerror=()=>{URL.revokeObjectURL(u);res(null)};im.src=u})}
 /* ask the partner's phone for a file this phone doesn't have */
 const asked={};
 function request(k,type){const db=DB(),me=ME();if(!db||!me||asked[k])return;asked[k]=1;db.doc('mediareq/'+k).set({need:me,dev:DEV,t:Date.now(),type:type||'',cid:''}).catch(()=>{delete asked[k]})}
@@ -69,14 +71,62 @@ function ensure(k,cid,type,mine,noReq){if(!ok()||!k||k==='local')return Promise.
  if(gone[cid]){if(!noReq)request(k,type);return Promise.resolve(null)}
  return inflight[k]||(inflight[k]=(async()=>{try{const r=await fetch(SRV(cid));
    if(r.status===404){gone[cid]=Date.now();save();if(!noReq)request(k,type);return null}if(!r.ok)return null;
-   const b=await r.blob();await put(k,b,type||r.headers.get('content-type'));
+   const ty=type||r.headers.get('content-type')||'',b=await r.blob();await put(k,b,ty);
    if(k[0]==='p'){const th=await mkThumb(b);if(th)await put('q'+k.slice(1),th,'image/jpeg')}
+   else if(/^image\//.test(ty)&&k[0]!=='q'&&k[0]!=='r'&&!idx['r'+k]){const th=await mkPrev(b);if(th)await put('r'+k,th,'image/jpeg')}
    if(!mine)done(cid);return fileUri(k)}catch(x){console.warn('hkmedia',x);return null}finally{delete inflight[k]}})())}
 let q=Promise.resolve();const seen={};const later=f=>{q=q.then(f).catch(()=>{})};
-/* chat: keep every video / audio file of the last month */
-window.__hkKeep=function(chat,me){if(!ok()||!Array.isArray(chat))return;const lim=Date.now()-31*864e5;
- chat.forEach(m=>{if(!m||m.del||m._p||(m.t||0)<lim)return;const id=m.vid&&m.vid!=='local'?m.vid:m.afile&&m.afile!=='local'?m.afile:null;
-  if(!id||idx[id]||seen[id])return;seen[id]=1;const mine=m.by===me;later(()=>ensure(id,id,m.vid?m.vt:m.at,mine))});startReq()};
+/* chat photos and voice notes: keys of the files kept on the phones.
+   new ones: the courier id (m.ifile / m.aud with m.al); old ones (were in Firestore chatimg / chataudio): "i"+imgId, "a"+aud.
+   m.ik / m.parts===0 = the old Firestore copy was removed after both phones saved it. "r"+key = the photo's preview. */
+const imgK=m=>!m||m.stk||m.vid?'':m.ifile||m.ik||(m.imgId?'i'+m.imgId:'');
+const audK=m=>!m||!m.aud?'':m.al?m.aud:'a'+m.aud;
+const imgLoc=m=>!!(m&&(m.ifile||m.ik)),audLoc=m=>!!(m&&m.aud&&(m.al||m.parts===0));
+/* the picture shown in the chat bubble: the preview on this phone, else the small one inside the message */
+const thumb=m=>{const k=imgK(m);if(k&&base&&idx['r'+k])return src('r'+k);return m.img||''};
+/* full photo / voice note URL on this phone ('' = not here; fetches it from the courier or asks the partner) */
+async function fullUrl(m,kind,me){const k=kind==='a'?audK(m):imgK(m);if(!k)return '';
+ if(idx[k]){await getBase();return src(k)}
+ const loc=kind==='a'?audLoc(m):imgLoc(m),cid=kind==='a'?(m.al?m.aud:''):(m.ifile||'');
+ if(!ok()){return cid?SRV(cid):''}
+ if(cid){const p=await ensure(k,cid,kind==='a'?(m.at||'audio/mp4'):'image/jpeg',m.by===me);return p?src(k):''}
+ if(loc){request(k,kind==='a'?(m.at||'audio/mp4'):'image/jpeg');toast(T.miss)}return ''}
+/* send: keep it here, then hand it to the courier */
+async function sendFile(blob,type,prevBlob){const cid=await upload(blob,type);await put(cid,blob,type);if(prevBlob)await put('r'+cid,prevBlob,'image/jpeg');return cid}
+/* tiny blurred stand-in kept inside the message once the real photo lives only on the phones */
+function tiny(dataUrl){return new Promise(res=>{const im=new Image();im.onload=()=>{try{const f=Math.min(1,32/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*f));c.height=Math.max(1,Math.round(im.naturalHeight*f));c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.5))}catch(x){res('')}};im.onerror=()=>res('');im.src=dataUrl})}
+/* old photos / voice notes in Firestore: copy them onto this phone; when both phones have them, remove the Firestore copy */
+const cmig={};
+async function pullOld(m,kind){const db=DB();if(!db)return;const k=kind==='a'?audK(m):imgK(m);if(!k||idx[k])return;
+ if(kind==='i'){const d=await db.doc('chatimg/'+m.imgId).get();const x=d.exists&&d.data().data;if(!x||!/^data:image\//.test(x))return;
+  const b=await (await fetch(x)).blob();await put(k,b,'image/jpeg');let pv=null;if(/^data:image\//.test(m.img||''))pv=await (await fetch(m.img)).blob();else pv=await mkPrev(b);if(pv)await put('r'+k,pv,'image/jpeg')}
+ else{const n=m.parts||1,ps=await Promise.all([...Array(n)].map((_,i)=>db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).get()));if(!ps.every(x=>x.exists))return;
+  const d=ps.map(x=>x.data().data).join('');if(!/^data:/.test(d))return;const b=await (await fetch(d)).blob();await put(k,b,b.type||'audio/mp4')}}
+function migOne(m,me){if(!m||!m.id||m.del||m._p)return;const db=DB();if(!db)return;
+ [['i',m.imgId&&!m.ik&&!m.ifile&&!m.stk&&!m.vid],['a',m.aud&&!m.al&&m.parts!==0]].forEach(([kind,old])=>{if(!old)return;const k=kind==='a'?audK(m):imgK(m),hv='hv'+kind+'_';
+  if(!idx[k]){if(!seen['m'+k]){seen['m'+k]=1;later(()=>pullOld(m,kind))}return}
+  if(!m[hv+me]){if(!cmig[k]){cmig[k]=1;db.collection('chat').doc(m.id).update({[hv+me]:1}).catch(()=>{delete cmig[k]})}return}
+  if(m[hv+'hassan']&&m[hv+'leen']&&!cmig['f'+k]){cmig['f'+k]=1;later(async()=>{
+   if(kind==='i'){const t=/^data:image\//.test(m.img||'')?await tiny(m.img):'';await db.collection('chat').doc(m.id).update({ik:k,imgId:'',img:t||m.img||''});try{await db.doc('chatimg/'+m.imgId).delete()}catch(x){}}
+   else{await db.collection('chat').doc(m.id).update({parts:0});for(let i=0;i<(m.parts||1);i++)try{await db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).delete()}catch(x){}}})}})}
+/* chat: keep every photo / voice note, and every video / audio file of the last month */
+let lastChat=null;
+window.__hkKeep=function(chat,me){if(!ok()||!Array.isArray(chat))return;lastChat=chat;const lim=Date.now()-31*864e5;
+ chat.forEach(m=>{if(!m||m._p)return;
+  if(m.del){(Array.isArray(m.dk)?m.dk:[]).forEach(k=>{if(typeof k==='string'&&idx[k])later(()=>drop(k))});return}
+  const mine=m.by===me;
+  const ik=imgK(m);if(ik&&imgLoc(m)&&!idx[ik]&&!seen[ik]){seen[ik]=1;later(()=>m.ifile?ensure(ik,m.ifile,'image/jpeg',mine):(request(ik,'image/jpeg'),null))}
+  else if(ik&&idx[ik]&&!idx['r'+ik]&&!seen['r'+ik]){seen['r'+ik]=1;later(async()=>{const pv=await mkPrev(await blobOf(ik));if(pv)await put('r'+ik,pv,'image/jpeg')})}
+  const ak=audK(m);if(ak&&audLoc(m)&&!idx[ak]&&!seen[ak]){seen[ak]=1;later(()=>m.al?ensure(ak,m.aud,m.at||'audio/mp4',mine):(request(ak,m.at||'audio/mp4'),null))}
+  if(partnerVault)migOne(m,me);
+  if((m.t||0)<lim)return;const id=m.vid&&m.vid!=='local'?m.vid:m.afile&&m.afile!=='local'?m.afile:null;
+  if(!id||idx[id]||seen[id])return;seen[id]=1;later(()=>ensure(id,id,m.vid?m.vt:m.at,mine))});startReq();oldPass(me)};
+/* once per launch: find old photos / voice notes anywhere in the chat history (not only the loaded messages) */
+let oldRun=false;
+function oldPass(me){if(oldRun||!partnerVault||!ok())return;let f='';try{f=localStorage.getItem(K+'-old')}catch(x){}if(f==='1')return;oldRun=true;
+ setTimeout(async()=>{try{const db=DB();if(!db||!db.collection('chat').where)return;const a=await db.collection('chat').where('imgId','>','').get(),b=await db.collection('chat').where('parts','>',0).get();
+  const L=[...a.docs,...b.docs].map(d=>({...d.data(),id:d.id}));if(!L.length){try{localStorage.setItem(K+'-old','1')}catch(x){}return}
+  L.forEach(m=>migOne(m,me))}catch(x){console.warn('hkmedia old',x)}},8000)}
 /* album: show local thumbnails, fetch new photos, move old server photos onto both phones */
 const migr={};
 window.__hkAlbum=function(list,me){if(!Array.isArray(list))return;
@@ -93,7 +143,7 @@ window.__hkAlbum=function(list,me){if(!Array.isArray(list))return;
    if(/^data:image\//.test(p.thumb||''))await put('q'+p.id,await (await fetch(p.thumb)).blob(),'image/jpeg');else{const th=await mkThumb(await blobOf(k));if(th)await put('q'+p.id,th,'image/jpeg')}})})};
 /* chat meta: remember whether the partner's phone keeps media too, and say that this one does */
 let partnerVault=false,flagT=0;
-window.__hkMeta=function(cm,me){if(!cm||!me)return;const o=OTHER(me);partnerVault=!!(o&&cm[o]&&cm[o].vault);
+window.__hkMeta=function(cm,me){if(!cm||!me)return;const o=OTHER(me),pv=partnerVault;partnerVault=!!(o&&cm[o]&&cm[o].vault);if(partnerVault&&!pv&&lastChat)setTimeout(()=>window.__hkKeep(lastChat,me),0);
  if(ok()&&!(cm[me]&&cm[me].vault)&&Date.now()-flagT>15000){flagT=Date.now();const db=DB();if(db)db.doc('chatmeta/'+me).set({vault:1},{merge:true}).catch(()=>{})}};
 /* new album photo: keep it here, send it through the courier (only when the partner's phone keeps media too) */
 const canLocal=()=>{try{return ok()&&partnerVault&&localStorage.getItem('hk-vid')==='1'}catch(x){return false}};
@@ -142,5 +192,5 @@ setInterval(()=>{const lo=window.__logout;if(!lo||lo.__hk)return;const w=functio
  A().open('<h2>'+T.lot+'</h2><p class="small" style="line-height:1.7">'+T.lod+'</p><div class="acts" style="flex-wrap:wrap"><button class="btn pri" type="button" id="hklx">'+T.loe+'</button><button class="btn" type="button" id="hklo">'+T.loo+'</button><button class="btn" type="button" id="hkln">'+T.lon+'</button></div>');
  const g=id=>document.getElementById(id);g('hkln').onclick=()=>A().close();g('hklx').onclick=()=>{A().close();exportAll().catch(()=>toast(T.err))};g('hklo').onclick=()=>{A().close();lo()}};
  w.__hk=1;window.__logout=w},1500);
-window.__hkMedia={ok,src,put,drop,ensure,miss,dataUrl,addPhoto,canLocal,exportAll,importFile,has:k=>!!idx[k]};
+window.__hkMedia={ok,src,put,drop,ensure,miss,dataUrl,addPhoto,canLocal,exportAll,importFile,has:k=>!!idx[k],imgK,audK,imgLoc,audLoc,thumb,fullUrl,sendFile,mkPrev,tiny};
 })();
