@@ -4751,7 +4751,7 @@ const firebaseConfig={
   messagingSenderId:"687234874601",
   appId:"1:687234874601:web:26ee0a3ec4512d70e70478"
 };
-const app=initializeApp(firebaseConfig),auth=(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())?initializeAuth(app,{persistence:[indexedDBLocalPersistence,browserLocalPersistence]}):getAuth(app);window.__fb={auth,GoogleAuthProvider,OAuthProvider,signInWithCredential,signInWithPopup,reauthenticateWithCredential,reauthenticateWithPopup,revokeAccessToken};window.__idToken=()=>auth.currentUser?auth.currentUser.getIdToken():Promise.reject(new Error('no user'));
+const app=initializeApp(firebaseConfig),auth=(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())?initializeAuth(app,{persistence:[browserLocalPersistence,indexedDBLocalPersistence]}):getAuth(app);window.__fb={auth,GoogleAuthProvider,OAuthProvider,signInWithCredential,signInWithPopup,reauthenticateWithCredential,reauthenticateWithPopup,revokeAccessToken};window.__idToken=()=>auth.currentUser?auth.currentUser.getIdToken():Promise.reject(new Error('no user'));
 let fs;try{fs=initializeFirestore(app,{localCache:persistentLocalCache()})}catch(e){fs=getFirestore(app)}
 const wd=s=>({id:s.id,exists:s.exists(),data:()=>s.data(),metadata:s.metadata});
 const mkDoc=r=>({id:r.id,get:()=>getDoc(r).then(wd),set:d=>setDoc(r,d),update:d=>updateDoc(r,d),delete:()=>deleteDoc(r),onSnapshot:(n,e)=>onSnapshot(r,{includeMetadataChanges:true},s=>n(wd(s)),e)});
