@@ -324,7 +324,7 @@ const hero=()=>document.getElementById('hero');
 let U=null,uh=1,uOn=false,uRaf=0;
 function syncU(){const h=hero();if(!h)return null;
  if(!U){U=document.createElement('div');U.id='hkunder';U.setAttribute('aria-hidden','true');document.body.insertBefore(U,document.body.firstChild)}
- if(h.classList.contains('hkst'))return U;const cs=getComputedStyle(h);U.style.backgroundImage=cs.backgroundImage;U.style.backgroundColor=cs.backgroundColor;uh=Math.max(h.offsetHeight,1);U.style.height=uh+'px';
+ sizeU();if(h.classList.contains('hkst'))return U;const cs=getComputedStyle(h);U.style.backgroundImage=cs.backgroundImage;U.style.backgroundColor=cs.backgroundColor;
  const sk=h.querySelector(':scope>.sky');const old=U.querySelector('.sky');if(old)old.remove();if(sk){const c=sk.cloneNode(true);c.removeAttribute('id');U.appendChild(c)}
  return U}
 function paintU(){uRaf=0;const y=window.scrollY;
@@ -346,6 +346,9 @@ addEventListener('scroll',()=>{if(!uRaf)uRaf=requestAnimationFrame(paintU)},{pas
 function prep(){if(syncU()){U.classList.add('on');U.style.visibility='hidden';uOn=false;paintU()}}
 if(document.readyState==='complete')setTimeout(prep,300);else addEventListener('load',()=>setTimeout(prep,300));
 addEventListener('resize',()=>{if(U)syncU()});
+/* الهيدر بيكبر بعد ما تنبنى الطبقة (الأبراج والبيانات بتوصل بعدين): الارتفاع لازم يلحقه دايمًا، وإلا الخلفية الممدودة بتطلع أقصر من الهيدر وبيطلعوا الأبراج برّاها وقت السحب لتحت */
+function sizeU(){const h=hero();if(!U||!h)return;const top=h.offsetParent===window.__hkScroller?h.offsetTop:0;const H=Math.max(top+h.offsetHeight,1);if(H!==uh){uh=H;U.style.height=H+'px';U.__t=''}}
+if(window.ResizeObserver){let ro=null;(function w(){const h=hero();if(!h){setTimeout(w,300);return}ro=new ResizeObserver(()=>{if(U){sizeU();if(uOn)paintU()}});ro.observe(h)})()}
 /* لون الطور (صبح/مسا) بيتغيّر: منحدّث الطبقة لما يتغير */
 new MutationObserver(()=>{if(U)syncU()}).observe(R,{attributes:true,attributeFilter:['data-phase']});
 
