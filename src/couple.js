@@ -305,7 +305,7 @@ window.__hkScroller=S;
 const get=()=>S.scrollTop;
 try{Object.defineProperty(window,'scrollY',{configurable:true,get});Object.defineProperty(window,'pageYOffset',{configurable:true,get})}catch(e){}
 const to=function(a,b){if(a&&typeof a==='object')S.scrollTo(a);else S.scrollTo(a||0,b||0)};
-window.scrollTo=to;window.scroll=to;
+if(!window.__hkDocTo)window.__hkDocTo=window.scrollTo.bind(window);window.scrollTo=to;window.scroll=to;
 window.scrollBy=function(a,b){if(a&&typeof a==='object')S.scrollBy(a);else S.scrollBy(a||0,b||0)};
 S.addEventListener('scroll',()=>window.dispatchEvent(new Event('scroll')),{passive:true});
 })();

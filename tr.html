@@ -2223,9 +2223,11 @@ let chMetaSig='';
 function onChatMeta(docs){chMeta={};docs.forEach(d=>chMeta[d.id]=d);try{const ss=secMsgs().map(m=>m.id).join(',')+'|'+((chMeta.secret||{}).salt||'');if(ss!==secSig){secSig=ss;secBadge();if(SEC.open)secRender()}}catch(x){}try{avRender()}catch(x){}try{moodRender()}catch(x){}try{if(chMeta.call)callOnDoc(chMeta.call)}catch(x){}try{const us=JSON.stringify(chMeta.uno||null);if(us!==unSig){const first=!unSig;unSig=us;if(!first){renderGames();if(unView)unRender()}}}catch(x){}try{const ds=JSON.stringify(chMeta.dama||null);if(ds!==dmSig){const first=!dmSig;dmSig=ds;if(!first){renderGames();if(dmView)dmRender()}}}catch(x){}try{const ks=JSON.stringify(chMeta.chess||null);if(ks!==chsSig){const first=!chsSig;chsSig=ks;if(!first){renderGames();if(chsView)chsRender()}}}catch(x){}try{const cs=JSON.stringify(chMeta.cm||null);if(cs!==cmSig){const first=!cmSig;cmSig=cs;if(!first||chMeta.cm)renderGames()}}catch(x){}if(chOpen){chStatus();const sg=((chMeta[other(me)]||{}).read||0)+'|'+chAct();if(sg!==chMetaSig){chMetaSig=sg;renderChat()}}else{chMetaSig='';chBadge()}navAct()}
 let fitRaf=0,fitH=0,fitT=-1,maxVH=window.innerHeight;
 addEventListener('resize',()=>{maxVH=Math.max(maxVH,window.innerHeight)});
+/* iOS بيزحّ الصفحة الحقيقية لفوق لما يفتح الكيبورد؛ window.scrollTo صار يحرّك حاوية التمرير، فمنرجّع الصفحة الحقيقية هون */
+function docTop(vv){const se=document.scrollingElement||document.documentElement;if((vv&&vv.offsetTop>0)||se.scrollTop>0||document.body.scrollTop>0){(window.__hkDocTo||window.scrollTo)(0,0);se.scrollTop=0;document.body.scrollTop=0}}
 function kbOpen(){const vv=window.visualViewport;return !!vv&&document.activeElement===chin&&maxVH-vv.height>120}
 function fitCh(){if(fitRaf)return;fitRaf=requestAnimationFrame(()=>{fitRaf=0;const vv=window.visualViewport,c=$('#ch');if(!vv||!chOpen)return;
- if(vv.offsetTop>0||window.scrollY>0)window.scrollTo(0,0);
+ docTop(vv);
  const kb=kbOpen(),h=kb?Math.round(vv.height):0;if(h===fitH)return;const stick=chStick;fitH=h;
  if(kb){c.style.bottom='auto';c.style.height=h+'px'}else{c.style.bottom='';c.style.height='auto'}c.style.transform='';if(stick)chl.scrollTop=chl.scrollHeight})}
 if(window.visualViewport){visualViewport.addEventListener('resize',fitCh);visualViewport.addEventListener('scroll',fitCh)}
@@ -2236,7 +2238,7 @@ function healViewport(){if(maxVH-window.innerHeight<=4)return;const c=$('#ch'),s
 function healApp(){if(maxVH-window.innerHeight<=4||chOpen)return;const d=document.createElement('div');d.style.cssText='position:fixed;left:0;top:0;width:1px;height:100%;pointer-events:none;opacity:0';document.body.appendChild(d);void d.offsetHeight;d.style.display='none';void d.offsetHeight;d.style.display='';void d.offsetHeight;d.remove();document.documentElement.style.height='100.1%';void document.documentElement.offsetHeight;document.documentElement.style.height=''}
 document.addEventListener('focusout',e=>{if(e.target&&e.target.matches&&e.target.matches('input,textarea,select')&&e.target!==chin){setTimeout(healApp,140);setTimeout(healApp,600)}});
 chin.addEventListener('blur',()=>{setTimeout(healViewport,140);setTimeout(healViewport,600);setTimeout(()=>{fitH=-1;fitCh()},160)});
-let kbTimer=0;chin.addEventListener('focus',()=>{clearInterval(kbTimer);const t0=Date.now();kbTimer=setInterval(()=>{if(window.scrollY>0||(window.visualViewport&&visualViewport.offsetTop>0))window.scrollTo(0,0);fitH=-1;fitCh();if(Date.now()-t0>900)clearInterval(kbTimer)},50)});
+let kbTimer=0;chin.addEventListener('focus',()=>{clearInterval(kbTimer);const t0=Date.now();kbTimer=setInterval(()=>{docTop(window.visualViewport);fitH=-1;fitCh();if(Date.now()-t0>900)clearInterval(kbTimer)},50)});
 const PBTN={chemo:'chemob',chstk:'chstkb'};
 function stickDuring(ms){if(!chStick)return;const end=performance.now()+ms;const f=()=>{chl.scrollTop=chl.scrollHeight;if(performance.now()<end)requestAnimationFrame(f)};requestAnimationFrame(f)}
 function pOpen(el){return !!el&&!el.hidden&&!el.dataset.closing}
@@ -2289,7 +2291,7 @@ function setReply(m){if(chEdit){chEdit=null;clrDraft()}chReply=m?{id:m.id,by:m.b
 $('#chrpx').onclick=()=>{if(chEdit){chEdit=null;$('#chrp').hidden=true;clrDraft()}else setReply(null)};
 function chGrow(){chin.style.height='44px';chin.style.height=Math.min(120,chin.scrollHeight+2)+'px';const has=!!chin.value.trim();$('#chsend').classList.toggle('hid',!has);$('#chmic').classList.toggle('hid',has)}
 chin.addEventListener('input',()=>{chGrow();try{localStorage.setItem('hl-chat-draft',chin.value)}catch(x){}if(db&&me&&Date.now()-chTypT>2500&&chin.value.trim()){chTypT=Date.now();db.doc('chatmeta/'+me).set({...(chMeta[me]||{}),typing:Date.now(),seen:Date.now()}).catch(()=>{})}});
-chin.addEventListener('focus',()=>{chClosePanels();window.scrollTo(0,0)});
+chin.addEventListener('focus',()=>{chClosePanels();docTop(window.visualViewport)});
 async function chSend(text,img,extra){text=(text||'').trim();if(!text&&!img&&!(extra&&(extra.aud||extra.stk||extra.afile)))return;if(needMe())return;
  const m={by:me,text,t:Date.now(),cid:me[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...(extra||{})};if(chReply)m.reply=chReply;if(img)m.img=img;
  const tmp={...m,id:'tmp'+m.t,_p:1};chat.push(tmp);setReply(null);chStick=true;renderChat();try{CSnd.send()}catch(x){}
@@ -4462,7 +4464,7 @@ window.__hkScroller=S;
 const get=()=>S.scrollTop;
 try{Object.defineProperty(window,'scrollY',{configurable:true,get});Object.defineProperty(window,'pageYOffset',{configurable:true,get})}catch(e){}
 const to=function(a,b){if(a&&typeof a==='object')S.scrollTo(a);else S.scrollTo(a||0,b||0)};
-window.scrollTo=to;window.scroll=to;
+if(!window.__hkDocTo)window.__hkDocTo=window.scrollTo.bind(window);window.scrollTo=to;window.scroll=to;
 window.scrollBy=function(a,b){if(a&&typeof a==='object')S.scrollBy(a);else S.scrollBy(a||0,b||0)};
 S.addEventListener('scroll',()=>window.dispatchEvent(new Event('scroll')),{passive:true});
 })();
