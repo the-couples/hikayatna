@@ -1264,7 +1264,9 @@ body.chat-open #scrim.on{z-index:80}
 html.hkscr,html.hkscr body{height:100%;overflow:hidden;overscroll-behavior:none}
 html.hkscr body{position:relative!important;top:auto!important}
 #hkscr{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
-#hero.hkst{background:transparent!important;box-shadow:none!important}
+#hero.hkst{background:transparent!important;box-shadow:none!important;border-radius:0!important}
+/* وقت المطّ: الطبقة الممدودة بتكبر بالعرض كمان فزواياها المدوّرة بتطلع برّا الشاشة، فالهيدر نفسه بيرسم زاويتين بلون الصفحة لحتى يضل الحد من تحت مدوّر متل وقت الراحة (بيتحركوا مع الصفحة لحالهم، بدون أي شغل بكل فريم) */
+#hero.hkst::after{content:'';position:absolute;left:0;right:0;bottom:0;height:30px;z-index:5;pointer-events:none;background:radial-gradient(circle at 100% 0,transparent 29.5px,var(--bg) 30px) left bottom/30px 30px no-repeat,radial-gradient(circle at 0 0,transparent 29.5px,var(--bg) 30px) right bottom/30px 30px no-repeat}
 #hero.hkst>.sky{visibility:hidden}
 
 html[dir=ltr] [data-chs=close] svg,html[dir=ltr] [data-dm=close] svg,html[dir=ltr] [data-un=close] svg,html[dir=ltr] [data-sec=close] svg{transform:scaleX(-1)}
