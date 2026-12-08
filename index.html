@@ -1255,14 +1255,10 @@ body.chat-open #scrim.on{z-index:80}
 .leula a{color:inherit;text-decoration:underline}
 .leula.shake{animation:hkshake .4s}
 @keyframes hkshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
-html.hkrb,html.hkrb body{overscroll-behavior-y:none}
 .chtop,.chbar,.chpush,.chsr{position:relative;z-index:3}
-#hkbgw{position:absolute;left:0;right:0;z-index:0;display:none;overflow:hidden;pointer-events:none}
-#hkbgw.on{display:block}
-#hkbg{position:absolute;left:0;right:0;top:0;border-radius:0 0 30px 30px;overflow:hidden;transform-origin:50% 100%;will-change:transform;backface-visibility:hidden}
-html.hkrb .hero{z-index:1}
-.hero.hkp{background:transparent!important}
-.hero.hkp>.sky{visibility:hidden}
+#hkunder{position:fixed;top:0;left:0;right:0;z-index:-1;display:none;pointer-events:none;transform-origin:50% 0;will-change:transform;backface-visibility:hidden;border-radius:0 0 30px 30px;overflow:hidden}
+#hkunder.on{display:block}
+#hkunder>.sky{position:absolute;inset:0}
 
 html[dir=ltr] [data-chs=close] svg,html[dir=ltr] [data-dm=close] svg,html[dir=ltr] [data-un=close] svg,html[dir=ltr] [data-sec=close] svg{transform:scaleX(-1)}
 
@@ -4433,81 +4429,67 @@ function note(){const l=document.getElementById('chlist');if(!l)return;let n=doc
 setInterval(note,1500);
 })();
 
-/* ---------- سحب مطّاطي: الهيدر بيتمدد لما تسحب لتحت بأول الصفحة، والصفحة بتطلع شوي لفوق بآخرها، ونفس الشي بالمحادثة.
-   وكمان لما توصل للحافة بسحبة سريعة (زخم) بيصير ارتداد صغير. الشريط السفلي ثابت ---------- */
+/* ---------- الارتداد المطّاطي:
+   الصفحة: الارتداد الأصلي تبع iOS (مفعّل من MainViewController.swift) لأنه أنعم شي ممكن، ونحن بس منكبّر خلفية الهيدر ورا الفراغ.
+   المحادثة: سحب مطّاطي بالجافاسكربت على قائمة الرسائل بس (مش على كل الصفحة) مع ارتداد للزخم ---------- */
 (function(){
 if(!('ontouchstart' in window))return;
-const R=document.documentElement;R.classList.add('hkrb');
-const rubber=(x,D)=>(1-1/(x*0.55/D+1))*D;
+const R=document.documentElement;
 const SPRING='transform .5s cubic-bezier(.22,1,.36,1)';
-const hero=()=>document.getElementById('hero'),main=()=>document.querySelector('main'),chl=()=>document.getElementById('chlist');
-let hh=1,bg=null;
-/* طبقة خلفية منفصلة ورا الهيدر: بنكبّرها بـ transform بس (على كرت الشاشة) بدون إعادة رسم، فالحركة بتضل ناعمة */
-function ensureBg(){const h=hero();if(!h)return;let w=document.getElementById('hkbgw');
- if(!w){w=document.createElement('div');w.id='hkbgw';w.setAttribute('aria-hidden','true');bg=document.createElement('div');bg.id='hkbg';w.appendChild(bg);h.parentNode.insertBefore(w,h)}else bg=document.getElementById('hkbg');
- const cs=getComputedStyle(h);bg.style.backgroundImage=cs.backgroundImage;bg.style.backgroundColor=cs.backgroundColor;hh=Math.max(h.offsetHeight,1);bg.style.height=hh+'px';
- w.style.top=(h.getBoundingClientRect().top+scrollY)+'px';w.style.height=(hh+innerHeight)+'px';
- const sk=h.querySelector(':scope>.sky');const old=bg.querySelector('.sky');if(old)old.remove();if(sk){const c=sk.cloneNode(true);c.removeAttribute('id');bg.appendChild(c)}}
-const PAGE={key:'page',
- top:()=>scrollY<=0,
- bot:()=>R.scrollHeight>innerHeight+1&&scrollY+innerHeight>=Math.max(R.scrollHeight,document.body.scrollHeight)-2,
- pos:()=>scrollY,
- set(v,tr){const h=hero(),m=main();[h,m].forEach(e=>{if(!e)return;e.style.willChange='transform';e.style.transition=tr||'none';e.style.transform=v?'translate3d(0,'+v.toFixed(2)+'px,0)':'translate3d(0,0,0)'});
-  if(!h||!bg)return;
-  if(v>0||tr){if(!bg.parentNode.classList.contains('on')){bg.parentNode.classList.add('on');h.classList.add('hkp')}bg.style.transition=tr||'none';bg.style.transform=v>0?'translate3d(0,'+v.toFixed(2)+'px,0) scale('+(1+v/hh).toFixed(4)+')':'translate3d(0,0,0) scale(1)'}},
- done(){const h=hero(),m=main();[h,m].forEach(e=>{if(!e)return;e.style.transition='';e.style.transform='';e.style.willChange=''});if(h)h.classList.remove('hkp');if(bg){bg.parentNode.classList.remove('on');bg.style.transition='';bg.style.transform=''}}};
-const CHAT={key:'chat',
- top:()=>{const l=chl();return !!l&&l.scrollTop<=0},
- bot:()=>{const l=chl();return !!l&&l.scrollHeight>l.clientHeight+1&&l.scrollTop+l.clientHeight>=l.scrollHeight-2},
- pos:()=>{const l=chl();return l?l.scrollTop:0},
- set(v,tr){const l=chl();if(!l)return;l.style.willChange='transform';l.style.transition=tr||'none';l.style.transform=v?'translate3d(0,'+v.toFixed(2)+'px,0)':'translate3d(0,0,0)'},
- done(){const l=chl();if(!l)return;l.style.transition='';l.style.transform='';l.style.willChange=''}};
-const blocked=t=>document.querySelector('.scrim.on')||(t&&t.closest&&t.closest('input,textarea,select,[contenteditable],.sheet,.bnav,.modal,dialog,.chbar,.chtop'));
-function innerScroller(t,stop){for(let e=t;e&&e!==document.body&&e!==R;e=e.parentElement){if(e===stop)return null;const cs=getComputedStyle(e);if(/(auto|scroll)/.test(cs.overflowY)&&e.scrollHeight>e.clientHeight+2)return e}return null}
-let raf=0,S=null,mode=null,p=0,y0=0,x0=0,locked=true,touching=false,lastEnd=0,timer=0,bouncing=0;
-function pick(t){const l=chl();
- if(document.body.classList.contains('chat-open')){if(l&&t&&l.contains(t)&&!innerScroller(t,l))return CHAT;return null}
- if(innerScroller(t,null))return null;return PAGE}
-function cleanup(sf){clearTimeout(timer);timer=setTimeout(()=>{sf.done();bouncing=0},620)}
-document.addEventListener('touchstart',e=>{touching=true;locked=true;mode=null;
- if(e.touches.length!==1||blocked(e.target))return;const sf=pick(e.target);if(!sf)return;
- clearTimeout(timer);if(bouncing||p){sf.done();bouncing=0;p=0}
- S=sf;locked=false;y0=e.touches[0].clientY;x0=e.touches[0].clientX},{passive:true});
-document.addEventListener('touchmove',e=>{if(locked||!S||e.touches.length!==1)return;const t=e.touches[0],dy=t.clientY-y0,dx=t.clientX-x0;
- if(!mode){if(Math.abs(dx)>Math.abs(dy))return;
-  if(dy>3&&S.top()){if(S===PAGE)ensureBg();mode='top';y0=t.clientY}
-  else if(dy<-3&&S.bot()){mode='bot';y0=t.clientY}
-  else return}
- const d=mode==='top'?t.clientY-y0:y0-t.clientY;
- if(d<0){S.done();mode=null;p=0;y0=t.clientY;return}
- e.preventDefault();p=rubber(d,innerHeight*(mode==='top'&&S===PAGE?0.55:0.35));
- if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(mode&&S)S.set(mode==='top'?p:-p)})},{passive:false});
-function release(){touching=false;lastEnd=Date.now();if(raf){cancelAnimationFrame(raf);raf=0}if(!S||!mode){mode=null;return}
- const sf=S;mode=null;if(p<0.5){sf.done();p=0;return}
- sf.set(0,SPRING);p=0;cleanup(sf)}
-['touchend','touchcancel'].forEach(n=>document.addEventListener(n,release,{passive:true}));
+const rubber=(x,D)=>(1-1/(x*0.55/D+1))*D;
+const hero=()=>document.getElementById('hero');
 
-/* ارتداد الزخم: لما الصفحة توصل للحافة وهي عم تتحرك بسرعة بعد ما شال المستخدم إصبعه */
-const V={};
-function onScroll(sf){const now=performance.now(),pos=sf.pos(),o=V[sf.key]||(V[sf.key]={pos,t:now,v:0});
- const dt=Math.max(now-o.t,1),inst=(pos-o.pos)/dt;o.v=dt>120?inst:o.v*0.4+inst*0.6;o.pos=pos;o.t=now;
+/* 1) الصفحة: طبقة ثابتة ورا الهيدر بتبيّن بس بالارتداد لفوق، وبتكبر حسب قوة السحب */
+let U=null,uh=1,uOn=false,uRaf=0;
+function syncU(){const h=hero();if(!h)return null;
+ if(!U){U=document.createElement('div');U.id='hkunder';U.setAttribute('aria-hidden','true');document.body.insertBefore(U,document.body.firstChild)}
+ const cs=getComputedStyle(h);U.style.backgroundImage=cs.backgroundImage;U.style.backgroundColor=cs.backgroundColor;uh=Math.max(h.offsetHeight,1);U.style.height=uh+'px';
+ const sk=h.querySelector(':scope>.sky');const old=U.querySelector('.sky');if(old)old.remove();if(sk){const c=sk.cloneNode(true);c.removeAttribute('id');U.appendChild(c)}
+ return U}
+function paintU(){uRaf=0;const y=window.scrollY,h=hero();
+ const show=y<=0&&h&&h.offsetParent!==null&&!document.body.classList.contains('chat-open');
+ if(show){if(!uOn){if(!syncU())return;U.classList.add('on');uOn=true}
+  const o=-y;U.style.transform=o>0?'scale('+(1+o/uh).toFixed(4)+')':''}
+ else if(uOn){U.classList.remove('on');U.style.transform='';uOn=false}}
+addEventListener('scroll',()=>{if(!uRaf)uRaf=requestAnimationFrame(paintU)},{passive:true});
+/* لون الطور (صبح/مسا) بيتغيّر: منحدّث الطبقة لما يتغير */
+new MutationObserver(()=>{if(uOn)syncU()}).observe(R,{attributes:true,attributeFilter:['data-phase']});
+
+/* 2) المحادثة */
+const L=document.getElementById('chlist');if(!L)return;
+const top=()=>L.scrollTop<=0,bot=()=>L.scrollHeight>L.clientHeight+1&&L.scrollTop+L.clientHeight>=L.scrollHeight-2;
+let mode=null,p=0,y0=0,x0=0,live=false,touching=false,lastEnd=0,timer=0,bouncing=0,raf=0;
+function set(v,tr){L.style.transition=tr||'none';L.style.transform=v?'translate3d(0,'+v.toFixed(2)+'px,0)':'translate3d(0,0,0)'}
+function done(){L.style.transition='';L.style.transform='';L.style.willChange=''}
+function settle(){clearTimeout(timer);timer=setTimeout(()=>{done();bouncing=0},560)}
+L.addEventListener('touchstart',e=>{touching=true;mode=null;live=e.touches.length===1;if(!live)return;
+ clearTimeout(timer);if(bouncing||p){done();bouncing=0;p=0}
+ y0=e.touches[0].clientY;x0=e.touches[0].clientX},{passive:true});
+L.addEventListener('touchmove',e=>{if(!live||e.touches.length!==1)return;const t=e.touches[0],dy=t.clientY-y0,dx=t.clientX-x0;
+ if(!mode){if(Math.abs(dx)>Math.abs(dy))return;
+  if(dy>3&&top())mode='top';else if(dy<-3&&bot())mode='bot';else return;
+  y0=t.clientY;L.style.willChange='transform'}
+ const d=mode==='top'?t.clientY-y0:y0-t.clientY;
+ if(d<0){done();mode=null;p=0;y0=t.clientY;return}
+ e.preventDefault();p=rubber(d,innerHeight*0.35);
+ if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(mode)set(mode==='top'?p:-p)})},{passive:false});
+function release(){touching=false;lastEnd=Date.now();if(raf){cancelAnimationFrame(raf);raf=0}if(!mode)return;mode=null;
+ if(p<0.5){done();p=0;return}set(0,SPRING);p=0;settle()}
+L.addEventListener('touchend',release,{passive:true});L.addEventListener('touchcancel',release,{passive:true});
+/* ارتداد الزخم بالمحادثة */
+let lp=0,lt=0,v=0;
+L.addEventListener('scroll',()=>{const now=performance.now(),pos=L.scrollTop,dt=Math.max(now-lt,1),inst=(pos-lp)/dt;v=dt>120?inst:v*0.4+inst*0.6;lp=pos;lt=now;
  if(touching||mode||bouncing||Date.now()-lastEnd>2500)return;
- const v=o.v;let dir=0;
- if(v<-0.25&&sf.top())dir=1;else if(v>0.25&&sf.bot())dir=-1;
- if(!dir)return;
- const amp=Math.min(64,Math.max(10,Math.abs(v)*26));bouncing=1;o.v=0;
- if(sf===PAGE&&dir>0)ensureBg();
- sf.set(0);requestAnimationFrame(()=>{sf.set(dir*amp,'transform .17s cubic-bezier(.15,.75,.35,1)');
-  setTimeout(()=>{sf.set(0,SPRING);cleanup(sf)},175)})}
-addEventListener('scroll',()=>onScroll(PAGE),{passive:true});
-document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='chlist')onScroll(CHAT)},{passive:true,capture:true});
+ let dir=0;if(v<-0.25&&top())dir=1;else if(v>0.25&&bot())dir=-1;if(!dir)return;
+ const amp=Math.min(56,Math.max(10,Math.abs(v)*24));bouncing=1;v=0;L.style.willChange='transform';
+ requestAnimationFrame(()=>{set(dir*amp,'transform .17s cubic-bezier(.15,.75,.35,1)');setTimeout(()=>{set(0,SPRING);settle()},175)})},{passive:true});
 })();
 
 /* ---------- لما تنفتح نافذة (مثلاً + بلحظاتنا) ما يطلع الكيبورد لحاله: بيطلع بس لما المستخدم يكبس على الحقل ---------- */
 (function(){
 let openedAt=0,tapEl=null,tapAt=0;
 const scrim=()=>document.querySelector('.scrim');
-new MutationObserver(()=>{const s=scrim();if(s&&s.classList.contains('on')){if(!openedAt)openedAt=Date.now()}else openedAt=0}).observe(document.documentElement,{attributes:true,subtree:true,attributeFilter:['class']});
+const obs=new MutationObserver(()=>{const s=scrim();if(s&&s.classList.contains('on')){if(!openedAt)openedAt=Date.now()}else openedAt=0});(function w(){const s=scrim();if(s)obs.observe(s,{attributes:true,attributeFilter:['class']});else setTimeout(w,300)})();
 document.addEventListener('pointerdown',e=>{tapEl=e.target;tapAt=Date.now()},{capture:true,passive:true});
 document.addEventListener('focusin',e=>{const t=e.target;if(!t||!t.closest||!t.closest('.sheet'))return;if(!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&!t.isContentEditable)return;
  if(!openedAt||Date.now()-openedAt>900)return;

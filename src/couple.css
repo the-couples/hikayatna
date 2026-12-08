@@ -24,11 +24,7 @@ body.chat-open #scrim.on{z-index:80}
 .leula a{color:inherit;text-decoration:underline}
 .leula.shake{animation:hkshake .4s}
 @keyframes hkshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
-html.hkrb,html.hkrb body{overscroll-behavior-y:none}
 .chtop,.chbar,.chpush,.chsr{position:relative;z-index:3}
-#hkbgw{position:absolute;left:0;right:0;z-index:0;display:none;overflow:hidden;pointer-events:none}
-#hkbgw.on{display:block}
-#hkbg{position:absolute;left:0;right:0;top:0;border-radius:0 0 30px 30px;overflow:hidden;transform-origin:50% 100%;will-change:transform;backface-visibility:hidden}
-html.hkrb .hero{z-index:1}
-.hero.hkp{background:transparent!important}
-.hero.hkp>.sky{visibility:hidden}
+#hkunder{position:fixed;top:0;left:0;right:0;z-index:-1;display:none;pointer-events:none;transform-origin:50% 0;will-change:transform;backface-visibility:hidden;border-radius:0 0 30px 30px;overflow:hidden}
+#hkunder.on{display:block}
+#hkunder>.sky{position:absolute;inset:0}
