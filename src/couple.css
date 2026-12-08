@@ -33,3 +33,5 @@ body.chat-open #scrim.on{z-index:80}
 html.hkscr,html.hkscr body{height:100%;overflow:hidden;overscroll-behavior:none}
 html.hkscr body{position:relative!important;top:auto!important}
 #hkscr{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+#hero.hkst{background:transparent!important;box-shadow:none!important}
+#hero.hkst>.sky{visibility:hidden}
