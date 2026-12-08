@@ -2396,22 +2396,82 @@ const SHP={heart:'M100 180C34 136 10 100 20 62 30 24 78 18 100 52 122 18 170 24 
  sun:'M100 4l14 30 30-14 0 34 33 4-18 28 26 22-32 12 10 32-34-6-6 34-23-24-23 24-6-34-34 6 10-32-32-12 26-22-18-28 33-4 0-34 30 14z'};
 let stkN=0,stkCustom=[],stkAll=[],stkTab='b';
 const STKB=[];let stkBQ=false;
-function stkDraw(i){const d=STK[i];if(!d)return null;const [e,t,c1,c2,sh]=d,S=360,k=S/200,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.scale(k,k);
- const P=new Path2D(SHP[sh]),gr=g.createLinearGradient(0,0,200,200);gr.addColorStop(0,c1);gr.addColorStop(1,c2);g.lineJoin='round';g.strokeStyle='#fff';g.lineWidth=10;g.stroke(P);g.fillStyle=gr;g.fill(P);
- g.save();g.translate(100,100);g.scale(.86,.86);g.translate(-100,-100);g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=3/.86;g.stroke(P);g.restore();
- const ty=sh==='heart'?118:sh==='cloud'?140:148,ey=sh==='heart'?92:sh==='cloud'?104:98;g.textAlign='center';g.textBaseline='middle';
- g.font=(sh==='heart'?54:60)+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';g.fillText(e,100,ey);
- g.direction='rtl';g.font='800 '+(t.length>8?22:27)+'px Tajawal,sans-serif';g.lineWidth=5;g.strokeStyle='rgba(40,10,40,.45)';g.strokeText(t,100,ty);g.fillStyle='#fff';g.fillText(t,100,ty);
- return new Promise(r=>c.toBlob(b=>r(b?URL.createObjectURL(b):null),'image/png'))}
+/* شكل كل ستيكر: [العيون، التمّ، زينة، غرض emoji [رمز,x,y,حجم]] — نفس ترتيب STK (الرسائل القديمة بتضل صح) */
+const STKF=[['happy','open',['hearts']],['big','wobble',['tears']],['happy','open',['sparkles']],['closed','o',['zzz','stars']],
+ ['wink','kiss',['kisshearts']],['happy','smile',['arms','hearts']],['side','o',['question']],['heart','open',['sparkles']],
+ ['up','smile',['thought']],['angry','pout',['anger','steam']],['big','wobble',['tear1'],['🌹',156,138,68]],['dot','drool',[],['🍕',156,138,70]],
+ ['xd','grin',['laughtears']],['happy','smile',['hearts3']],['dot','flat',['sweat'],['⏳',158,138,64]],['happy','smile',['sparkles'],['🙏',158,140,64]],
+ ['star','open',['sparkles'],['💍',156,140,64]],['star','smile',['stars'],['🌙',164,34,58]],['dot','open',['speed','sweat']],['angry','grin',['sparkles'],['💪',158,138,68]]];
+const STKP={heart:[100,98,62,52],blob:[100,98,66,46],cloud:[100,110,88,54],circle:[100,100,62,48],sun:[100,104,72,62]},SKI='#3a1e2a';
+const skN=v=>+v.toFixed(1);
+function stkH(x,y,s,f){return '<path d="M'+x+' '+skN(y+s*.9)+'C'+skN(x-s*1.3)+' '+skN(y+s*.1)+' '+skN(x-s*.9)+' '+skN(y-s*.9)+' '+x+' '+skN(y-s*.3)+'C'+skN(x+s*.9)+' '+skN(y-s*.9)+' '+skN(x+s*1.3)+' '+skN(y+s*.1)+' '+x+' '+skN(y+s*.9)+'Z" fill="'+f+'" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>'}
+function stkSp(x,y,r,f,sw){const q=r*.2;return '<path d="M'+x+' '+(y-r)+'Q'+skN(x+q)+' '+skN(y-q)+' '+(x+r)+' '+y+'Q'+skN(x+q)+' '+skN(y+q)+' '+x+' '+(y+r)+'Q'+skN(x-q)+' '+skN(y+q)+' '+(x-r)+' '+y+'Q'+skN(x-q)+' '+skN(y-q)+' '+x+' '+(y-r)+'Z" fill="'+f+'" stroke="#fff" stroke-width="'+(sw==null?2.2:sw)+'" stroke-linejoin="round"/>'}
+function stkD(x,y,s){return '<path d="M'+x+' '+(y-s)+'Q'+skN(x+s*1.05)+' '+skN(y+s*.25)+' '+x+' '+skN(y+s*.95)+'Q'+skN(x-s*1.05)+' '+skN(y+s*.25)+' '+x+' '+(y-s)+'Z" fill="#7cc8ff" stroke="#fff" stroke-width="2"/><circle cx="'+skN(x-s*.25)+'" cy="'+skN(y+s*.2)+'" r="'+skN(s*.18)+'" fill="#fff"/>'}
+function stkEye(t,s){const x=s*24,st='fill="none" stroke="'+SKI+'" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';if(t==='wink')t=s<0?'dot':'happy';
+ if(t==='happy')return '<path d="M'+(x-9)+' 4Q'+x+' -10 '+(x+9)+' 4" '+st+'/>';
+ if(t==='closed')return '<path d="M'+(x-9)+' -2Q'+x+' 9 '+(x+9)+' -2" '+st+'/>';
+ if(t==='xd')return '<path d="M'+(x+s*7)+' -8L'+(x-s*6)+' 0L'+(x+s*7)+' 8" '+st+'/>';
+ if(t==='heart')return stkH(x,0,12,'#ff2d55')+'<circle cx="'+(x-4)+'" cy="-4" r="2.4" fill="#fff"/>';
+ if(t==='star')return stkSp(x,0,12,SKI,0)+'<circle cx="'+(x+3)+'" cy="-3" r="2.4" fill="#fff"/>';
+ if(t==='big')return '<ellipse cx="'+x+'" cy="0" rx="11" ry="13" fill="'+SKI+'"/><circle cx="'+(x+3.5)+'" cy="-5" r="4.6" fill="#fff"/><circle cx="'+(x-4)+'" cy="5" r="2.3" fill="#fff"/>';
+ if(t==='side')return '<ellipse cx="'+x+'" cy="0" rx="11" ry="12.5" fill="#fff" stroke="'+SKI+'" stroke-width="3"/><ellipse cx="'+(x+4)+'" cy="1" rx="6" ry="8" fill="'+SKI+'"/><circle cx="'+(x+6)+'" cy="-2" r="2.2" fill="#fff"/>';
+ const ey=t==='up'?-3:0;let r='<ellipse cx="'+x+'" cy="'+ey+'" rx="7.5" ry="9.5" fill="'+SKI+'"/><circle cx="'+(x+2.5)+'" cy="'+(ey-3.5)+'" r="3" fill="#fff"/>';
+ if(t==='angry')r+='<path d="M'+(x+s*11)+' -19L'+(x-s*8)+' -12" '+st+'/>';return r}
+function stkMouth(t){const st='fill="none" stroke="'+SKI+'" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"',m=20;
+ if(t==='smile')return '<path d="M-10 '+(m-3)+'Q-5 '+(m+5)+' 0 '+(m-1)+'Q5 '+(m+5)+' 10 '+(m-3)+'" '+st+'/>';
+ if(t==='wobble')return '<path d="M-10 '+(m+3)+'Q-5 '+(m-3)+' 0 '+(m+1)+'Q5 '+(m-3)+' 10 '+(m+3)+'" '+st+'/>';
+ if(t==='kiss')return '<path d="M-3 '+(m-8)+'Q6 '+(m-7)+' 0 '+(m-1)+'Q6 '+(m+5)+' -3 '+(m+6)+'" '+st+'/>';
+ if(t==='o')return '<ellipse cx="0" cy="'+(m+1)+'" rx="5" ry="6" fill="'+SKI+'"/>';
+ if(t==='pout')return '<path d="M-9 '+(m+5)+'Q0 '+(m-5)+' 9 '+(m+5)+'" '+st+'/>';
+ if(t==='flat')return '<path d="M-8 '+(m+2)+'Q0 '+(m-1)+' 8 '+(m+2)+'" '+st+'/>';
+ const w=t==='grin'?15:11,h=t==='grin'?20:15,y0=m-5;
+ return '<path d="M'+(-w)+' '+y0+'Q0 '+skN(y0+h*1.6)+' '+w+' '+y0+'Z" fill="'+SKI+'" stroke="'+SKI+'" stroke-width="3" stroke-linejoin="round"/><ellipse cx="0" cy="'+(y0+h*.62)+'" rx="'+(w*.5)+'" ry="3.6" fill="#ff6b8a"/>'+
+  (t==='grin'?'<path d="M'+(-w+4)+' '+(y0+1.5)+'H'+(w-4)+'" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>':'')+
+  (t==='drool'?'<path d="M'+(w-2)+' '+(y0+3)+'q6 10 0 14q-6-4 0-14z" fill="#8fd3ff" stroke="#fff" stroke-width="1.5"/>':'')}
+function stkDk(h){const n=parseInt(h.slice(1),16),f=x=>Math.round(x*.74);return 'rgb('+f(n>>16)+','+f(n>>8&255)+','+f(n&255)+')'}
+const STK_FS=t=>t.length>8?18:21;
+/* full=true: SVG كامل (مع الإيموجي والكلمة) للعرض المباشر؛ false: الرسمة بس، والكانفاس بيكتب فوقها بخط Tajawal */
+function stkArt(i,w,full){const d=STK[i],f=STKF[i];if(!d||!f)return '';const [e,t,c1,c2,sh]=d,[eye,mo,dec,prop]=f,[cx,cy,gx,gy]=STKP[sh],id='sk'+(++stkN),P=SHP[sh];
+ let back='',front='';const tx=(x,y,s,c)=>'<text x="'+x+'" y="'+y+'" font-family="Arial Rounded MT Bold,Arial,sans-serif" font-weight="900" font-size="'+s+'" fill="'+c2+'" stroke="#fff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" text-anchor="middle">'+c+'</text>';
+ const cl=(a)=>'<g stroke="'+c2+'" stroke-width="5" fill="#fff">'+a.map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+p[2]+'"/>').join('')+'</g><g fill="#fff">'+a.map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+p[2]+'"/>').join('')+'</g>';
+ dec.forEach(k=>{
+  if(k==='hearts')front+=stkH(172,34,12,'#ff2d55')+stkH(26,56,9,'#ff4f8b')+stkH(186,92,6,'#ff7aa2');
+  else if(k==='hearts3')front+=stkH(168,28,13,'#ff2d55')+stkH(24,44,10,'#ff4f8b')+stkH(184,104,7,'#ff7aa2')+stkH(16,120,5,'#ff7aa2');
+  else if(k==='kisshearts')front+=stkH(166,70,11,'#ff2d55')+stkH(184,44,7,'#ff7aa2');
+  else if(k==='sparkles')front+=stkSp(170,32,13,'#ffd34d')+stkSp(26,54,10,'#ffd34d')+stkSp(186,96,7,'#fff1a8');
+  else if(k==='stars')front+=stkSp(26,46,11,'#ffe27a')+stkSp(46,18,7,'#fff1a8')+stkSp(186,114,7,'#ffe27a');
+  else if(k==='tears')front+=stkD(cx-34,cy+20,7)+stkD(cx+34,cy+20,7);
+  else if(k==='tear1')front+=stkD(cx+34,cy+20,7);
+  else if(k==='laughtears')front+=stkD(cx-54,cy-8,9)+stkD(cx+54,cy-8,9);
+  else if(k==='zzz')front+=tx(160,54,32,'z')+tx(178,30,24,'z')+tx(192,12,16,'z');
+  else if(k==='question')front+=tx(172,58,50,'?')+tx(28,46,32,'?');
+  else if(k==='thought')front+=cl([[146,48,5],[160,32,8],[178,14,15]])+stkH(178,15,8,'#ff4f8b');
+  else if(k==='anger')front+='<g transform="translate(166 38) scale(1.8)"><path d="M-8 -3Q-3 -3 -3 -8M3 -8Q3 -3 8 -3M8 3Q3 3 3 8M-3 8Q-3 3 -8 3" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M-8 -3Q-3 -3 -3 -8M3 -8Q3 -3 8 -3M8 3Q3 3 3 8M-3 8Q-3 3 -8 3" fill="none" stroke="#e11d48" stroke-width="3.2" stroke-linecap="round"/></g>';
+  else if(k==='steam')front+=cl([[26,40,9],[37,33,8],[16,32,7]]);
+  else if(k==='arms')back+='<ellipse cx="22" cy="90" rx="13" ry="24" transform="rotate(-38 22 90)" fill="'+c1+'" stroke="#fff" stroke-width="8"/><ellipse cx="178" cy="90" rx="13" ry="24" transform="rotate(38 178 90)" fill="'+c1+'" stroke="#fff" stroke-width="8"/>';
+  else if(k==='sweat')front+=stkD(164,54,10);
+  else if(k==='speed')back+='<g stroke="'+c2+'" stroke-width="6" stroke-linecap="round" opacity=".5"><path d="M-6 78H14M-14 100H10M-4 122H12"/></g>'});
+ const face='<g transform="translate('+cx+' '+cy+') scale(1.12)"><ellipse cx="-38" cy="13" rx="10" ry="6" fill="#ff4f7b" opacity=".42"/><ellipse cx="38" cy="13" rx="10" ry="6" fill="#ff4f7b" opacity=".42"/>'+stkEye(eye,-1)+stkEye(eye,1)+stkMouth(mo)+'</g>';
+ const em=full&&prop?'<text x="'+prop[1]+'" y="'+prop[2]+'" font-size="'+prop[3]+'" text-anchor="middle" dominant-baseline="middle">'+prop[0]+'</text>':'';
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"'+(full?' aria-label="'+esc(t)+'"':' width="360" height="360"')+'><defs><linearGradient id="'+id+'a" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="'+c1+'"/><stop offset="1" stop-color="'+c2+'"/></linearGradient>'+
+  '<radialGradient id="'+id+'b" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".4"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".14"/></radialGradient></defs>'+
+  '<g transform="translate(100 84) scale(.8) translate(-100 -100)">'+back+
+  '<path d="'+P+'" fill="'+c2+'" stroke="'+c2+'" stroke-width="11" stroke-linejoin="round" opacity=".28" transform="translate(0 7)"/>'+
+  '<path d="'+P+'" fill="url(#'+id+'a)" stroke="#fff" stroke-width="11" stroke-linejoin="round" paint-order="stroke"/>'+
+  '<path d="'+P+'" fill="url(#'+id+'b)"/>'+
+  '<ellipse cx="'+gx+'" cy="'+gy+'" rx="15" ry="8" transform="rotate(-32 '+gx+' '+gy+')" fill="#fff" opacity=".55"/>'+face+front+em+'</g>'+
+  '<rect x="'+skN(100-w/2)+'" y="155" width="'+skN(w)+'" height="36" rx="18" fill="'+c2+'" opacity=".3"/>'+
+  '<rect x="'+skN(100-w/2)+'" y="152" width="'+skN(w)+'" height="36" rx="18" fill="#fff" stroke="'+c2+'" stroke-width="3.5"/>'+
+  (full?'<text x="100" y="171" text-anchor="middle" dominant-baseline="middle" font-family="Tajawal,sans-serif" font-weight="800" font-size="'+STK_FS(t)+'" fill="'+stkDk(c2)+'" direction="rtl">'+esc(t)+'</text>':'')+'</svg>'}
+function stkDraw(i){const d=STK[i],f=STKF[i];if(!d||!f)return null;const t=d[1],S=360,k=S/200,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),fs=STK_FS(t);g.font='800 '+fs+'px Tajawal,sans-serif';const w=Math.min(192,Math.max(76,g.measureText(t).width+32));
+ return new Promise(r=>{const im=new Image();im.onload=()=>{try{g.drawImage(im,0,0,S,S);g.scale(k,k);g.textAlign='center';g.textBaseline='middle';const p=f[3];
+  if(p){g.save();g.translate(100,84);g.scale(.8,.8);g.translate(-100,-100);g.font=p[3]+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';g.fillText(p[0],p[1],p[2]);g.restore()}
+  g.direction='rtl';g.font='800 '+fs+'px Tajawal,sans-serif';g.fillStyle=stkDk(d[3]);g.fillText(t,100,171);c.toBlob(b=>r(b?URL.createObjectURL(b):null),'image/png')}catch(x){r(null)}};
+  im.onerror=()=>r(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(stkArt(i,w,false))})}
 function stkBake(){if(stkBQ)return;stkBQ=true;const go=()=>{let i=0;const step=dl=>{while(i<STK.length&&(!dl||dl.timeRemaining()>6)){const j=i++;const pr=stkDraw(j);if(pr)pr.then(u=>{if(u)STKB[j]=u})}if(i<STK.length)(window.requestIdleCallback||setTimeout)(step,{timeout:2000})};(window.requestIdleCallback||setTimeout)(step,{timeout:2000})};
  (document.fonts&&document.fonts.load?Promise.all([document.fonts.load('800 27px Tajawal','حب'),document.fonts.ready]).catch(()=>{}):Promise.resolve()).then(()=>setTimeout(go,1500))}
 setTimeout(stkBake,2500);
-function stkSvg(i){if(STKB[i]){const d=STK[i];return '<img alt="'+esc(d?d[1]:'')+'" src="'+STKB[i]+'" decoding="async" draggable="false">'}const d=STK[i];if(!d)return '';const id='sk'+(++stkN),[e,t,c1,c2,sh]=d;const ty=sh==='heart'?118:sh==='cloud'?140:148,ey=sh==='heart'?92:sh==='cloud'?104:98;
- return '<svg viewBox="0 0 200 200" aria-label="'+esc(t)+'"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+c1+'"/><stop offset="1" stop-color="'+c2+'"/></linearGradient></defs>'+
- '<path d="'+SHP[sh]+'" fill="url(#'+id+')" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>'+
- '<path d="'+SHP[sh]+'" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="3" transform="translate(100 100) scale(.86) translate(-100 -100)"/>'+
- '<text x="100" y="'+ey+'" text-anchor="middle" dominant-baseline="middle" font-size="'+(sh==='heart'?54:60)+'">'+e+'</text>'+
- '<text x="100" y="'+ty+'" text-anchor="middle" dominant-baseline="middle" font-family="Tajawal,sans-serif" font-weight="800" font-size="'+(t.length>8?22:27)+'" fill="#fff" stroke="rgba(40,10,40,.45)" stroke-width="5" paint-order="stroke" direction="rtl">'+esc(t)+'</text></svg>'}
+function stkSvg(i){if(STKB[i]){const d=STK[i];return '<img alt="'+esc(d?d[1]:'')+'" src="'+STKB[i]+'" decoding="async" draggable="false">'}const d=STK[i];if(!d)return '';return stkArt(i,Math.min(192,Math.max(76,d[1].length*STK_FS(d[1])*.56+32)),true)}
 function stkHtml(k){if(!k)return '';if(k.startsWith('b:'))return stkSvg(+k.slice(2));const c=stkAll.find(x=>'c:'+x.id===k)||stkCustom.find(x=>'c:'+x.id===k);let dt=c&&c.data;if(!dt){try{dt=(window.__stkc||(window.__stkc=JSON.parse(localStorage.getItem('hl-stkc')||'{}')))[k.slice(2)]}catch(x){}}return dt?'<img alt="ملصق" src="'+dt+'">':'<span style="font-size:60px;display:grid;place-items:center;height:100%">🌟</span>'}
 function stkAddSheet(){let o=$('#stkov');if(!o){o=document.createElement('div');o.id='stkov';o.className='attov';o.innerHTML='<div class="attp"><b class="stkovt">ملصق جديد 🌟</b><div class="attg" style="grid-template-columns:1fr 1fr"><button data-sa="imp"><b style="background:linear-gradient(145deg,#f472b6,#db2777)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg></b><span>ملصق جاهز</span></button><button data-sa="make"><b style="background:linear-gradient(145deg,#a78bfa,#7c3aed)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C6 16.5 3 13 3 9.2 3 6.3 5.2 4 8 4c1.7 0 3.1.8 4 2.1C12.9 4.8 14.3 4 16 4c2.8 0 5 2.3 5 5.2 0 3.8-3 7.3-9 11.3z"/></svg></b><span>اصنع من صورة</span></button></div><small class="stkovh">«ملصق جاهز»: صورة بخلفية شفافة مثل ملصقات واتساب، تُضاف كما هي.</small></div>';document.body.appendChild(o);
   o.addEventListener('click',e=>{const b=e.target.closest('[data-sa]');o.classList.remove('on');if(b)$(b.dataset.sa==='imp'?'#stkimp':'#stkfile').click()})}
