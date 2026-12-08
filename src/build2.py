@@ -37,7 +37,7 @@ def localize(s,li):
             new.append(t[p:x]);new.append(v);p=y
         new.append(t[p:]);out.append(''.join(new));pos=b
     out.append(s[pos:]);return ''.join(out)
-LANGSW='''<script>(function(){try{var w=localStorage.getItem('hk-lang'),here=document.documentElement.lang;if(w&&w!==here&&!/[?&]stay/.test(location.search)){location.replace(w==='en'?'en.html':w==='tr'?'tr.html':'./');}}catch(e){}})();window.__setLang=function(l){try{localStorage.setItem('hk-lang',l)}catch(e){}location.href=l==='en'?'en.html':l==='tr'?'tr.html':'./'};</script>'''
+LANGSW='''<script>(function(){try{var w=localStorage.getItem('hk-lang'),here=document.documentElement.lang;if(w&&w!==here&&!/[?&]stay/.test(location.search)){location.replace(w==='en'?'en.html':w==='tr'?'tr.html':'./');}}catch(e){}})();window.__setLang=function(l){try{localStorage.setItem('hk-lang',l)}catch(e){}var u=l==='en'?'en.html':l==='tr'?'tr.html':'./';if(window.__hkNav)window.__hkNav(u);else location.href=u};</script>'''
 def common(s,lang):
     s=s.replace('<meta charset="utf-8">','<meta charset="utf-8">\n'+LANGSW,1)
     return s

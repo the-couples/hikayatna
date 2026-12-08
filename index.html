@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><script>(function(){var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())return;var h=location.hostname;if(!h||h==="localhost"||h==="127.0.0.1")return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})});window.caches&&caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})})}catch(e){}location.replace("get.html?lang=ar"+(location.search.indexOf("c=")>-1?"&"+location.search.slice(1):""))})()</script>
 <meta charset="utf-8">
-<script>(function(){try{var w=localStorage.getItem('hk-lang'),here=document.documentElement.lang;if(w&&w!==here&&!/[?&]stay/.test(location.search)){location.replace(w==='en'?'en.html':w==='tr'?'tr.html':'./');}}catch(e){}})();window.__setLang=function(l){try{localStorage.setItem('hk-lang',l)}catch(e){}location.href=l==='en'?'en.html':l==='tr'?'tr.html':'./'};</script>
+<script>(function(){try{var w=localStorage.getItem('hk-lang'),here=document.documentElement.lang;if(w&&w!==here&&!/[?&]stay/.test(location.search)){location.replace(w==='en'?'en.html':w==='tr'?'tr.html':'./');}}catch(e){}})();window.__setLang=function(l){try{localStorage.setItem('hk-lang',l)}catch(e){}var u=l==='en'?'en.html':l==='tr'?'tr.html':'./';if(window.__hkNav)window.__hkNav(u);else location.href=u};</script>
 <meta name="app-ver" content="2026-12-01.144-h1">
 <script>document.documentElement.classList.add("nosp");try{var n=navigator;if((n.maxTouchPoints>1&&/Macintosh/.test(n.userAgent)||/iPad/.test(n.userAgent))&&(n.standalone||matchMedia("(display-mode: standalone)").matches))document.documentElement.classList.add("ipad")}catch(e){}</script>
 <style>.nosp #splash{display:none!important}.cb.big{display:flex;flex-direction:column;align-items:center;margin-top:6px;white-space:normal;padding:0 2px;line-height:1.02!important}
@@ -2102,7 +2102,7 @@ async function callStart(video){if(needMe()||call||!db)return;const o=other(me);
  try{const pc=call.pc=new RTCPeerConnection({iceServers:await callIce()});callWire(pc);callAddTracks(pc);
   await pc.setLocalDescription(await pc.createOffer());await iceDone(pc);if(!call||call.pc!==pc)return;
   await callDoc().set({cid:call.id,from:me,to:o,state:'ringing',video,cam:{[me]:!!call.stream.getVideoTracks().length},offer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp},t:Date.now()});
-  call.state='ringing';callTxt('جارٍ الاتصال…');
+  call.state='ringing';callTxt('جارٍ الاتصال…');ringPlay('back');
   notifyOther((video?'📹 ':'📞 ')+(WHO[me]||''),(video?'مكالمة فيديو · ':'')+(G[me]==='f'?'تتصل بك، اضغط للرد':'يتصل بك، اضغطي للرد'),'call','call',{call:1,video});
   call.to=setTimeout(()=>{if(call&&call.state!=='connected'){callDoc().update({state:'missed'}).catch(()=>{});callLog('missed');callEnd(G[o]==='f'?'لم تردّ':'لم يردّ')}},45000)}
  catch(x){callHang('لم ينجح الاتصال، حاول مرة أخرى')}}
@@ -2134,7 +2134,7 @@ function callCleanup(){const c=call;call=null;try{$('#callsec').hidden=true}catc
 function callEnd(msg){if(!call)return;const v=$('#callv');v.classList.remove('min');$('#callpill').hidden=true;callFlShow(false);callCleanup();v.classList.remove('inc','conn');v.classList.add('end');callTxt(msg||'انتهت المكالمة');setTimeout(()=>{if(!call){v.classList.remove('on','end');setTimeout(()=>{if(!call)v.hidden=true},300)}},1400)}
 function callOnDoc(d){if(!d||!d.cid||!me)return;
  if(call&&d.cid===call.id){try{callOnExtra(d)}catch(x){}
-  if(call.role==='out'){if(d.rung&&!call.rung&&call.state==='ringing'){call.rung=1;callTxt('يرنّ…');ringPlay('back')}
+  if(call.role==='out'){if(d.rung&&!call.rung&&call.state==='ringing'){call.rung=1;callTxt('يرنّ…')}
    if(d.state==='accepted'&&d.answer&&!call.ans&&call.pc){call.ans=1;ringStop();callTxt('جارٍ الاتصال…');call.pc.setRemoteDescription(d.answer).catch(()=>callHang('لم ينجح الاتصال'))}
    else if(d.state==='declined'){callLog('missed');callEnd(G[other(me)]==='f'?'رُفضت المكالمة':'رفض المكالمة')}
    else if(d.state==='ended'&&call.state!=='ended'){callLog('done',d.dur||(call.t0?Math.round((Date.now()-call.t0)/1000):0));callEnd('انتهت المكالمة')}}
@@ -5170,7 +5170,7 @@ window.__socialFirstName=()=>{try{const n=(window.__fb&&window.__fb.auth.current
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,deleteUser,signOut,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,GoogleAuthProvider,OAuthProvider,signInWithCredential,signInWithPopup,reauthenticateWithCredential,reauthenticateWithPopup,revokeAccessToken} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {initializeFirestore,getFirestore,persistentLocalCache,collection,doc,getDoc,getDocs,onSnapshot,setDoc,updateDoc,deleteDoc,addDoc,query,orderBy,limitToLast,where} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {initializeFirestore,getFirestore,persistentLocalCache,terminate,collection,doc,getDoc,getDocs,onSnapshot,setDoc,updateDoc,deleteDoc,addDoc,query,orderBy,limitToLast,where} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const firebaseConfig={
   apiKey:"AIzaSyCgwIW5RBVR1dRdBviCg5We6g1vCsP8Jgg",
   authDomain:"hikayatna-app.firebaseapp.com",
@@ -5181,6 +5181,11 @@ const firebaseConfig={
 };
 const app=initializeApp(firebaseConfig),auth=(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())?initializeAuth(app,{persistence:[browserLocalPersistence,indexedDBLocalPersistence]}):getAuth(app);window.__fb={auth,GoogleAuthProvider,OAuthProvider,signInWithCredential,signInWithPopup,reauthenticateWithCredential,reauthenticateWithPopup,revokeAccessToken};window.__idToken=()=>auth.currentUser?auth.currentUser.getIdToken():Promise.reject(new Error('no user'));
 let fs;try{fs=initializeFirestore(app,{localCache:persistentLocalCache()})}catch(e){fs=getFirestore(app)}
+/* leaving this page for another one (language switch, notification tap): iOS keeps the old page alive in the
+   background, still holding Firestore's local database, and the new page would wait for it forever.
+   Close Firestore first, then go. */
+window.__hkNav=function(url){let gone=false;const go=()=>{if(gone)return;gone=true;location.replace(url)};setTimeout(go,1500);try{terminate(fs).then(go,go)}catch(x){go()}};
+addEventListener('pagehide',e=>{if(e.persisted){try{terminate(fs)}catch(x){}}});
 const wd=s=>({id:s.id,exists:s.exists(),data:()=>s.data(),metadata:s.metadata});
 const mkDoc=r=>({id:r.id,get:()=>getDoc(r).then(wd),set:d=>setDoc(r,d),update:d=>updateDoc(r,d),delete:()=>deleteDoc(r),onSnapshot:(n,e)=>onSnapshot(r,{includeMetadataChanges:true},s=>n(wd(s)),e)});
 const mkCol=(r,q)=>({get:()=>getDocs(q||r).then(s=>({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()}))})),doc:id=>mkDoc(id?doc(r,id):doc(r)),add:d=>addDoc(r,d),orderBy:(f,dir)=>mkCol(r,query(q||r,orderBy(f,dir||'asc'))),limitToLast:n=>mkCol(r,query(q||r,limitToLast(n))),where:(f,o,v)=>mkCol(r,query(q||r,where(f,o,v))),
@@ -5268,8 +5273,16 @@ window.__deleteAccount=async()=>{const u=auth.currentUser;if(!u)return;try{if(wi
 
 onAuthStateChanged(auth,async u=>{if(!u){L.classList.add('on');return}
  L.classList.remove('on');if(ready)return;ready=true;db.uid=u.uid;
- try{const s=await getDoc(doc(fs,'users',u.uid));const d=s.exists()&&s.data();
-  if(d&&d.cid){startApp('couples/'+d.cid+'/',d.role,false);return}}catch(x){}
+ /* who am I: read users/{uid}; retry if Firestore isn't ready yet (e.g. right after switching language), and
+    fall back to the last known space on this phone, so an existing user never lands on onboarding by mistake */
+ const CK='hk-who-'+u.uid;let known=null;try{known=JSON.parse(localStorage.getItem(CK)||'null')}catch(x){}
+ let sure=false;
+ for(let i=0;i<6;i++){try{const s=await Promise.race([getDoc(doc(fs,'users',u.uid)),new Promise((_,j)=>setTimeout(()=>j(new Error('slow')),6000))]);const d=s.exists()&&s.data();
+   if(d&&d.cid){try{localStorage.setItem(CK,JSON.stringify({cid:d.cid,role:d.role}))}catch(x){}startApp('couples/'+d.cid+'/',d.role,false);return}
+   if(s.exists()||!s.metadata||!s.metadata.fromCache){sure=true;break}}catch(x){}
+  if(known&&known.cid&&i>=1)break;await new Promise(r=>setTimeout(r,400*(i+1)))}
+ if(sure){try{localStorage.removeItem(CK)}catch(x){}}
+ else if(known&&known.cid&&known.role){startApp('couples/'+known.cid+'/',known.role,false);return}
  onbStart(u)});
 </script>
 

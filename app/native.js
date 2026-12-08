@@ -50,7 +50,7 @@
     Push.addListener('registration',function(r){if(r&&r.value)save(r.value)});
     Push.addListener('pushNotificationActionPerformed',function(a){
       try{var d=(a.notification&&a.notification.data)||{},o=d.open||'chat';
-        location.href=(lang==='en'?'en.html':lang==='tr'?'tr.html':'index.html')+'?open='+encodeURIComponent(o);}catch(e){}
+        var u=(lang==='en'?'en.html':lang==='tr'?'tr.html':'index.html')+'?open='+encodeURIComponent(o);if(window.__hkNav)window.__hkNav(u);else location.href=u;}catch(e){}
     });
     window.__nativePush=function(){
       return Push.checkPermissions().then(function(p){
