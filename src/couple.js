@@ -44,7 +44,8 @@ function homeCard(){
 function settingsRows(){
   const cust=document.getElementById('cust');if(!cust||document.getElementById('inforow'))return;
   const wrap=document.createElement('div');wrap.id='inforow';
-  wrap.innerHTML=(needInvite()?inviteCard(true):'')+
+  /* بالإعدادات الكود بيضل ظاهر لحتى ينضم الشريك فعلًا (حتى لو كان مستعمل التطبيق قبل بحساب تاني) */
+  wrap.innerHTML=(cdoc&&!partnerJoined()&&code()?inviteCard(true):'')+
     '<button type="button" class="btn" id="info-open" style="width:100%;margin-bottom:6px">👤 معلوماتنا (الأسماء والتواريخ)</button>';
   cust.parentNode.insertBefore(wrap,cust);
 }
