@@ -4407,8 +4407,8 @@ let cdoc=null,dismissed=false;
 /* joined = a second member is in the couple (any key: older couples did not always use 'leen') */
 const partnerJoined=()=>!!(cdoc&&cdoc.members&&(cdoc.members.leen||Object.values(cdoc.members).filter(Boolean).length>=2));
 const code=()=>(cdoc&&cdoc.code)||(A()&&A().COUPLE&&A().COUPLE.code)||'';
-/* also not when the partner is already active here (couples where both phones use one account have one member only) */
-const needInvite=()=>!!(cdoc&&!partnerJoined()&&code()&&!(A()&&A().partnerSeen));
+/* the code shows (home + settings) for as long as the partner has not joined the couple with their own account */
+const needInvite=()=>!!(cdoc&&!partnerJoined()&&code());
 const en=()=>document.documentElement.lang==='en';
 
 const GET_URL='https://the-couples.github.io/hikayatna/get.html';
@@ -4445,8 +4445,7 @@ function homeCard(){
 function settingsRows(){
   const cust=document.getElementById('cust');if(!cust||document.getElementById('inforow'))return;
   const wrap=document.createElement('div');wrap.id='inforow';
-  /* بالإعدادات الكود بيضل ظاهر لحتى ينضم الشريك فعلًا (حتى لو كان مستعمل التطبيق قبل بحساب تاني) */
-  wrap.innerHTML=(cdoc&&!partnerJoined()&&code()?inviteCard(true):'')+
+  wrap.innerHTML=(needInvite()?inviteCard(true):'')+
     '<button type="button" class="btn" id="info-open" style="width:100%;margin-bottom:6px">👤 Bilgilerimiz (isimler ve tarihler)</button>';
   cust.parentNode.insertBefore(wrap,cust);
 }
