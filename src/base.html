@@ -151,6 +151,8 @@ label.l{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px;font-we
 .in{display:block;width:100%;max-width:100%;min-width:0;height:50px;min-height:50px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 14px;font-size:16px;-webkit-appearance:none;appearance:none;text-align:start}
 textarea.in{height:auto}
 input.in[type=date],input.in[type=time],input.in[type=number]{-webkit-appearance:none;appearance:none;width:100%;max-width:100%;min-width:0;line-height:28px}
+/* dates keep their own reading order ("17 Jul 2026", not "Jul 2026 17") inside the right-to-left page, aligned to the right like the other fields */
+html[dir=rtl] input.in[type=date],html[dir=rtl] input.in[type=time]{direction:ltr;text-align:right}html[dir=rtl] input.in[type=date]::-webkit-date-and-time-value,html[dir=rtl] input.in[type=time]::-webkit-date-and-time-value{text-align:right}
 input.in::-webkit-date-and-time-value{text-align:start;min-height:28px;margin:0}
 input.in::-webkit-datetime-edit{padding:0}
 input.in::-webkit-calendar-picker-indicator{opacity:.6}
@@ -1153,6 +1155,12 @@ body.chsel #chlist .cm.sel{background:color-mix(in srgb,var(--gold,#f5c26b) 22%,
 .cbx{display:flex;flex-wrap:wrap;gap:8px}
 .cbx label{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.35);font-size:14px;cursor:pointer}
 .cbx input{accent-color:#f0bb52}
+/* own checkbox look: iOS draws an unchecked box as a black square on the dark sheets */
+.cbx input[type=checkbox],.cbrow input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:20px;height:20px;margin:0;border-radius:6px;border:2px solid rgba(255,255,255,.4);background:transparent;display:inline-grid;place-content:center;transition:background .15s,border-color .15s}
+.cbx input[type=checkbox]::before,.cbrow input[type=checkbox]::before{content:'';width:10px;height:6px;border:solid #14112c;border-width:0 0 2.5px 2.5px;transform:translateY(-1px) rotate(-45deg);opacity:0}
+.cbx input[type=checkbox]:checked,.cbrow input[type=checkbox]:checked{background:var(--gold);border-color:var(--gold)}
+.cbx input[type=checkbox]:checked::before,.cbrow input[type=checkbox]:checked::before{opacity:1}
+.cbx input[type=checkbox]:focus-visible,.cbrow input[type=checkbox]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .lgp{display:flex;align-items:center;gap:12px}
 .lgp .pv{width:72px;height:72px;border-radius:18px;border:1px dashed rgba(127,127,127,.5);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:12px;opacity:.85;flex:none}
 .lgp .pv img{max-width:100%;max-height:100%}
@@ -1163,6 +1171,9 @@ body.chsel #chlist .cm.sel{background:color-mix(in srgb,var(--gold,#f5c26b) 22%,
 <body>
 <svg width="0" height="0" style="position:absolute"><defs><symbol id="lips" viewBox="0 0 120 80"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b8b"/><stop offset="1" stop-color="#d6154f"/></linearGradient><linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8235a"/><stop offset="1" stop-color="#a50e3c"/></linearGradient></defs><path d="M8 40C22 21 38 12 51 20C55 23 57 25 60 25C63 25 65 23 69 20C82 12 98 21 112 40C93 41 76 43 60 45C44 43 27 41 8 40Z" fill="url(#lg1)"/><path d="M8 40C27 43 44 47 60 47C76 47 93 43 112 40C100 61 81 73 60 73C39 73 20 61 8 40Z" fill="url(#lg2)"/><path d="M8 40C28 43 44 46 60 46C76 46 92 43 112 40" fill="none" stroke="#7a0a2c" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="42" cy="58" rx="11" ry="4" fill="#fff" opacity=".35" transform="rotate(-8 42 58)"/><ellipse cx="74" cy="56" rx="7" ry="2.6" fill="#fff" opacity=".28"/><ellipse cx="40" cy="29" rx="8" ry="2.6" fill="#fff" opacity=".3" transform="rotate(-25 40 29)"/></symbol><symbol id="h" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.2 0 3.8 1.2 5.3 3 1.5-1.8 3.1-3 5.3-3 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></symbol></defs></svg>
 
+<!-- until the couple's data arrives, keep the data-driven parts hidden so the empty placeholders ("مين أنا؟", 0 days, invite hints) don't flash at startup -->
+<style>html.hkwait #meBtn,html.hkwait #days,html.hkwait #signs,html.hkwait main{visibility:hidden}</style>
+<script>(function(){var h=document.documentElement;h.classList.add('hkwait');window.__hkReady=function(){h.classList.remove('hkwait')};setTimeout(window.__hkReady,6000)})()</script>
 <header class="hero" id="hero">
  <div class="sky" id="sky" aria-hidden="true"></div>
  <div class="wrap">
@@ -1353,7 +1364,7 @@ function renderMoments(){queueFeed();
   const d=pd(m.date),mk=String(m.date).slice(0,7);
   if(mk!==last){out+='<div class="month">'+d.toLocaleDateString(L,{month:'long',year:'numeric'})+'</div>';last=mk}
   const c=cat(m.cat);
-  out+='<article class="card"><div class="date"><b>'+d.getDate()+'</b><span>'+d.toLocaleDateString(L,{weekday:'short'})+'</span></div><div class="body"><h3>'+esc(m.title)+'</h3><div class="meta"><span class="tag"><i class="dot" style="background:'+c.c+'"></i>'+catLbl(m)+'</span><span>'+esc(WHO[m.who]||'سوا')+'</span>'+hearts(Math.min(5,Math.max(0,Number(m.rating)||0)))+'</div>'+(m.note?'<p class="note">'+esc(m.note)+'</p>':'')+(m.by?'<div class="small" style="margin-top:6px">زادها '+esc(WHO[m.by]||'')+'</div>':'')+'</div>'+(m.cat==='sport'&&!woMine(m)?'':'<button class="more" data-edit="'+esc(m.id)+'" aria-label="تعديل"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>')+'</article>';
+  out+='<article class="card"><div class="date"><b>'+d.getDate()+'</b><span>'+d.toLocaleDateString(L,{weekday:'short'})+'</span></div><div class="body"><h3>'+esc(m.title)+'</h3><div class="meta"><span class="tag"><i class="dot" style="background:'+c.c+'"></i>'+catLbl(m)+'</span><span>'+esc(WHO[m.who]||'سوا')+'</span>'+hearts(Math.min(5,Math.max(0,Number(m.rating)||0)))+'</div>'+(m.note?'<p class="note">'+esc(m.note)+'</p>':'')+(m.by?'<div class="small" style="margin-top:6px">'+(G[m.by]==='f'?'زادتها ':'زادها ')+esc(WHO[m.by]||'')+'</div>':'')+'</div>'+(m.cat==='sport'&&!woMine(m)?'':'<button class="more" data-edit="'+esc(m.id)+'" aria-label="تعديل"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>')+'</article>';
  }
  $('#list').innerHTML=out;
 }
@@ -1792,6 +1803,8 @@ function chStatus(fromRender){const o=other(me),om=chMeta[o]||{};const act=chAct
  if(act!==chTypingShown){chTypingShown=act;if(!fromRender&&chOpen)setTimeout(renderChat,0)}
  const cn=act==='rec'?'ty rec':act?'ty':'',tx=typing?chActTxt(act):(om.seen&&Date.now()-om.seen<60000?(G[o]==='f'?'هلّق جوّا المحادثة 💛':'هلّق جوّا المحادثة 💛'):'');if(el.className!==cn)el.className=cn;if(el.textContent!==tx)el.textContent=tx}
 function chMsgHtml(m,prevBy,oread){const mine=m.by===me;let inner='';
+ /* an unanswered call reads "missed" for the one who was called, "no answer" for the caller */
+ const mtext=m.callLog&&m.callLog!=='done'&&mine?(/📹/.test(m.text||'')?'📹 مكالمة فيديو ما انردّ عليها':'📞 مكالمة صوتية ما انردّ عليها'):m.text;
  if(m.del)inner='<div class="cb del">🚫 انحذفت هالرسالة</div>';
  else{const big=!m.img&&!m.aud&&!m.afile&&!m.reply&&isBigEmo(m.text);
   const rp=m.reply?'<span class="crp" data-goto="'+esc(m.reply.id||'')+'"><b>'+esc(WHO[m.reply.by]||'')+'</b><span class="crt">'+esc((m.reply.text||'📷 صورة').slice(0,80))+'</span></span>':'';
@@ -1799,7 +1812,7 @@ function chMsgHtml(m,prevBy,oread){const mine=m.by===me;let inner='';
   const au=m.aud?audHtml(m):m.afile?aflHtml(m):'';
   const tk=mine?(m._p?'<span class="tk pd">🕓</span>':'<span class="tk'+((oread||0)>=(m.t||0)?' rd':'')+'">✓✓</span>'):'';
   const tmh=(m.edited?'<i class="ed">معدّلة</i> ':'')+hm(m.t)+' '+tk,tx=!!m.text&&!big&&!m.aud&&!m.afile;
-  inner=m.stk?'<div class="cb stk" data-chm="'+esc(m.id)+'">'+(m.reply?rp:'')+'<span class="sk">'+stkHtml(m.stk)+'</span>'+'<span class="tm">'+tmh+'</span></div>':'<div class="cb'+(big?' big':'')+(tx?' tx':'')+'" data-chm="'+esc(m.id)+'">'+rp+im+au+(m.text?linkify(esc(m.text)):'')+(tx?'<span class="tsp" aria-hidden="true">'+tmh+'</span>':'')+'<span class="tm">'+tmh+'</span></div>'}
+  inner=m.stk?'<div class="cb stk" data-chm="'+esc(m.id)+'">'+(m.reply?rp:'')+'<span class="sk">'+stkHtml(m.stk)+'</span>'+'<span class="tm">'+tmh+'</span></div>':'<div class="cb'+(big?' big':'')+(tx?' tx':'')+'" data-chm="'+esc(m.id)+'">'+rp+im+au+(mtext?linkify(esc(mtext)):'')+(tx?'<span class="tsp" aria-hidden="true">'+tmh+'</span>':'')+'<span class="tm">'+tmh+'</span></div>'}
  const rx=m.react&&!m.del?Object.values(m.react).filter(Boolean):[];
  if(rx.length)inner=inner.replace(/<\/div>$/,'<span class="crx">'+rx.join('')+'</span></div>');
  if((m.fav||{})[me]&&!m.del)inner=inner.replace(/<\/div>$/,'<span class="cfv" aria-label="مفضّلة"><svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></span></div>');
@@ -3151,7 +3164,7 @@ async function showV(){window.__vzReset&&window.__vzReset();
  const p=photos.find(x=>x.id===cur.id);if(!p)return closeV();
  const vi=$('#vi'),H=window.__hkMedia;vi.src=full[p.id]||(H&&H.has('p'+p.id)?H.src('p'+p.id):'')||(okImg(p.thumb)?p.thumb:'');
  $('#vc').textContent=p.caption||'';
- $('#vm').textContent=pd(p.date).toLocaleDateString(L,{day:'numeric',month:'long',year:'numeric'})+(p.by?' · زادها '+(WHO[p.by]||''):'')+' · '+(vIdx+1)+' من '+vList.length;
+ $('#vm').textContent=pd(p.date).toLocaleDateString(L,{day:'numeric',month:'long',year:'numeric'})+(p.by?(G[p.by]==='f'?' · زادتها ':' · زادها ')+(WHO[p.by]||''):'')+' · '+(vIdx+1)+' من '+vList.length;
  $('#vfav').classList.toggle('on',!!p.fav);$('#vp').hidden=vIdx<=0;$('#vn').hidden=vIdx>=vList.length-1;
  if(!full[p.id]&&!p.loc){try{const s=await db.doc('photoFull/'+p.id).get();const d=s.exists&&s.data().data;if(okImg(d)){full[p.id]=d;if(vList[vIdx]&&vList[vIdx].id===p.id)vi.src=d}}catch(e){}}
 }
@@ -3521,7 +3534,7 @@ function openSettings(){
  (me?'<label class="l" for="s-b">عيد ميلادك</label><input class="in" id="s-b" type="date" value="'+esc(bdayOf(me))+'">':'')+
  (me?'<div class="srow savr"><span class="sava" id="s-ava" role="button" aria-label="غيّر صورتك">'+(WHO[me]||'?').charAt(0)+'<i>📷</i></span><div><b>صورتي الشخصية</b><span>'+((WHO[other(me)]||'')+(G[other(me)]==='f'?' بتشوفها':' بيشوفها'))+'</span></div><div class="sbt"><button type="button" class="btn" id="s-avrm" style="padding:9px 12px">شيل</button><button type="button" class="btn" id="s-avch" style="padding:9px 14px">غيّر</button></div></div>':'')+'<div class="srow"><div><b>💾 نسخة احتياطية للمحادثة</b><span>كل رسائلنا وصورنا بملف واحد بينحفظ على موبايلك</span></div><button type="button" class="btn" id="s-bak" style="flex:none;padding:9px 14px">نزّل</button></div>'+
  '<div class="srow"><div><b>🔔 الإشعارات</b></div><button type="button" class="swt" id="s-push" aria-label="الإشعارات" aria-pressed="'+(typeof pushIsOn==='function'&&pushIsOn())+'"></button></div>'+
- '<p class="small" style="opacity:.6">نسخة التطبيق: '+APP_VER+(me&&(chMeta[other(me)]||{}).ver?' · نسخة '+WHO[other(me)]+': '+chMeta[other(me)].ver:'')+'</p>'+(me?'':'<p class="small">لسّا ما اخترت مين إنت.</p>')+'<div class="acts"><button class="btn pri" type="submit">احفظ</button></div><div class="acts" style="margin-top:10px"><button type="button" class="btn" id="bk">نسخة احتياطية</button><button type="button" class="btn del" id="lo">طلوع من الحساب</button></div>'+(COUPLE&&!COUPLE.legacy?'<div class="acts" style="margin-top:10px"><button type="button" class="btn del" id="delacc" style="opacity:.8">احذف حسابي</button></div>':'')+'</form>');
+ '<p class="small" style="opacity:.6">نسخة التطبيق: '+APP_VER+(me&&(chMeta[other(me)]||{}).ver?' · نسخة '+WHO[other(me)]+': '+'<bdi dir="ltr">'+chMeta[other(me)].ver+'</bdi>':'')+'</p>'+(me?'':'<p class="small">لسّا ما اخترت مين إنت.</p>')+'<div class="acts"><button class="btn pri" type="submit">احفظ</button></div><div class="acts" style="margin-top:10px"><button type="button" class="btn" id="bk">تنزيل كل بياناتنا</button><button type="button" class="btn del" id="lo">طلوع من الحساب</button></div>'+(COUPLE&&!COUPLE.legacy?'<div class="acts" style="margin-top:10px"><button type="button" class="btn del" id="delacc" style="opacity:.8">احذف حسابي</button></div>':'')+'</form>');
  $('#cust').onclick=openCustomize;
  {const d=$('#delacc');if(d)d.onclick=()=>{close();toast('أكيد بدك تحذف حسابك؟ ما في رجعة','احذف',()=>window.__deleteAccount&&window.__deleteAccount())}}
  $('#bk').onclick=()=>{close();backup()};try{avRender()}catch(x){}
@@ -3625,7 +3638,8 @@ document.addEventListener('click',e=>{if(e.target.closest('#moodc [data-mood]'))
 function renderHome(){try{moodRender()}catch(x){}const hc=$('#hcnt');if(!hc)return;
  const n=settings.start?Math.max(0,Math.floor((pd(today())-pd(settings.start))/864e5)):0;
  const an=settings.start?nextOf(settings.start).days:null;
- hc.innerHTML=[[n.toLocaleString(L),'يوم سوا'],[an==null?'—':an,'لذكرى الخطوبة'],[moments.length,'لحظة']].map(([v,l])=>'<div><b>'+v+'</b><span>'+l+'</span></div>').join('');
+ const mc=moments.length;/* Arabic counted nouns: 1 / 2-10 / 0 and 11+ */
+  hc.innerHTML=[[n.toLocaleString(L),n===1?'يوم واحد سوا':n>=2&&n<=10?'أيام سوا':'يوم سوا'],[an==null?'—':an,'لذكرى الخطوبة'],[mc,mc===1?'لحظة':mc>=2&&mc<=10?'لحظات':'لحظة سوا']].map(([v,l])=>'<div><b>'+v+'</b><span>'+l+'</span></div>').join('');
  $('#htiles').innerHTML=Object.keys(PG).map(t=>'<button class="htile g-'+t+'" data-go="'+t+'"><span class="ti">'+PG[t][1]+'</span><span><b>'+PG[t][0]+'</b><small>'+esc(pgSub(t))+'</small></span></button>').join('');
  if(tab!=='home')syncNav(true)}
 function syncNav(titleOnly){const h=$('#hero'),pt=$('#ptitle');
@@ -3666,7 +3680,13 @@ function bnSize(){const b=$('#bnav');if(b&&b.offsetHeight)document.documentEleme
 addEventListener('resize',bnSize);setTimeout(bnSize,0);
 function navGo(g){if(chOpen){closeChat();if(g===tab)return}if(g==='more')return openMore();if(g===tab){window.scrollTo({top:0,behavior:'smooth'});return}goTab(g)}
 $('#bnav').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
-$('#bnav').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)navGo(b.dataset.go)});
+function bnavTap(e){let b=e.target.closest('[data-go]');
+ /* a tap on the bar between/below the buttons (under the labels, near the home indicator) still goes to the tab in that column */
+ if(!b){let c=null,cd=1e9;document.querySelectorAll('#bnav .bn').forEach(x=>{const r=x.getBoundingClientRect();if(!r.width)return;const d=Math.abs(e.clientX-(r.left+r.width/2));if(d<cd){cd=d;c=x}});if(c&&c.id==='chBtn'){openChat();return}b=c&&c.dataset.go?c:null}if(b)navGo(b.dataset.go)}
+/* react on finger-up (iOS sometimes drops the click of the first tap after the app was idle); the click that follows is ignored */
+{let bd=null,bt=0;const bn=$('#bnav');bn.addEventListener('pointerdown',e=>{bd=e.pointerType==='mouse'?null:{x:e.clientX,y:e.clientY}});
+ bn.addEventListener('pointerup',e=>{const d=bd;bd=null;if(!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)>12)return;bt=Date.now();bnavTap(e)});
+ bn.addEventListener('click',e=>{if(Date.now()-bt<800)return;bnavTap(e)})};
 $('#htiles').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)navGo(b.dataset.go)});
 function kbCheck(){if(window.__hkKbN)return;const vv=window.visualViewport,a=document.activeElement;const base=Math.max(typeof maxVH==='number'?maxVH:0,window.innerHeight);
  const open=!!vv&&base-vv.height>120&&!!a&&!!a.matches&&a.matches('input,textarea,select,[contenteditable=true]');document.body.classList.toggle('kbopen',open)}
@@ -3838,7 +3858,7 @@ render();
  db.collection('notes').onSnapshot(s=>{notes=s.docs.map(d=>({...d.data(),id:d.id}));renderUs()},err);
  db.collection('points').onSnapshot(s=>{points=s.docs.map(d=>({...d.data(),id:d.id}));renderUs()},err);
  db.collection('weights').onSnapshot(s=>{weights=s.docs.map(d=>({...d.data(),id:d.id}));renderFit()},err);
- db.doc('meta/settings').onSnapshot(s=>{settings=s.exists?{...s.data()}:{};renderHead();renderFit();renderCal();resolveMe()},err);
+ db.doc('meta/settings').onSnapshot(s=>{settings=s.exists?{...s.data()}:{};renderHead();renderFit();renderCal();resolveMe();if(s.exists||!(s.metadata&&s.metadata.fromCache))requestAnimationFrame(()=>window.__hkReady&&window.__hkReady())},e=>{window.__hkReady&&window.__hkReady();err(e)});
  db.collection('profiles').onSnapshot(s=>{profiles={};s.docs.forEach(d=>profiles[d.id]=d.data());if(!s.metadata.fromCache)profilesLoaded=true;renderHead();renderFit();renderCal();resolveMe()},err);
  try{const u=await claude.use('user');const w=u?await u.can('data.write'):null;if(w===false){canWrite=false;banner('عندك صلاحية مشاهدة بس. خلّي شريكك يعطيك صلاحية تعديل من زر المشاركة.')}}catch(e){}
 })();
@@ -3946,7 +3966,7 @@ window.__deleteAccount=async()=>{const u=auth.currentUser;if(!u)return;try{
  try{await deleteDoc(doc(fs,'users',u.uid))}catch(x){}
  await deleteUser(u);location.reload()}catch(x){alert(x&&x.code==='auth/requires-recent-login'?'لأسباب أمان: اطلع وفوت من جديد، وبعدين احذف الحساب':'ما زبط الحذف، جرّب كمان مرة')}};
 
-onAuthStateChanged(auth,async u=>{if(!u){L.classList.add('on');return}
+onAuthStateChanged(auth,async u=>{if(!u){L.classList.add('on');window.__hkReady&&window.__hkReady();return}
  L.classList.remove('on');if(ready)return;ready=true;db.uid=u.uid;
  /* who am I: read users/{uid}; retry if Firestore isn't ready yet (e.g. right after switching language), and
     fall back to the last known space on this phone, so an existing user never lands on onboarding by mistake */

@@ -30,6 +30,11 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         guard let wv = webView else { return }
+        let navy = UIColor(red: 0x1a/255.0, green: 0x20/255.0, blue: 0x52/255.0, alpha: 1)
+        view.backgroundColor = navy
+        wv.isOpaque = false
+        wv.backgroundColor = navy
+        wv.scrollView.backgroundColor = navy
         wv.scrollView.bounces = false
         wv.scrollView.alwaysBounceVertical = false
         wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkkb")

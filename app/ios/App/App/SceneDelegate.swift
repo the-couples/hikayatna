@@ -8,6 +8,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
+        // same navy as the launch screen and the page, so there is no black gap while the page loads
+        window?.backgroundColor = UIColor(red: 0x1a/255.0, green: 0x20/255.0, blue: 0x52/255.0, alpha: 1)
         window?.rootViewController = MainViewController()
         window?.makeKeyAndVisible()
 

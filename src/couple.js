@@ -3,9 +3,11 @@
 const A=()=>window.__app;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let cdoc=null,dismissed=false;
-const partnerJoined=()=>!!(cdoc&&cdoc.members&&cdoc.members.leen);
+/* joined = a second member is in the couple (any key: older couples did not always use 'leen') */
+const partnerJoined=()=>!!(cdoc&&cdoc.members&&(cdoc.members.leen||Object.values(cdoc.members).filter(Boolean).length>=2));
 const code=()=>(cdoc&&cdoc.code)||(A()&&A().COUPLE&&A().COUPLE.code)||'';
-const needInvite=()=>!!(cdoc&&!partnerJoined()&&code());
+/* also not when the partner is already active here (couples where both phones use one account have one member only) */
+const needInvite=()=>!!(cdoc&&!partnerJoined()&&code()&&!(A()&&A().partnerSeen));
 const en=()=>document.documentElement.lang==='en';
 
 const GET_URL='https://the-couples.github.io/hikayatna/get.html';
@@ -93,6 +95,7 @@ new MutationObserver(()=>{settingsRows();if(document.getElementById('v-home')&&!
 let unwatch=null,lastCid='';
 setInterval(()=>{
   const a=A();if(!a||!a.cid||!a.coupleWatch)return;
+  if(cdoc&&document.getElementById('invhome')&&!needInvite())homeCard();
   if(a.cid!==lastCid){lastCid=a.cid;dismissed=false;if(unwatch)try{unwatch()}catch(x){}
     unwatch=a.coupleWatch(c=>{cdoc=c||null;homeCard()});}
 },1500);
@@ -227,9 +230,9 @@ window.__editExpired=function(){var l=(document.documentElement.lang||'ar').slic
 (function(){
 const L=()=>{const l=(document.documentElement.lang||'ar').slice(0,2);return l==='en'||l==='tr'?l:'ar'};
 const TX={
- ar:{report:'🚩 بلّغ',rtitle:'الإبلاغ عن هذه الرسالة',rsub:'رح نخفي الرسالة عندك فورًا، وفريقنا بيراجع البلاغ خلال 24 ساعة ويحذف المحتوى المخالف ويوقف الحساب المسيء.',
-     r1:'محتوى مسيء أو مهين',r2:'تحرّش أو تهديد',r3:'محتوى جنسي أو غير لائق',r4:'سبب آخر',cancel:'إلغاء',sent:'وصلنا بلاغك ✓ خبّينا الرسالة عندك، ورح نراجعه خلال 24 ساعة',fail:'ما قدرنا نبعت البلاغ، جرّب مرة تانية',
-     block:'🚫 حظر شريكي',unblock:'✅ إلغاء حظر شريكي',btitle:'حظر شريكك؟',bsub:'رح تختفي كل رسائل شريكك ومحتواه من محادثتك فورًا، ورح يوصلنا بلاغ نراجعه خلال 24 ساعة. فيك تلغي الحظر من الإعدادات بأي وقت.',bok:'احظر',bdone:'تم الحظر ✓ اختفت رسائله عندك وبلّغنا فريقنا',ubdone:'تم إلغاء الحظر',blockedNote:'🚫 حظرت شريكك، رسائله مخفية عندك. فيك تلغي الحظر من الإعدادات.',unhide:'👁️ إظهار الرسائل اللي بلّغت عنها',unhidden:'رجعت الرسائل المخفية ✓'},
+ ar:{report:'🚩 بلّغ',rtitle:'الإبلاغ عن هذه الرسالة',rsub:'سنخفي الرسالة عندك فورًا، وسيراجع فريقنا البلاغ خلال 24 ساعة ويحذف المحتوى المخالف ويوقف الحساب المسيء.',
+     r1:'محتوى مسيء أو مهين',r2:'تحرّش أو تهديد',r3:'محتوى جنسي أو غير لائق',r4:'سبب آخر',cancel:'إلغاء',sent:'وصلنا بلاغك ✓ أخفينا الرسالة عندك، وسنراجعه خلال 24 ساعة',fail:'تعذّر إرسال البلاغ، حاول مرة أخرى',
+     block:'🚫 حظر شريكي',unblock:'✅ إلغاء حظر شريكي',btitle:'حظر شريكك؟',bsub:'ستختفي كل رسائل شريكك ومحتواه من محادثتك فورًا، وسيصلنا بلاغ نراجعه خلال 24 ساعة. يمكنك إلغاء الحظر من الإعدادات في أي وقت.',bok:'احظر',bdone:'تم الحظر ✓ أُخفيت رسائله عندك وأُبلغ فريقنا',ubdone:'تم إلغاء الحظر',blockedNote:'🚫 لقد حظرت شريكك، ورسائله مخفية عندك. يمكنك إلغاء الحظر من الإعدادات.',unhide:'👁️ إظهار الرسائل التي أبلغت عنها',unhidden:'أُعيدت الرسائل المخفية ✓'},
  en:{report:'🚩 Report',rtitle:'Report this message',rsub:'We’ll hide the message for you right away. Our team reviews every report within 24 hours, removes violating content and removes the abusive user.',
      r1:'Abusive or offensive',r2:'Harassment or threats',r3:'Sexual or inappropriate',r4:'Something else',cancel:'Cancel',sent:'Report received ✓ The message is hidden for you and we’ll review it within 24 hours',fail:'Couldn’t send the report, please try again',
      block:'🚫 Block my partner',unblock:'✅ Unblock my partner',btitle:'Block your partner?',bsub:'All of your partner’s messages and content will disappear from your chat right away, and we’ll be notified to review within 24 hours. You can unblock anytime in Settings.',bok:'Block',bdone:'Blocked ✓ Their messages are hidden and our team has been notified',ubdone:'Unblocked',blockedNote:'🚫 You blocked your partner — their messages are hidden. Unblock anytime in Settings.',unhide:'👁️ Show messages I reported',unhidden:'Hidden messages are back ✓'},

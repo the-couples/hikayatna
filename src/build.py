@@ -17,7 +17,7 @@ rep("['games','ألعابنا'],['plans','خططنا']","['games','ألعابن�
 rep("['home','moments','album','fit','cal','us','games','plans','stats'].forEach(v=>$('#v-'+v).hidden=v!==tab)","['home',...TABS.map(t=>t[0])].forEach(v=>{const el=$('#v-'+v);if(el)el.hidden=v!==tab})")
 rep("$('#fab').onclick=()=>tab==='album'","$('#fab').onclick=()=>window.__extFab&&window.__extFab[tab]?window.__extFab[tab]():tab==='album'")
 rep("function render(){renderHead();","function render(){try{window.__extRender&&window.__extRender()}catch(x){}renderHead();")
-rep("window.__resizeLogo=resizeLogo;","window.__resizeLogo=resizeLogo;\nwindow.__app={open,close,toast,write,goTab,get db(){return db},get cid(){return db&&db.base&&db.base.startsWith('couples/')?db.base.split('/')[1]:''},coupleWatch:cb=>window.__coupleApi.watch(cb),coupleSet:d=>window.__coupleApi.set(d),get me(){return me},get COUPLE(){return COUPLE},get settings(){return settings},get WHO(){return WHO},get G(){return G}};")
+rep("window.__resizeLogo=resizeLogo;","window.__resizeLogo=resizeLogo;\nwindow.__app={open,close,toast,write,goTab,get db(){return db},get cid(){return db&&db.base&&db.base.startsWith('couples/')?db.base.split('/')[1]:''},coupleWatch:cb=>window.__coupleApi.watch(cb),coupleSet:d=>window.__coupleApi.set(d),get me(){return me},get COUPLE(){return COUPLE},get settings(){return settings},get WHO(){return WHO},get G(){return G},get partnerSeen(){try{return !!(me&&chMeta&&chMeta[other(me)])}catch(x){return false}}};")
 rep("const app=initializeApp(firebaseConfig),auth=getAuth(app);","const app=initializeApp(firebaseConfig),auth=getAuth(app);window.__idToken=()=>auth.currentUser?auth.currentUser.getIdToken():Promise.reject(new Error('no user'));")
 # home tiles / more menu for new sections, respect enabled sections
 rep("const PG={moments:['لحظاتنا','💞'],album:['ألبومنا','📸'],fit:['رياضتنا','💪'],cal:['تقويمنا','📅'],us:['بيناتنا','💌'],games:['ألعابنا','🎮'],plans:['خططنا','🚩'],stats:['أرقامنا','📊']};\nconst MORE=['fit','cal','us','games','plans','stats'];",
@@ -183,7 +183,7 @@ rep("function setEdit(m){chReply=null;","function setEdit(m){if(Date.now()-m.t>=
 rep("$('#chsend').onclick=()=>{if(chEdit){const m=chEdit,nt=chin.value.trim();","$('#chsend').onclick=()=>{if(chEdit&&Date.now()-chEdit.t>=18e5){chEdit=null;$('#chrp').hidden=true;chin.value='';chGrow();toast(window.__editExpired?window.__editExpired():'');return}if(chEdit){const m=chEdit,nt=chin.value.trim();")
 # Apple 1.2 (user-generated content): filter, report, block
 rep("const db={uid:null,base:'',collection:p=>mkCol(collection(fs,db.base+p)),doc:p=>mkDoc(doc(fs,db.base+p))};","const db={uid:null,base:'',collection:p=>mkCol(collection(fs,db.base+p)),doc:p=>mkDoc(doc(fs,db.base+p))};window.__rootCol=p=>mkCol(collection(fs,p));window.__rootDoc=p=>mkDoc(doc(fs,p));")
-rep("(m.text?linkify(esc(m.text)):'')","(m.text?linkify(esc(window.__hkClean?window.__hkClean(m.text):m.text)):'')")
+rep("(mtext?linkify(esc(mtext)):'')","(mtext?linkify(esc(window.__hkClean?window.__hkClean(mtext):mtext)):'')")
 rep("(start?chat.slice(start):chat).forEach(m=>{","(start?chat.slice(start):chat).forEach(m=>{if(window.__hkHide&&window.__hkHide(m))return;")
 rep("function jumpUI(){","window.__hkRender=()=>{try{renderChat()}catch(x){}};function jumpUI(){")
 rep("(mine?'<button data-a=\"del\" class=\"dl\">🗑️ احذف</button>':'')+'</div>';","(mine?'<button data-a=\"del\" class=\"dl\">🗑️ احذف</button>':'<button data-a=\"report\" class=\"dl\">'+(window.__hkT?window.__hkT('report'):'🚩')+'</button>')+'</div>';")
