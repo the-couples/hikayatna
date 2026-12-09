@@ -128,9 +128,10 @@ def deuno(x,lang):
     assert not left,(lang,left)
     return x
 ar=deuno(ar,'ar');en=deuno(en,'en');trh=deuno(trh,'tr')
-# the web version is retired: on the public site (anything but the store app or a local test server) send people to the store page
+# the web version is retired: on the public site (anything but the store app or a local test server) send people to the store page.
+# TEMPORARY (until the App Store release): web apps already on a home screen, and browsers opened once with ?web=1, still get in.
 def noweb(x,lang):
-  g='<script>(function(){var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())return;var h=location.hostname;if(!h||h==="localhost"||h==="127.0.0.1")return;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})});window.caches&&caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})})}catch(e){}location.replace("get.html?lang=%s"+(location.search.indexOf("c=")>-1?"&"+location.search.slice(1):""))})()</script>'%lang
+  g='<script>(function(){var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())return;var h=location.hostname;if(!h||h==="localhost"||h==="127.0.0.1")return;try{var q=location.search;if(/[?&]web=1/.test(q))localStorage.setItem("hk-web","1");if(/[?&]web=0/.test(q))localStorage.removeItem("hk-web");if(navigator.standalone===true||matchMedia("(display-mode: standalone)").matches||localStorage.getItem("hk-web")==="1")return}catch(e){}try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})});window.caches&&caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})})}catch(e){}location.replace("get.html?lang=%s"+(location.search.indexOf("c=")>-1?"&"+location.search.slice(1):""))})()</script>'%lang
   i=x.index('<head>')+6
   return x[:i]+g+x[i:]
 ar,en,trh=noweb(ar,'ar'),noweb(en,'en'),noweb(trh,'tr')
