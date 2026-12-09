@@ -1233,6 +1233,9 @@ html.skyoff .sky,html.skyoff .sky *{animation-play-state:paused!important}
 .onb.on{display:flex;flex-direction:column}
 .onb .box{margin:auto;width:100%}
 
+/* بيتنا: أسماء الأقسام الثلاثة على سطر واحد */
+.hseg button{white-space:nowrap;flex:1 1 auto;padding:0 6px;font-size:14px}
+
 .pw{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,6,24,.72);backdrop-filter:blur(8px);padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .pw[hidden]{display:none}
 html.pw-on body{overflow:hidden}
@@ -1308,6 +1311,9 @@ html.hkscr body{position:relative!important;top:auto!important}
 .avz{position:fixed;inset:0;z-index:10000;background:rgba(6,5,16,0);transition:background .3s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .avz.on{background:rgba(6,5,16,.9)}
 .avz img{position:absolute;border-radius:50%;object-fit:cover;transform-origin:50% 50%;transition:transform .32s cubic-bezier(.22,1,.36,1);will-change:transform;box-shadow:0 20px 60px rgba(0,0,0,.5);-webkit-touch-callout:none;pointer-events:none}
+
+/* خلفية شريط الحالة (ساعة/بطارية) أثناء التمرير */
+#hksb{position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 10px);background:linear-gradient(to bottom,var(--bg) 60%,transparent);opacity:0;transition:opacity .25s;pointer-events:none;z-index:55}
 
 html[dir=ltr] [data-chs=close] svg,html[dir=ltr] [data-dm=close] svg,html[dir=ltr] [data-un=close] svg,html[dir=ltr] [data-sec=close] svg{transform:scaleX(-1)}
 
@@ -1461,7 +1467,7 @@ function banner(msg){const b=$('#banner');b.textContent=msg||'';b.classList.togg
 function renderHead(){try{window.__fillSplash&&window.__fillSplash()}catch(x){}
  $('#meBtn').textContent=me?(COUPLE&&!COUPLE.legacy?'Hi '+WHO[me]+' 🤍':'Hi '+WHO[me]+' 🤍'):'Who am I?';renderSigns();
  const d=$('#days');
- if(settings.start){const n=Math.max(0,Math.floor((pd(today())-pd(settings.start))/864e5));d.innerHTML='Together for <b>'+n.toLocaleString(L)+'</b> days'}
+ if(settings.start){const n=Math.max(0,Math.floor((pd(today())-pd(settings.start))/864e5));d.innerHTML='Together for <b>'+n.toLocaleString(L)+'</b> '+(n>=3&&n<=10?'days':n>10?'days':'days')}
  else d.innerHTML='<button id="setStart">Add your anniversary date</button>';
  const sb=$('#setStart');if(sb)sb.onclick=openSettings;
  renderSoon();
@@ -1506,7 +1512,7 @@ function renderFilters(){
 function hearts(n){return n?'<span class="hearts" aria-label="'+n+' of 5">'+heart.repeat(n)+'</span>':''}
 function renderMoments(){queueFeed();
  const t0=pd(today()),pm=new Date(t0.getFullYear(),t0.getMonth()-1,1),hint=$('#recapHint');
- if(hint){const show=t0.getDate()<=5&&moments.some(m=>String(m.date).startsWith(ymOf(pm)));hint.hidden=!show;if(show)hint.innerHTML='<b>Summary '+pm.toLocaleDateString(L,{month:'long'})+' Ready</b><span>See what you lived last month</span>'}
+ if(hint){const show=t0.getDate()<=5&&moments.some(m=>String(m.date).startsWith(ymOf(pm)));hint.hidden=!show;if(show)hint.innerHTML='<b>'+'{m} summary is ready'.replace('{m}',pm.toLocaleDateString(L,{month:'long'}))+'</b><span>See what you lived last month</span>'}
  const ql=q.trim();
  const list=moments.filter(m=>(filter==='all'||m.cat===filter)&&(!ql||(String(m.title)+' '+String(m.note||'')).includes(ql))).sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.createdAt||0)-(a.createdAt||0));
  if(!list.length){$('#list').innerHTML=moments.length?'<div class="empty"><h3>Nothing here</h3>Try another filter or word</div>':'<div class="empty"><h3>Your first moment?</h3>Tap + and log what you did together today</div>';return}
@@ -1868,7 +1874,7 @@ function secOpen(){if(needMe())return;if(!window.crypto||!crypto.subtle){toast('
  v.hidden=false;void v.offsetWidth;v.classList.add('on');SEC.open=true;secRender(true)}
 function secClose(){const v=$('#secv');if(!v)return;v.classList.remove('on');SEC.open=false;try{$('#secin').blur()}catch(x){}setTimeout(()=>{if(!SEC.open)v.hidden=true},250)}
 async function secRender(scroll){const v=$('#secv');if(!v||!SEC.open)return;const body=$('#secbody'),bar=$('#secbar');const has=await secLoadKey();const meta=chMeta.secret;
- if(!has){bar.hidden=true;const first=!meta||!meta.salt;body.innerHTML='<div class="secset"><div class="seclk">🔐</div><h3>'+(first?'Choose a password':'Enter'+''+' Password')+'</h3><p>'+(first?'Messages here are encrypted on the phone before they are sent, and no one but the two of you can read them. Agree on one password; each of you enters it once on your own device.':(WHO[meta.by]||'')+' '+(G[meta.by]==='f'?'chose the password':'chose the password')+'. Enter'+''+' the same password to open the chat.')+'</p><input class="in" id="secp1" type="password" autocomplete="new-password" placeholder="Password (6+ characters)">'+(first?'<input class="in" id="secp2" type="password" autocomplete="new-password" placeholder="Confirm password">':'')+'<button class="gbtn" data-sec="set">'+(first?'Set password':'Open')+'</button><small>⚠️ If you forget the password, there is no way to recover the secret messages.</small></div>';return}
+ if(!has){bar.hidden=true;const first=!meta||!meta.salt;body.innerHTML='<div class="secset"><div class="seclk">🔐</div><h3>'+(first?'Choose a password':'Enter'+''+' password')+'</h3><p>'+(first?'Messages here are encrypted on the phone before they are sent, and no one but the two of you can read them. Agree on one password; each of you enters it once on your own device.':(WHO[meta.by]||'')+' '+(G[meta.by]==='f'?'chose the password':'chose the password')+'. Enter'+''+' the same password to open the chat.')+'</p><input class="in" id="secp1" type="password" autocomplete="new-password" placeholder="Password (6+ characters)">'+(first?'<input class="in" id="secp2" type="password" autocomplete="new-password" placeholder="Confirm password">':'')+'<button class="gbtn" data-sec="set">'+(first?'Set password':'Open')+'</button><small>⚠️ If you forget the password, there is no way to recover the secret messages.</small></div>';return}
  bar.hidden=false;const list=secMsgs();const out=[];
  for(const m of list){let t=SEC.cache[m.id];if(t==null){try{t=await secDec(m)}catch(x){t=null}SEC.cache[m.id]=t}out.push([m,t])}
  const atBottom=body.scrollHeight-body.scrollTop-body.clientHeight<80;
@@ -1897,8 +1903,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-cm]');if(!
 
 function renderGames(){const el=$('#games');if(!el||!me)return;if(!window.CMX||!window.CMX._m)cmxLoad().catch(()=>{});const o=other(me),od=touchDocs[o]||{},here=od.here&&Date.now()-od.here<15000;
  const dd=drawLive[o]||{},dhere=dd.here&&Date.now()-dd.here<15000;
- let h='<div class="gcard"><h2>Let us draw 🎨</h2><p>One canvas for both of you. Each draws from their own phone and you watch it come alive. You can save it to the album.</p><div class="gpres'+(dhere?' on':'')+'"><i></i>'+(dhere?WHO[o]+' is drawing now'.replace('is drawing',G[o]==='f'?'is drawing':'is drawing'):WHO[o]+' not on the canvas')+'</div><br><button class="gbtn" id="gDraw">Let us draw</button></div>';
- h+='<div class="gcard"><h2>Remote touch</h2><p>Touch the screen at the same time. When your fingers meet, the screen lights up with hearts.</p><div class="gpres'+(here?' on':'')+'"><i></i>'+(here?WHO[o]+' in the game now':WHO[o]+' not in the game')+'</div><br><button class="gbtn" id="gTouch">Start</button></div>';
+ let h='<div class="gcard"><h2>Let us draw 🎨</h2><p>One canvas for both of you. Each draws from their own phone and you watch it come alive. You can save it to the album.</p><div class="gpres'+(dhere?' on':'')+'"><i></i>'+(dhere?WHO[o]+' is drawing now'.replace('is drawing',G[o]==='f'?'is drawing':'is drawing'):WHO[o]+(G[o]==='f'?' not on the canvas':' not on the canvas'))+'</div><br><button class="gbtn" id="gDraw">Let us draw</button></div>';
+ h+='<div class="gcard"><h2>Remote touch</h2><p>Touch the screen at the same time. When your fingers meet, the screen lights up with hearts.</p><div class="gpres'+(here?' on':'')+'"><i></i>'+(here?WHO[o]+' in the game now':WHO[o]+(G[o]==='f'?' not in the game':' not in the game'))+'</div><br><button class="gbtn" id="gTouch">Start</button></div>';
  const cmh=cmHtml();h+='<div id="cmslot"></div>'+chsCardHtml()+dmCardHtml()+unCardHtml();h+='<div class="gcard" id="wcard"><h2>Would you rather?</h2>';
  const qi=wyr&&wyr.qi!=null?wyr.qi:null;
  const WP=wyr&&wyr.sp?WYRS:WYR;
@@ -2968,7 +2974,7 @@ const tvUp=e=>{if(!myT.down)return;myT.down=false;tgMe.classList.remove('on');se
 tva.addEventListener('touchstart',tvDown,{passive:false});tva.addEventListener('touchmove',tvMove,{passive:false});tva.addEventListener('touchend',tvUp);tva.addEventListener('touchcancel',tvUp);
 tva.addEventListener('mousedown',tvDown);window.addEventListener('mousemove',e=>{if(tvOpen)tvMove(e)});window.addEventListener('mouseup',e=>{if(tvOpen)tvUp(e)});
 function onTouchDocs(){if(tvOpen){tvPresence();tvOther()}const o=other(me),od=touchDocs[o]||{};
- if(!tvOpen&&od.here&&Date.now()-od.here<10000&&od.here>lastInvite+60000&&me){lastInvite=od.here;toast(WHO[o]+(G[o]==='f'?' is waiting for you':' Waiting for you')+' for a remote touch','Sign in',()=>{if(proLock('games'))return;goTab('games');openTouch()})}
+ if(!tvOpen&&od.here&&Date.now()-od.here<10000&&od.here>lastInvite+60000&&me){lastInvite=od.here;toast((G[o]==='f'?'{w} is waiting for you for a remote touch':'{w} is waiting for you for a remote touch').replace('{w}',WHO[o]),'Sign in',()=>{if(proLock('games'))return;goTab('games');openTouch()})}
  if(tab==='games')renderGames()}
 setInterval(()=>{if(tvOpen){tvPresence();tvOther()}},3000);
 
@@ -3037,15 +3043,15 @@ let feedT=0;function queueFeed(){clearTimeout(feedT);feedT=setTimeout(renderFeed
 function feedItems(){
  const since=Date.now()-7*864e5,out=[],q=t=>'«'+esc(t||'')+'»';
  const push=(t,who,ic,txt,go,ex)=>{t=Number(t)||0;if(t>since&&t<=Date.now()+6e4&&(who==='hassan'||who==='leen'||who==='both'))out.push({t,who,ic,txt,go,...(ex||{})})};
- moments.forEach(m=>{if(m.cat==='sport')push(m.createdAt,m.by,'fit',vb('log',m.by)+' Workout '+q(m.title),'moment:'+m.id);else push(m.createdAt,m.by,'heart',vb('add',m.by)+' Moment '+q(m.title),'moment:'+m.id)});
+ moments.forEach(m=>{if(m.cat==='sport')push(m.createdAt,m.by,'fit',vb('log',m.by)+' workout '+q(m.title),'moment:'+m.id);else push(m.createdAt,m.by,'heart',vb('add',m.by)+' moment '+q(m.title),'moment:'+m.id)});
  const ph={};photos.forEach(p=>{const t=Number(p.createdAt)||0,k=(p.by||'')+':'+Math.floor(t/6e5);(ph[k]=ph[k]||{t,who:p.by,n:0}).n++;ph[k].t=Math.max(ph[k].t,t)});
- Object.values(ph).forEach(g=>push(g.t,g.who,'img',vb('add',g.who)+' '+(g.n===1?'Photo for the album':g.n+' Photos for the album'),'album'));
- weights.forEach(w=>push(w.createdAt,w.by||w.who,'scale',vb('log',w.by||w.who)+' New weight','fit'));
- plans.forEach(p=>{push(p.createdAt,p.by,'flag',vb('add',p.by)+' Plan '+q(p.title),'plan:'+p.id);if(p.done)push(p.doneAt,'both','flag','You completed '+q(p.title)+' Together','plan:'+p.id)});
- events.forEach(e=>push(e.createdAt,e.by,'cal',vb('add',e.by)+' Appointment '+q(e.title)+' · '+pd(e.date).toLocaleDateString(L,{day:'numeric',month:'short'}),'cal'));
+ Object.values(ph).forEach(g=>push(g.t,g.who,'img',vb('add',g.who)+' '+(g.n===1?'Photo for the album':g.n===2?'2 photos for the album':g.n+' photos for the album'),'album'));
+ weights.forEach(w=>push(w.createdAt,w.by||w.who,'scale',vb('log',w.by||w.who)+' new weight','fit'));
+ plans.forEach(p=>{push(p.createdAt,p.by,'flag',vb('add',p.by)+' plan '+q(p.title),'plan:'+p.id);if(p.done)push(p.doneAt,'both','flag','You completed {t} together'.replace('{t}',()=>q(p.title)),'plan:'+p.id)});
+ events.forEach(e=>push(e.createdAt,e.by,'cal',vb('add',e.by)+' appointment '+q(e.title)+' · '+pd(e.date).toLocaleDateString(L,{day:'numeric',month:'short'}),'cal'));
  points.forEach(x=>push(x.createdAt,x.from,'star',vb('give',x.from)+' '+WHO[x.to]+' '+sgn(Number(x.pts)||0)+(x.reason?' · '+esc(x.reason):''),'points',{pid:x.id,pto:x.to,lk:!!(x.liked&&x.liked.t)}));
- notes.forEach(n=>{push(n.createdAt,n.from,'msg',vb('send',n.from)+(n.kind==='thanks'?' Thank-you note':' Note'),'notes');if(n.ok)push(n.okAt,n.to,'msg',vb('reply',n.to)+' on '+(n.kind==='thanks'?'The thank-you note':'The note'),'notes')});
- letters.forEach(l=>{push(l.createdAt,l.from,'env',vb('write',l.from)+' Letter to the future','letters');if(l.openedAt)push(l.openedAt,l.to,'env',vb('open',l.to)+' Letter '+q(l.title),'letters')});
+ notes.forEach(n=>{push(n.createdAt,n.from,'msg',vb('send',n.from)+(n.kind==='thanks'?' thank-you note':' note'),'notes');if(n.ok)push(n.okAt,n.to,'msg',vb('reply',n.to)+' on '+(n.kind==='thanks'?'The thank-you note':'The note'),'notes')});
+ letters.forEach(l=>{push(l.createdAt,l.from,'env',vb('write',l.from)+' letter to the future','letters');if(l.openedAt)push(l.openedAt,l.to,'env',vb('open',l.to)+' letter '+q(l.title),'letters')});
  const kg={};kisses.forEach(k=>{const t=Number(k.createdAt)||0,key=k.from+':'+Math.floor(t/6e5);(kg[key]=kg[key]||{t,who:k.from,to:k.to,n:0}).n++;kg[key].t=Math.max(kg[key].t,t)});
  Object.values(kg).forEach(g=>push(g.t,g.who,'kiss',vb('send',g.who)+' '+(g.n===1?'a kiss':g.n===2?'two kisses':g.n+' kisses')+' '+LI(g.to),'kiss'));
  return out.sort((a,b)=>b.t-a.t);
@@ -3062,7 +3068,7 @@ function renderFeed(){try{renderHome()}catch(x){}
  const tb=document.querySelector('.tabs [data-t="moments"] .ic');if(tb)tb.dataset.n=fresh?String(fresh):'';{const bm=document.querySelector('#bnav [data-go="moments"]');if(bm)bm.dataset.n=fresh?String(fresh):''}
  const cnt=k=>todays.filter(i=>i.who===k).length;
  const shown=(todays.length?todays:all).slice(0,4);
- el.innerHTML='<div class="feed"><div class="fh"><div><h2>What happened today</h2><small>'+(todays.length?WHO.hassan+' '+cnt('hassan')+' · '+WHO.leen+' '+cnt('leen'):all.length?'Nothing yet today · Latest:':'Nothing yet')+'</small></div>'+(fresh?'<span class="fbadge">'+fresh+' New</span>':'')+'</div>'+
+ el.innerHTML='<div class="feed"><div class="fh"><div><h2>What happened today</h2><small>'+(todays.length?WHO.hassan+' '+cnt('hassan')+' · '+WHO.leen+' '+cnt('leen'):all.length?'Nothing yet today · Latest:':'Nothing yet')+'</small></div>'+(fresh?'<span class="fbadge">'+'{n} new'.replace('{n}',fresh)+'</span>':'')+'</div>'+
   (shown.length?shown.map(i=>feedRow(i,seen)).join(''):'<p class="hint" style="margin:6px 0 0">Anything you add shows up here.</p>')+
   (all.length>shown.length||fresh?'<button class="fmore" id="feedAll">See the whole week</button>':'')+'</div>';
 }
@@ -3088,7 +3094,7 @@ function renderPlans(){queueFeed();
  const list=[...plans].sort((a,b)=>(!!a.done-!!b.done)||(b.createdAt||0)-(a.createdAt||0));
  if(!list.length){$('#plist').innerHTML='<div class="empty"><h3>What do you want to do together?</h3>Put your big and small dreams here: a restaurant to try, a trip, a movie…</div>';return}
  const open=list.filter(p=>!p.done).length;
- $('#plist').innerHTML='<div class="month">'+open+' still waiting · '+(list.length-open)+' done</div>'+list.map(p=>{const c=cat(p.cat);return '<article class="card plan'+(p.done?' done':'')+'"><button class="check" data-tog="'+esc(p.id)+'" aria-label="'+(p.done?'Undo':'Done')+'">'+(p.done?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>':'')+'</button><div class="body"><h3>'+esc(p.title)+'</h3><div class="meta"><span class="tag"><i class="dot" style="background:'+c.c+'"></i>'+catLbl(p)+'</span>'+(p.when?'<span>'+pd(p.when).toLocaleDateString(L,{day:'numeric',month:'short'})+'</span>':'')+(p.by?'<span>of '+esc(WHO[p.by]||'')+'</span>':'')+'</div></div><button class="more" data-pedit="'+esc(p.id)+'" aria-label="Edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></article>'}).join('');
+ $('#plist').innerHTML='<div class="month">To do: '+open+' · Done: '+(list.length-open)+'</div>'+list.map(p=>{const c=cat(p.cat);return '<article class="card plan'+(p.done?' done':'')+'"><button class="check" data-tog="'+esc(p.id)+'" aria-label="'+(p.done?'Undo':'Done')+'">'+(p.done?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>':'')+'</button><div class="body"><h3>'+esc(p.title)+'</h3><div class="meta"><span class="tag"><i class="dot" style="background:'+c.c+'"></i>'+catLbl(p)+'</span>'+(p.when?'<span>'+pd(p.when).toLocaleDateString(L,{day:'numeric',month:'short'})+'</span>':'')+(p.by?'<span>of '+esc(WHO[p.by]||'')+'</span>':'')+'</div></div><button class="more" data-pedit="'+esc(p.id)+'" aria-label="Edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></article>'}).join('');
 }
 
 /* ---------- stats ---------- */
@@ -3107,7 +3113,7 @@ function recapHtml(){
  (cover&&okImg(cover.thumb)?'<img class="rcov" alt="" src="'+cover.thumb+'">':'')+
  (mm.length||ph.length?'<div class="rfig">'+fig(mm.length,'Moment')+fig(mm.filter(m=>m.cat==='sport').length,'Workout')+fig(ph.length,'Photo')+fig(plans.filter(p=>p.done&&inT(p.doneAt)).length,'Dreams come true')+'</div>'+
   (best?'<p class="rbest"><small>Best moment</small>'+esc(best.title)+(Number(best.rating)?' '+'<span class="hearts">'+heart.repeat(Math.min(5,Number(best.rating)))+'</span>':'')+'</p>':'')+
-  '<div class="rfoot">'+(top?'<span>What we did most: '+cat(top[0]).n+'</span>':'')+'<span>Points '+WHO.hassan+' '+sgn(pts('hassan'))+' · '+WHO.leen+' '+sgn(pts('leen'))+'</span>'+'<span>'+letters.filter(l=>inT(l.createdAt)).length+' Letters to the future · '+notes.filter(n=>n.kind==='thanks'&&inT(n.createdAt)).length+' Thank-you note</span></div>'
+  '<div class="rfoot">'+(top?'<span>What we did most: '+cat(top[0]).n+'</span>':'')+'<span>Points '+WHO.hassan+' '+sgn(pts('hassan'))+' · '+WHO.leen+' '+sgn(pts('leen'))+'</span>'+'<span>'+arN(letters.filter(l=>inT(l.createdAt)).length,'Letter to the future','Letters to the future','2 letters to the future')+' · '+arN(notes.filter(n=>n.kind==='thanks'&&inT(n.createdAt)).length,'Thank-you note','thank-you notes','2 thank-you notes')+'</span></div>'
  :'<p class="rbest">Nothing logged this month.</p>')+'</div>';
 }
 function renderStats(){
@@ -3123,7 +3129,7 @@ function renderStats(){
  const best=[...moments].filter(m=>Number(m.rating)===5).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,3);
  const done=plans.filter(p=>p.done).length;
  $('#stats').innerHTML=recapHtml()+
- '<div class="duo"><div class="sec"><div class="big">'+s+'</div><div class="small" style="margin:0">Weeks in a row with a moment</div></div><div class="sec"><div class="big">'+avg+'</div><div class="small" style="margin:0">Average hearts</div></div></div>'+
+ '<div class="duo"><div class="sec"><div class="big">'+s+'</div><div class="small" style="margin:0">'+(s===1?'Week with a moment':s===2?'Weeks in a row with a moment':s>10?'Weeks in a row with a moment':'Weeks in a row with a moment')+'</div></div><div class="sec"><div class="big">'+avg+'</div><div class="small" style="margin:0">Average hearts</div></div></div>'+
  '<div class="sec"><h2>Last 6 months</h2>'+rows(months)+'</div>'+
  '<div class="sec"><h2>What we love doing</h2>'+rows(cats)+'</div>'+
  '<div class="sec"><h2>Who logs more</h2>'+rows([[WHO.hassan,moments.filter(m=>m.by==='hassan').length],[WHO.leen,moments.filter(m=>m.by==='leen').length]])+'<div class="small">and you completed '+done+' of '+plans.length+' of your plans</div></div>'+
@@ -3172,8 +3178,10 @@ function openWorkout(m){
 function recentWorkouts(){
  const list=moments.filter(m=>m.cat==='sport').sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.createdAt||0)-(a.createdAt||0)).slice(0,6);
  if(!list.length)return '';
- return '<div class="sec"><h2>Recent workouts</h2>'+list.map(m=>{const e=(EF.find(x=>x[0]===m.effort)||[])[1];const dd=pd(m.date);return '<div class="pt"><span class="wod"><b>'+dd.getDate()+'</b><span>'+dd.toLocaleDateString(L,{month:'short'})+'</span></span><div class="body">'+esc(m.title)+'<div class="small">'+esc(m.who==='both'?'Together':(WHO[m.who]||''))+(e?' · '+e:'')+(m.note?' · '+esc(m.note):'')+'</div></div>'+(woMine(m)?'<button class="more" data-wo="'+esc(m.id)+'" aria-label="Edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>':'')+'</div>'}).join('')+'</div>';
+ return '<div class="sec"><h2>Recent workouts</h2>'+list.map(m=>{const e=(EF.find(x=>x[0]===m.effort)||[])[1];const dd=pd(m.date);return '<div class="pt"><span class="wod"><b>'+dd.getDate()+'</b><span>'+dd.toLocaleDateString(L,{month:'short'})+'</span></span><div class="body">'+esc(woTitle(m))+'<div class="small">'+esc(m.who==='both'?'Together':(WHO[m.who]||''))+(e?' · '+e:'')+(m.note?' · '+esc(m.note):'')+'</div></div>'+(woMine(m)?'<button class="more" data-wo="'+esc(m.id)+'" aria-label="Edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>':'')+'</div>'}).join('')+'</div>';
 }
+/* workout title in the current language (older entries were saved with the wording of their time) */
+function woTitle(m){const w=m.workoutType&&m.workoutType!=='other'&&WT.find(x=>x[0]===m.workoutType);if(!w)return m.title||'';const n=+m.minutes||0;return w[1]+(n?' · '+n+' '+(n>=3&&n<=10?'min':'min'):'')}
 function challengeHtml(sport){
  const wk=weekKey(new Date()),both=k=>wcount(k,wk)>=wgoal(k);
  let st=0,w=wk;if(!(both('hassan')&&both('leen')))w-=6048e5;
@@ -3182,7 +3190,7 @@ function challengeHtml(sport){
  const end=new Date(wk+6*864e5),dl=Math.round((end-pd(today()))/864e5);
  return '<div class="sec chal"><div class="chh"><h2>Weekly challenge</h2>'+(st?'<span class="streak">'+st+(st===1?' week':' weeks')+' in a row</span>':'')+'</div>'+
   ['hassan','leen'].map(k=>{const c=wcount(k,wk),g=wgoal(k);return '<div class="crow"><span>'+WHO[k]+'</span><div class="dots">'+Array.from({length:g},(_,i)=>'<i class="'+(i<c?'on':'')+'"></i>').join('')+'</div><span class="n">'+Math.min(c,g)+'/'+g+'</span></div>'}).join('')+
-  '<p class="hint" style="margin-top:10px">'+(left?'left: '+left+(left===1?' Workout':' workouts')+' to finish the challenge together · '+(dl<=0?'Today is the last day':'left: '+dl+(dl===1?' days':' days')):'You finished this week challenge together! Well done')+' · Together this month: '+sport.filter(m=>m.who==='both').length+'</p>'+
+  '<p class="hint" style="margin-top:10px">'+(left?(left===1?'One more workout to finish the challenge together':left===2?'2 more workouts to finish the challenge together':left<=10?'{n} more workouts to finish the challenge together':'{n} more workouts to finish the challenge together').replace('{n}',left)+' · '+(dl<=0?'Today is the last day':dl===1?'1 day left':dl===2?'2 days left':'{n} days left').replace('{n}',dl):'You finished this week challenge together! Well done')+' · Together this month: '+sport.filter(m=>m.who==='both').length+'</p>'+
   '<div class="mini"><button class="btn pri" id="addWork">Log a workout</button>'+(me?'<button class="btn" id="setGoal">My weekly goal</button>':'')+'</div></div>';
 }
 function openWeekGoal(){if(needMe())return;const g=wgoal(me);
@@ -3199,7 +3207,7 @@ function renderFit(){queueFeed();
   if(d.cur&&d.target&&d.start){
    const span=d.target-d.start;const pr=span?Math.min(1,Math.max(0,(d.cur-d.start)/span)):1;
    const rem=d.target-d.cur;
-   left=Math.abs(rem)<0.05?'Goal reached!':(rem>0?'left: '+f1(rem)+' kg gained':'left: '+f1(-rem)+' kg lost');
+   left=Math.abs(rem)<0.05?'Goal reached!':(rem>0?'{n} kg left to gain'.replace('{n}',f1(rem)):'{n} kg left to lose'.replace('{n}',f1(-rem)));
    bar='<div class="row" style="grid-template-columns:minmax(0,1fr) 3em"><div class="bar"><i style="width:'+(pr*100)+'%"></i></div><span class="n">'+Math.round(pr*100)+'%</span></div>';
   }
   if(d.h&&d.cur){const m=d.h/100,b=d.cur/(m*m);bmi='BMI '+f1(b)+' · Healthy weight for height '+d.h+' cm approx. '+Math.round(18.5*m*m)+'–'+Math.round(24.9*m*m)+' kg'}
@@ -3264,7 +3272,7 @@ function albList(){return photos.filter(p=>albF==='all'||p.fav).sort((a,b)=>Stri
 function renderAlbum(){queueFeed();
  const el=$('#alb');if(!el)return;
  const list=albList();
- $('#albn').textContent=photos.length?arN(photos.length,'Photo','photos'):'';$('#albdl').hidden=!list.length;
+ $('#albn').textContent=photos.length?arN(photos.length,'Photo','photos','2 photos'):'';$('#albdl').hidden=!list.length;
  if(!list.length){el.innerHTML='<div class="empty"><h3>'+(albF==='fav'&&photos.length?'No favorites yet':'Your memories album')+'</h3>'+(albF==='fav'&&photos.length?'Open a photo and tap the heart':'Tap + and pick your best photos together')+'</div>';return}
  el.innerHTML='<div class="alb">'+list.map(p=>'<button class="ph" data-ph="'+esc(p.id)+'" aria-label="'+esc(p.caption||'Photo')+'">'+(okImg(p.thumb)?'<img loading="lazy" decoding="async" alt="" src="'+p.thumb+'">':'')+(p.fav?'<svg><use href="#h"/></svg>':'')+'</button>').join('')+'</div>';
 }
@@ -3290,7 +3298,7 @@ async function uploadPhotos(files){
    await ref.set({thumb,caption:'',date:iso(d),fav:false,by:me||'',createdAt:Date.now()});ok++}
   catch(e){bad++;if(e&&e.code==='permission-denied')break}
  }
- toast(ok?('Added '+ok+(ok===1?' Photo':' photos')+(bad?' · '+bad+' failed':'')):'Could not upload photos, try again');
+ toast(ok?('Added '+ok+(ok===1?' photo':' photos')+(bad?' · '+bad+' failed':'')):'Could not upload photos, try again');
 }
 const full={};
 const dataToFile=(d,name)=>{const b=atob(d.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new File([u],name,{type:'image/jpeg'})};
@@ -3447,17 +3455,17 @@ $('#cal').addEventListener('click',e=>{
 /* ---------- letters ---------- */
 const envSvg='<svg class="env" viewBox="0 0 48 36" aria-hidden="true"><rect x="2" y="2" width="44" height="32" rx="5"/><path d="M3 5l21 16L45 5"/><use href="#h" x="18" y="17" width="12" height="12"/></svg>';
 const opV=k=>G[k]==='f'?'opened':'opened';
-const openedWhen=t=>{const d=new Date(t);return d.toLocaleDateString(L,{day:'numeric',month:'short'})+' Time '+d.toLocaleTimeString(L,{hour:'numeric',minute:'2-digit'})};
+const openedWhen=t=>{const d=new Date(t);return '{d} at {t}'.replace('{d}',d.toLocaleDateString(L,{day:'numeric',month:'short'})).replace('{t}',d.toLocaleTimeString(L,{hour:'numeric',minute:'2-digit'}))};
 function notifyOpened(){if(!me)return;let seen={};try{seen=JSON.parse(localStorage.getItem('hl-seen')||'{}')}catch(x){}
  const fresh=letters.filter(l=>l.from===me&&l.openedAt&&!seen[l.id]);if(!fresh.length)return;
  fresh.forEach(l=>seen[l.id]=1);try{localStorage.setItem('hl-seen',JSON.stringify(seen))}catch(x){}
- const o=fresh[0].to;toast(fresh.length===1?WHO[o]+' '+opV(o)+' Your letter «'+(fresh[0].title||'Letter')+'»':WHO[o]+' '+opV(o)+' '+fresh.length+' from your letters','View',()=>goTab('us'))}
+ const o=fresh[0].to;toast(fresh.length===1?WHO[o]+' '+opV(o)+' '+'your letter «{t}»'.replace('{t}',()=>fresh[0].title||'Letter'):WHO[o]+' '+opV(o)+' '+'{n} of your letters'.replace('{n}',fresh.length),'View',()=>goTab('us'))}
 const dleft=iso=>Math.round((pd(iso)-pd(today()))/864e5);
 function lettersHtml(){
  if(!me)return '';
  const inbox=letters.filter(l=>l.to===me).sort((a,b)=>String(a.openAt).localeCompare(String(b.openAt))),sent=letters.filter(l=>l.from===me).sort((a,b)=>String(a.openAt).localeCompare(String(b.openAt)));
  const row=(l,mine)=>{const n=dleft(l.openAt),ready=n<=0,when=pd(l.openAt).toLocaleDateString(L,{day:'numeric',month:'long',year:'numeric'});
-  return '<div class="lt'+(ready&&!mine?' ready':'')+'">'+envSvg+'<div class="body"><b>'+esc(l.title||'Letter')+'</b><div class="small" style="margin:2px 0 0">'+(mine?'from you '+LI(l.to)+' · '+(l.openedAt?'<span class="seen">✓ '+WHO[l.to]+' '+opV(l.to)+' '+openedWhen(l.openedAt)+'</span>':ready?'arrived, '+(G[l.to]==='f'?'has not opened it yet':'has not opened it yet'):'opens '+when):(l.openedAt?'<span class="seen">✓ opened it '+openedWhen(l.openedAt)+'</span>':ready?'It arrived! You can open it now':'Locked · opens in '+n+' days'))+'</div></div>'+
+  return '<div class="lt'+(ready&&!mine?' ready':'')+'">'+envSvg+'<div class="body"><b>'+esc(l.title||'Letter')+'</b><div class="small" style="margin:2px 0 0">'+(mine?'from you '+LI(l.to)+' · '+(l.openedAt?'<span class="seen">✓ '+WHO[l.to]+' '+opV(l.to)+' '+openedWhen(l.openedAt)+'</span>':ready?'arrived, '+(G[l.to]==='f'?'has not opened it yet':'has not opened it yet'):'opens '+when):(l.openedAt?'<span class="seen">✓ opened it '+openedWhen(l.openedAt)+'</span>':ready?'It arrived! You can open it now':'Locked · opens '+inDays(n)))+'</div></div>'+
    (mine&&l.openedAt?'':mine?'<button class="more" data-ledit="'+esc(l.id)+'" aria-label="Edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>':'<button class="lbtn'+(ready?'':' lock')+'" data-lopen="'+esc(l.id)+'">'+(ready?'Open it':'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>')+'</button>')+'</div>'};
  return '<div class="sec"><h2>Letters to the future</h2>'+(inbox.length?inbox.map(l=>row(l,false)).join(''):'<p class="hint" style="margin:0">No letters for you yet.</p>')+
   (sent.length?'<div class="month" style="margin:14px 0 2px">Sent by you</div>'+sent.map(l=>row(l,true)).join(''):'')+
@@ -3478,7 +3486,7 @@ function openLetterEditor(l){
  const del=$('#ltdel');if(del)del.onclick=async()=>{close();try{await db.collection('letters').doc(l.id).delete();await db.doc('letterBody/'+l.id).delete();toast('Deleted')}catch(x){toast('Could not delete')}};
 }
 async function readLetter(l){
- const n=dleft(l.openAt);if(n>0)return toast('still '+n+' days until it opens');
+ const n=dleft(l.openAt);if(n>0)return toast('Locked · opens '+inDays(n));
  open('<div class="paper"><p class="hint" style="text-align:center;margin:0">Opening letter…</p></div>');
  try{const s=await db.doc('letterBody/'+l.id).get();if(!s.exists)throw 0;const t=String(s.data().text||'');
   if(!scrim.classList.contains('on'))return;
@@ -3522,7 +3530,7 @@ function openPoints(){
  $('#ptf').addEventListener('submit',async e=>{e.preventDefault();const reason=$('#pt-r').value.trim();if(!reason)return;
   const pts=Number(val('#pval','data-v'))||1,t=to;close();
   await write(()=>db.collection('points').add({to:t,from:me,pts,reason,createdAt:Date.now()}),(pts>0?'Sent '+sgn(pts)+' to':'Taken '+(-pts)+' of ')+WHO[t]);
-  if(t===other(me)){const f=G[me]==='f',k=Math.abs(pts),u=k===1?'point':k===2?'2 points':k+' Points';try{notifyOther((pts>0?'⭐ ':'🔻 ')+(WHO[me]||''),(pts>0?(f?'gave you ':'gave you ')+u:(f?'took from you ':'took from you ')+u)+' · '+reason,'points','points',{points:pts,reason})}catch(x){}}});
+  if(t===other(me)){const f=G[me]==='f',k=Math.abs(pts),u=k===1?'point':k===2?'2 points':k+' points';try{notifyOther((pts>0?'⭐ ':'🔻 ')+(WHO[me]||''),(pts>0?(f?'gave you ':'gave you ')+u:(f?'took from you ':'took from you ')+u)+' · '+reason,'points','points',{points:pts,reason})}catch(x){}}});
  setTimeout(()=>$('#pt-r')?.focus(),50);
 }
 function openNote(n){
@@ -3656,7 +3664,7 @@ async function chBackup(withAud){if(needMe()||!db)return;
  const ov=document.createElement('div');ov.className='bakov';ov.innerHTML='<div class="bakp"><div class="bakr"><i></i></div><b id="bakt">Preparing the backup…</b><span id="baks">Do not close the app</span><div class="bakbtns" id="bakbtns" hidden></div></div>';document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add('on'));
  const st=(a,b)=>{$('#bakt').textContent=a;if(b!=null)$('#baks').textContent=b};const done=()=>{ov.classList.remove('on');setTimeout(()=>ov.remove(),250)};
  try{const sn=await db.collection('chat').orderBy('t').get();const all=sn.docs.map(d=>({...d.data(),id:d.id})).filter(m=>!m.del);
-  st('Collecting '+arN(all.length,'Letter','messages')+'…','');
+  st('Collecting '+arN(all.length,'Letter','messages','2 messages')+'…','');
   const auds={};if(withAud){const L=all.filter(m=>m.aud);let k=0;for(const m of L){k++;st('Collecting voice messages…',k+' of '+L.length);try{const HM=window.__hkMedia;if(chAud[m.aud])auds[m.aud]=chAud[m.aud];else if(HM&&HM.has(HM.audK(m)))auds[m.aud]=await HM.dataUrl(HM.audK(m));else if(HM&&HM.audLoc(m)){}else{let d='';const n=m.parts||1;for(let i=0;i<n;i++){const x=await db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).get();d+=(x.data()||{}).data||''}if(d)auds[m.aud]=d}}catch(x){}}}
   const nm=w=>WHO[w]||w,E=t=>esc(String(t||'')),tm=t=>new Date(t).toLocaleTimeString('ar',{hour:'numeric',minute:'2-digit'}),dy=t=>new Date(t).toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   let last='',body='';
@@ -3671,9 +3679,9 @@ async function chBackup(withAud){if(needMe()||!db)return;
    const rx=Object.values(m.react||{}).filter(Boolean).join('');
    body+='<div class="m '+(mine?'me':'ot')+'"><div class="b"><div class="n">'+E(nm(m.by))+'</div>'+c+'<div class="t">'+tm(m.t)+(m.edited?' · edited':'')+'</div>'+(rx?'<div class="r">'+E(rx)+'</div>':'')+'</div></div>'}
   const now=new Date(),fn='our-chat-'+now.toISOString().slice(0,10)+'.html';
-  const html='<!DOCTYPE html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Our chat</title><style>body{margin:0;background:#0f1230;color:#f3f1ff;font:16px/1.5 -apple-system,system-ui,"Segoe UI",Tahoma,sans-serif}header{position:sticky;top:0;background:#171a40;padding:14px 16px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.4);z-index:2}header b{font-size:19px}header small{display:block;opacity:.65;font-size:12.5px}main{max-width:760px;margin:0 auto;padding:12px 12px 40px}.d{text-align:center;margin:16px 0 8px}.d span{background:#22265a;border-radius:9px;padding:4px 12px;font-size:12.5px;opacity:.9}.m{display:flex;margin:3px 0}.m.ot{justify-content:flex-end}.b{max-width:78%;border-radius:16px;padding:7px 11px;background:#22265a;position:relative;word-wrap:break-word}.me .b{background:linear-gradient(170deg,#f0c766,#d9a93a);color:#2a1f05}.n{font-size:11.5px;font-weight:800;opacity:.6}.t{font-size:11px;opacity:.65;text-align:left;margin-top:2px}.b img{max-width:100%;border-radius:12px;display:block;margin:4px 0}.s img,.s svg{width:120px;height:120px}.q{border-inline-start:3px solid currentColor;background:rgba(0,0,0,.14);border-radius:7px;padding:3px 8px;font-size:13px;margin:3px 0;opacity:.85}.q b{display:block;font-size:11.5px}.a{font-weight:700}audio{width:240px;max-width:100%;margin:4px 0}.v{display:block;color:inherit;text-decoration:none;position:relative}.v span{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;border-radius:8px;padding:2px 8px;font-size:12px}.r{position:absolute;bottom:-12px;left:8px;background:#22265a;border-radius:10px;padding:0 5px;font-size:13px}.x a{color:inherit}</style></head><body><header><b>💛 Our chat</b><small>'+arN(all.length,'Letter','messages')+' · version of '+E(now.toLocaleDateString('ar',{day:'numeric',month:'long',year:'numeric'}))+'</small></header><main>'+body+'</main></body></html>';
+  const html='<!DOCTYPE html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Our chat</title><style>body{margin:0;background:#0f1230;color:#f3f1ff;font:16px/1.5 -apple-system,system-ui,"Segoe UI",Tahoma,sans-serif}header{position:sticky;top:0;background:#171a40;padding:14px 16px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.4);z-index:2}header b{font-size:19px}header small{display:block;opacity:.65;font-size:12.5px}main{max-width:760px;margin:0 auto;padding:12px 12px 40px}.d{text-align:center;margin:16px 0 8px}.d span{background:#22265a;border-radius:9px;padding:4px 12px;font-size:12.5px;opacity:.9}.m{display:flex;margin:3px 0}.m.ot{justify-content:flex-end}.b{max-width:78%;border-radius:16px;padding:7px 11px;background:#22265a;position:relative;word-wrap:break-word}.me .b{background:linear-gradient(170deg,#f0c766,#d9a93a);color:#2a1f05}.n{font-size:11.5px;font-weight:800;opacity:.6}.t{font-size:11px;opacity:.65;text-align:left;margin-top:2px}.b img{max-width:100%;border-radius:12px;display:block;margin:4px 0}.s img,.s svg{width:120px;height:120px}.q{border-inline-start:3px solid currentColor;background:rgba(0,0,0,.14);border-radius:7px;padding:3px 8px;font-size:13px;margin:3px 0;opacity:.85}.q b{display:block;font-size:11.5px}.a{font-weight:700}audio{width:240px;max-width:100%;margin:4px 0}.v{display:block;color:inherit;text-decoration:none;position:relative}.v span{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;border-radius:8px;padding:2px 8px;font-size:12px}.r{position:absolute;bottom:-12px;left:8px;background:#22265a;border-radius:10px;padding:0 5px;font-size:13px}.x a{color:inherit}</style></head><body><header><b>💛 Our chat</b><small>'+arN(all.length,'Letter','messages','2 messages')+' · version of '+E(now.toLocaleDateString('ar',{day:'numeric',month:'long',year:'numeric'}))+'</small></header><main>'+body+'</main></body></html>';
   const file=new File([html],fn,{type:'text/html'});const sz=file.size<1048576?Math.max(1,Math.round(file.size/1024))+' KB':(file.size/1048576).toFixed(1)+' MB';
-  const rr=ov.querySelector('.bakr');if(rr)rr.outerHTML='<div style="font-size:40px;line-height:1">✅</div>';st('Backup ready',arN(all.length,'Letter','messages')+' · '+sz);
+  const rr=ov.querySelector('.bakr');if(rr)rr.outerHTML='<div style="font-size:40px;line-height:1">✅</div>';st('Backup ready',arN(all.length,'Letter','messages','2 messages')+' · '+sz);
   const bb=$('#bakbtns');bb.hidden=false;bb.innerHTML='<button class="btn pri" id="baksv">Save to your phone</button><button class="btn" id="bakx">Close</button>';
   $('#bakx').onclick=done;
   $('#baksv').onclick=async()=>{try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Our chat'});done();return}}catch(e){if(e&&e.name==='AbortError')return}
@@ -3742,15 +3750,15 @@ const PG={moments:['Moments','💞'],album:['Album','📸'],house:['Household','
 const MORE_ALL=['house','wish','fit','cal','us','games','plans','stats'];
 const secOn=t=>!(COUPLE&&Array.isArray(COUPLE.sections)&&COUPLE.sections.length)||COUPLE.sections.includes(t);
 const MORE_L=()=>MORE_ALL.filter(secOn);let MORE=MORE_ALL;
-function arN(n,a,b){return n+' '+(n===1?a:b)}
+function arN(n,a,b,d){const w=n===1?a:b;return n+' '+w.charAt(0).toLowerCase()+w.slice(1)}
 function pgSub(t){try{
- if(t==='moments'){const n=moments.length;return n?arN(n,'lovely moment','lovely moments')+' Together':'No moments yet'}
- if(t==='album'){const f=photos.filter(x=>x.fav).length;return arN(photos.length,'Photo','photos')+(f?' · '+arN(f,'Favorite','favorites'):'')}
+ if(t==='moments'){const n=moments.length;return n?arN(n,'lovely moment','lovely moments','2 lovely moments')+' together':'No moments yet'}
+ if(t==='album'){const f=photos.filter(x=>x.fav).length;return arN(photos.length,'Photo','photos','2 photos')+(f?' · '+arN(f,'Favorite','favorites','2 favorites'):'')}
  if(t==='fit')return 'Our weight and workouts';
- if(t==='cal'){const n=events.filter(e=>e.date>=today()).length;return n?arN(n,'upcoming','upcoming'):'Our dates and occasions'}
+ if(t==='cal'){const n=events.filter(e=>e.date>=today()).length;return n?arN(n,'upcoming','upcoming','2 upcoming'):'Our dates and occasions'}
  if(t==='us')return 'Points, notes and letters';
  if(t==='games')return 'Draw together and more games';
- if(t==='plans'){const n=plans.filter(x=>!x.done).length;return n?n+' waiting for us':'What we plan to do'}
+ if(t==='plans'){const n=plans.filter(x=>!x.done).length;return n?arN(n,'waiting for us','things waiting for us','2 things waiting for us'):'What we plan to do'}
  if(t==='stats')return 'Our story in numbers';
  if(t==='house')return 'Shopping, meals and reminders';
  if(t==='wish')return 'Date ideas, wishes and gifts';
@@ -3766,7 +3774,7 @@ function moodRender(){const box=$('#moodc');if(!box)return;const ws=G[me]==='f'?
  if(sg===mdSig)return;mdSig=sg;
  box.innerHTML=ws.map(w=>{const d=mdGet(w),mine=w===me,f=G[w]==='f';
   const nm=(WHO[w]||'')+(mine?' (you)':'');
-  if(!d)return '<button class="mdh'+(mine?' mine':'')+'" '+(mine?'data-mood="1"':'disabled')+'><span class="mn">'+esc(nm)+'</span><span class="me2 q">🙂</span><span class="ml">'+(mine?(f?'How are you feeling today?':'How are you feeling today?'):'Not '+(f?'set':'set')+' a mood'+(f?'':'ه'))+'</span><span class="mt">'+(mine?'Tap to choose':'&nbsp;')+'</span></button>';
+  if(!d)return '<button class="mdh'+(mine?' mine':'')+'" '+(mine?'data-mood="1"':'disabled')+'><span class="mn">'+esc(nm)+'</span><span class="me2 q">🙂</span><span class="ml">'+(mine?(f?'How are you feeling today?':'How are you feeling today?'):(f?'No mood set yet':'No mood set yet'))+'</span><span class="mt">'+(mine?'Tap to choose':'&nbsp;')+'</span></button>';
   return '<button class="mdh'+(mine?' mine':'')+'" '+(mine?'data-mood="1"':'disabled')+'>'+(mine?'<span class="med">✎</span>':'')+'<span class="mn">'+esc(nm)+'</span><span class="me2">'+MOODS[d.i][0]+'</span><span class="ml">'+esc(mdLbl(w,d.i))+'</span><span class="mt">'+esc(d.note||hm(d.t))+'</span></button>'}).join('')}
 function avImg(w){let u='';try{u=window.__hkAv?window.__hkAv.get(w):''}catch(x){}return typeof u==='string'&&u.startsWith('data:image/')?u:''}
 function avPaint(el,w){if(!el)return;const u=avImg(w);if(u){el.style.backgroundImage='url("'+u+'")';el.classList.add('hasav')}else{el.style.backgroundImage='';el.classList.remove('hasav')}}
@@ -4025,6 +4033,8 @@ render();
 </script>
 <script>
 /* ========== أقسام: بيتنا (المشتريات، طعام الأسبوع، التذكيرات) + أمنياتنا (أفكار السهرات، الأمنيات والهدايا) + المزاج ========== */
+function inDays(n){return n===1?'tomorrow':'in '+n+' days'}
+function lateDays(n){return 'Overdue by '+n+(n===1?' day':' days')}
 (function(){
 const A=()=>window.__app;const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4099,8 +4109,8 @@ function nextDue(r){if(!r.date)return null;let d=pdate(r.date);const t=new Date(
  return d}
 function dueInfo(r){const d=nextDue(r);if(!d)return {d:null,txt:'',cls:''};const t=new Date();t.setHours(0,0,0,0);const n=Math.round((d-t)/864e5);
  if(r.done&&r.repeat==='none')return {d,txt:'Done',cls:'ok'};
- if(n<0)return {d,txt:'Overdue by '+(-n)+' days',cls:'late'};if(n===0)return {d,txt:'Today',cls:'now'};if(n===1)return {d,txt:'Tomorrow',cls:'soon'};
- return {d,txt:'in '+n+' days',cls:n<=3?'soon':''}}
+ if(n<0)return {d,txt:lateDays(-n),cls:'late'};if(n===0)return {d,txt:'Today',cls:'now'};if(n===1)return {d,txt:'Tomorrow',cls:'soon'};
+ return {d,txt:inDays(n),cls:n<=3?'soon':''}}
 function renderRems(){const b=$('#hbody');
  const list=rems.map(r=>({r,i:dueInfo(r)})).sort((a,b)=>((a.r.done&&a.r.repeat==='none')-(b.r.done&&b.r.repeat==='none'))||((a.i.d||0)-(b.i.d||0)));
  b.innerHTML=list.length?list.map(({r,i})=>{const c=rcat(r.cat);const once=r.repeat==='none';
@@ -4141,8 +4151,8 @@ function addPlan(t){save(()=>db.collection('plans').add({title:t,cat:'out',when:
 function renderWishes(){const b=$('#wbody'),me=A().me,ot=other(me);
  const mine=wishes.filter(w=>w.by===me),theirs=wishes.filter(w=>w.by===ot);
  const card=(w,own)=>'<article class="card wishc'+(w.gotAt&&!own?' done':'')+'"><div class="body"><h3>'+esc(w.title)+'</h3><div class="meta">'+(w.price?'<span>'+esc(w.price)+'</span>':'')+(w.note?'<span>'+esc(w.note)+'</span>':'')+(w.link?'<a href="'+esc(w.link)+'" target="_blank" rel="noopener noreferrer">Link ↗</a>':'')+(!own&&w.reserved?'<span class="resv">🤫 Reserved by you</span>':'')+'</div></div>'+(own?'<button class="more" data-we="'+esc(w.id)+'" aria-label="Edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>':'<button class="chip" data-wr="'+esc(w.id)+'">'+(w.reserved?'Unreserve':'I will gift it 🎁')+'</button>')+'</article>';
- b.innerHTML='<div class="month">Wishes of '+esc(W(ot))+' <small>· '+(fem(ot)?'does not know':'does not know')+' what you reserve</small></div>'+(theirs.length?theirs.map(w=>card(w,false)).join(''):'<div class="empty" style="padding:18px">'+(fem(ot)?' ':' ')+esc(W(ot))+' has no wishes yet. '+(fem(ot)?'Remind her':'Remind him')+' gently 😉</div>')+
- '<div class="month">My wishes <small>· write what you wish for so '+esc(W(ot))+' knows what to gift you</small></div>'+mine.map(w=>card(w,true)).join('')+'<button class="btn pri" id="w-add" style="width:100%;margin-top:8px">+ New wish</button>'}
+ b.innerHTML='<div class="month">Wishes of '+esc(W(ot))+' <small>· '+(fem(ot)?(fem(me)?'she won’t know which ones you reserve':'she won’t know which ones you reserve'):(fem(me)?'he won’t know which ones you reserve':'he won’t know which ones you reserve'))+'</small></div>'+(theirs.length?theirs.map(w=>card(w,false)).join(''):'<div class="empty" style="padding:18px">'+(fem(ot)?' ':' ')+esc(W(ot))+' has no wishes yet. '+(fem(ot)?'Remind her':'Remind him')+' gently 😉</div>')+
+ '<div class="month">My wishes <small>· '+(fem(me)?'Write what you wish for':'Write what you wish for')+' '+(fem(ot)?'so {w} knows what to get you':'so {w} knows what to get you').replace('{w}',()=>esc(W(ot)))+'</small></div>'+mine.map(w=>card(w,true)).join('')+'<button class="btn pri" id="w-add" style="width:100%;margin-top:8px">+ New wish</button>'}
 function openWish(w){w=w||{};A().open('<h2>'+(w.id?'Edit wish':'New wish')+'</h2><form id="wf"><label class="l">What do you wish for?</label><input class="in" id="w-t" maxlength="80" required placeholder="e.g. sports watch, perfume, a book…" value="'+esc(w.title||'')+'"><div style="display:flex;gap:8px"><div style="flex:1"><label class="l">Approx. price</label><input class="in" id="w-p" maxlength="20" value="'+esc(w.price||'')+'"></div><div style="flex:1"><label class="l">Note</label><input class="in" id="w-n" maxlength="60" placeholder="Color, size…" value="'+esc(w.note||'')+'"></div></div><label class="l">Link (optional)</label><input class="in" id="w-l" type="url" dir="ltr" maxlength="300" placeholder="https://" value="'+esc(w.link||'')+'"><div class="acts"><button class="btn pri">Save</button>'+(w.id?'<button type="button" class="btn del" id="w-x">Delete</button>':'')+'</div></form>');
  $('#wf').addEventListener('submit',e=>{e.preventDefault();let l=$('#w-l').value.trim();if(l&&!/^https?:\/\//i.test(l))l='https://'+l;
   const d={title:$('#w-t').value.trim(),price:$('#w-p').value.trim(),note:$('#w-n').value.trim(),link:l,by:w.by||A().me,reserved:w.reserved||'',createdAt:w.createdAt||Date.now()};A().close();
@@ -4721,6 +4731,11 @@ const to=function(a,b){if(a&&typeof a==='object')S.scrollTo(a);else S.scrollTo(a
 if(!window.__hkDocTo)window.__hkDocTo=window.scrollTo.bind(window);window.scrollTo=to;window.scroll=to;
 window.scrollBy=function(a,b){if(a&&typeof a==='object')S.scrollBy(a);else S.scrollBy(a||0,b||0)};
 S.addEventListener('scroll',()=>window.dispatchEvent(new Event('scroll')),{passive:true});
+/* خلفية ناعمة ورا ساعة وبطارية الآيفون: بتبيّن بس لما ننزل بالصفحة، هيك النص ما بيختلط مع شريط الحالة.
+   أثناء التمرير منغيّر الشفافية بس (opacity) وبـ rAF */
+const sb=document.createElement('div');sb.id='hksb';document.body.appendChild(sb);
+let sbOn=false,sbQ=false;
+S.addEventListener('scroll',()=>{if(sbQ)return;sbQ=true;requestAnimationFrame(()=>{sbQ=false;const on=S.scrollTop>40;if(on!==sbOn){sbOn=on;sb.style.opacity=on?'1':'0'}})},{passive:true});
 })();
 
 /* ---------- الارتداد المطّاطي:

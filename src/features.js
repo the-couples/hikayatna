@@ -1,4 +1,6 @@
 /* ========== أقسام: بيتنا (المشتريات، طعام الأسبوع، التذكيرات) + أمنياتنا (أفكار السهرات، الأمنيات والهدايا) + المزاج ========== */
+function inDays(n){return n===1?'غدًا':'بعد '+(n===2?'يومين':n+' '+(n<=10?'أيام':'يومًا'))}
+function lateDays(n){return 'متأخر '+(n===1?'يوم واحد':n===2?'يومين':n+' '+(n<=10?'أيام':'يومًا'))}
 (function(){
 const A=()=>window.__app;const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -73,8 +75,8 @@ function nextDue(r){if(!r.date)return null;let d=pdate(r.date);const t=new Date(
  return d}
 function dueInfo(r){const d=nextDue(r);if(!d)return {d:null,txt:'',cls:''};const t=new Date();t.setHours(0,0,0,0);const n=Math.round((d-t)/864e5);
  if(r.done&&r.repeat==='none')return {d,txt:'تمّ',cls:'ok'};
- if(n<0)return {d,txt:'متأخر '+(-n)+' يوم',cls:'late'};if(n===0)return {d,txt:'اليوم',cls:'now'};if(n===1)return {d,txt:'غدًا',cls:'soon'};
- return {d,txt:'بعد '+n+' يوم',cls:n<=3?'soon':''}}
+ if(n<0)return {d,txt:lateDays(-n),cls:'late'};if(n===0)return {d,txt:'اليوم',cls:'now'};if(n===1)return {d,txt:'غدًا',cls:'soon'};
+ return {d,txt:inDays(n),cls:n<=3?'soon':''}}
 function renderRems(){const b=$('#hbody');
  const list=rems.map(r=>({r,i:dueInfo(r)})).sort((a,b)=>((a.r.done&&a.r.repeat==='none')-(b.r.done&&b.r.repeat==='none'))||((a.i.d||0)-(b.i.d||0)));
  b.innerHTML=list.length?list.map(({r,i})=>{const c=rcat(r.cat);const once=r.repeat==='none';
@@ -115,8 +117,8 @@ function addPlan(t){save(()=>db.collection('plans').add({title:t,cat:'out',when:
 function renderWishes(){const b=$('#wbody'),me=A().me,ot=other(me);
  const mine=wishes.filter(w=>w.by===me),theirs=wishes.filter(w=>w.by===ot);
  const card=(w,own)=>'<article class="card wishc'+(w.gotAt&&!own?' done':'')+'"><div class="body"><h3>'+esc(w.title)+'</h3><div class="meta">'+(w.price?'<span>'+esc(w.price)+'</span>':'')+(w.note?'<span>'+esc(w.note)+'</span>':'')+(w.link?'<a href="'+esc(w.link)+'" target="_blank" rel="noopener noreferrer">الرابط ↗</a>':'')+(!own&&w.reserved?'<span class="resv">🤫 حجزتها أنت</span>':'')+'</div></div>'+(own?'<button class="more" data-we="'+esc(w.id)+'" aria-label="تعديل"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>':'<button class="chip" data-wr="'+esc(w.id)+'">'+(w.reserved?'إلغاء الحجز':'سأهديها 🎁')+'</button>')+'</article>';
- b.innerHTML='<div class="month">أمنيات '+esc(W(ot))+' <small>· '+(fem(ot)?'لا تعلم':'لا يعلم')+' بما تحجزه</small></div>'+(theirs.length?theirs.map(w=>card(w,false)).join(''):'<div class="empty" style="padding:18px">'+(fem(ot)?'لم تكتب ':'لم يكتب ')+esc(W(ot))+' أمنيات بعد. '+(fem(ot)?'ذكّرها':'ذكّره')+' بلطف 😉</div>')+
- '<div class="month">أمنياتي <small>· اكتب ما تتمنّاه ليعرف '+esc(W(ot))+' ماذا يهديك</small></div>'+mine.map(w=>card(w,true)).join('')+'<button class="btn pri" id="w-add" style="width:100%;margin-top:8px">+ أمنية جديدة</button>'}
+ b.innerHTML='<div class="month">أمنيات '+esc(W(ot))+' <small>· '+(fem(ot)?(fem(me)?'لن تعرف ما تحجزينه':'لن تعرف ما تحجزه'):(fem(me)?'لن يعرف ما تحجزينه':'لن يعرف ما تحجزه'))+'</small></div>'+(theirs.length?theirs.map(w=>card(w,false)).join(''):'<div class="empty" style="padding:18px">'+(fem(ot)?'لم تكتب ':'لم يكتب ')+esc(W(ot))+' أمنيات بعد. '+(fem(ot)?'ذكّرها':'ذكّره')+' بلطف 😉</div>')+
+ '<div class="month">أمنياتي <small>· '+(fem(me)?'اكتبي ما تتمنّينه':'اكتب ما تتمنّاه')+' '+(fem(ot)?'لتعرف {w} ماذا تهديك':'ليعرف {w} ماذا يهديك').replace('{w}',()=>esc(W(ot)))+'</small></div>'+mine.map(w=>card(w,true)).join('')+'<button class="btn pri" id="w-add" style="width:100%;margin-top:8px">+ أمنية جديدة</button>'}
 function openWish(w){w=w||{};A().open('<h2>'+(w.id?'تعديل الأمنية':'أمنية جديدة')+'</h2><form id="wf"><label class="l">ماذا تتمنّى؟</label><input class="in" id="w-t" maxlength="80" required placeholder="مثلًا: ساعة رياضية، عطر، كتاب…" value="'+esc(w.title||'')+'"><div style="display:flex;gap:8px"><div style="flex:1"><label class="l">السعر التقريبي</label><input class="in" id="w-p" maxlength="20" value="'+esc(w.price||'')+'"></div><div style="flex:1"><label class="l">ملاحظة</label><input class="in" id="w-n" maxlength="60" placeholder="اللون، المقاس…" value="'+esc(w.note||'')+'"></div></div><label class="l">رابط (اختياري)</label><input class="in" id="w-l" type="url" dir="ltr" maxlength="300" placeholder="https://" value="'+esc(w.link||'')+'"><div class="acts"><button class="btn pri">احفظ</button>'+(w.id?'<button type="button" class="btn del" id="w-x">احذف</button>':'')+'</div></form>');
  $('#wf').addEventListener('submit',e=>{e.preventDefault();let l=$('#w-l').value.trim();if(l&&!/^https?:\/\//i.test(l))l='https://'+l;
   const d={title:$('#w-t').value.trim(),price:$('#w-p').value.trim(),note:$('#w-n').value.trim(),link:l,by:w.by||A().me,reserved:w.reserved||'',createdAt:w.createdAt||Date.now()};A().close();

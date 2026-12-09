@@ -63,3 +63,6 @@ html.skyoff .sky,html.skyoff .sky *{animation-play-state:paused!important}
 .onb{padding-top:calc(28px + env(safe-area-inset-top));padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 .onb.on{display:flex;flex-direction:column}
 .onb .box{margin:auto;width:100%}
+
+/* بيتنا: أسماء الأقسام الثلاثة على سطر واحد */
+.hseg button{white-space:nowrap;flex:1 1 auto;padding:0 6px;font-size:14px}

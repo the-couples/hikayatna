@@ -330,6 +330,11 @@ const to=function(a,b){if(a&&typeof a==='object')S.scrollTo(a);else S.scrollTo(a
 if(!window.__hkDocTo)window.__hkDocTo=window.scrollTo.bind(window);window.scrollTo=to;window.scroll=to;
 window.scrollBy=function(a,b){if(a&&typeof a==='object')S.scrollBy(a);else S.scrollBy(a||0,b||0)};
 S.addEventListener('scroll',()=>window.dispatchEvent(new Event('scroll')),{passive:true});
+/* خلفية ناعمة ورا ساعة وبطارية الآيفون: بتبيّن بس لما ننزل بالصفحة، هيك النص ما بيختلط مع شريط الحالة.
+   أثناء التمرير منغيّر الشفافية بس (opacity) وبـ rAF */
+const sb=document.createElement('div');sb.id='hksb';document.body.appendChild(sb);
+let sbOn=false,sbQ=false;
+S.addEventListener('scroll',()=>{if(sbQ)return;sbQ=true;requestAnimationFrame(()=>{sbQ=false;const on=S.scrollTop>40;if(on!==sbOn){sbOn=on;sb.style.opacity=on?'1':'0'}})},{passive:true});
 })();
 
 /* ---------- الارتداد المطّاطي:

@@ -24,6 +24,7 @@ for k in list(tr):
 missing=[k for k in keys if k not in tr]
 if missing: print('MISSING',len(missing),missing[:5]);sys.exit(1)
 src=open(D+'/merged.html',encoding='utf-8').read()
+ARDIG=str.maketrans('٠١٢٣٤٥٦٧٨٩','0123456789')
 def localize(s,li):
     out=[];pos=0
     for a,b,t in units(s):
@@ -32,7 +33,11 @@ def localize(s,li):
         new=[];p=0
         for x,y in chunks_of(t):
             k=t[x:y];v=tr.get(k,(k,k,k))[li]
+            # a fragment that continues a sentence (string starts with a space) starts lowercase in en/tr
+            if li>=1 and x>0 and t[:x].strip()=='' and '<' not in t[:x] and v[:1].isupper() and not v[:2].isupper():
+                v=({'I':'ı','İ':'i'}.get(v[0],v[0].lower()) if li==2 else v[0].lower())+v[1:]
             if li>=1: v=v.replace("'",'’')
+            else: v=v.translate(ARDIG)  # the app shows Western digits everywhere (dates, counters), so text does too
             if q in "'`" and q in v: v=v.replace(q,'’')
             new.append(t[p:x]);new.append(v);p=y
         new.append(t[p:]);out.append(''.join(new));pos=b
@@ -68,9 +73,13 @@ def ltr(x,lang,loc,man):
     x=re.sub(r"\((?:G\[[a-z.()]+\]==='f'|f)\?'ي':''\)","''",x)
     x=x.replace("+(f?'':'ي'),","+'',").replace("+(f?'':'ي'):","+'':")
     # count words: Arabic dual/plural rule only fits Arabic; English n!==1, Turkish keeps the singular after numbers
-    o2="function arN(n,a,b){return n+' '+(n>=3&&n<=10?b:a)}"
+    o2="function arN(n,a,b,d){return n===2&&d?d:n+' '+(n===0||n>=3&&n<=10?b:a)}"
     assert x.count(o2)==1
-    x=x.replace(o2,"function arN(n,a,b){return n+' '+(n===1?a:b)}" if lang=='en' else "function arN(n,a,b){return n+' '+a}")
+    x=x.replace(o2,"function arN(n,a,b,d){const w=n===1?a:b;return n+' '+w.charAt(0).toLowerCase()+w.slice(1)}" if lang=='en' else "function arN(n,a,b,d){return n+' '+a.charAt(0).toLocaleLowerCase('tr')+a.slice(1)}")
+    # day phrases: Arabic picks dual/plural forms; other languages need their own word order
+    x,c1=re.subn(r"function inDays\(n\)\{[^\n]*?\}\n",("function inDays(n){return n===1?'tomorrow':'in '+n+' days'}\n" if lang=='en' else "function inDays(n){return n===1?'yarın':n+' gün sonra'}\n"),x,count=1)
+    x,c2=re.subn(r"function lateDays\(n\)\{[^\n]*?\}\n",("function lateDays(n){return 'Overdue by '+n+(n===1?' day':' days')}\n" if lang=='en' else "function lateDays(n){return n+' gün gecikti'}\n"),x,count=1)
+    assert c1==1 and c2==1,'days'
     if lang=='tr':
         x,c=re.subn(r"\(e\.years===1\?' [^']*':' [^']*'\+e\.years\)","(' ('+e.years+'.)')",x)
         assert c>=1,'years'
