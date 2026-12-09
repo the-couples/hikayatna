@@ -2127,10 +2127,17 @@ $('#callmin').addEventListener('click',()=>callMin(true));$('#callpill').addEven
 const CALL_VC=f=>({facingMode:f||'user',width:{ideal:960},height:{ideal:540},frameRate:{ideal:24,max:30}});
 async function callGetMic(video){return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:video?CALL_VC(call&&call.face):false})}
 function callLocalPrev(){callVids()}
-function callVids(){if(!call||!call.video)return;const rv=$('#callrv'),lv=$('#calllv');const vt=call.stream&&call.stream.getVideoTracks()[0];
+/* iOS 27 (WebKit bug 330932): a <video> that already showed one camera stream paints the next one at ~56% size
+   in the middle of the screen. So a video element is used for one stream only: before giving it another
+   stream we swap in a fresh copy (same id, classes, inline style and drag position). */
+function vidSet(sel,st){let el=$(sel);if(!el||el.srcObject===st)return el;
+ if(st&&el._used){const n=document.createElement('video');n.id=el.id;n.className=el.className;const css=el.getAttribute('style');if(css)n.setAttribute('style',css);
+  n.setAttribute('playsinline','');n.playsInline=true;n.autoplay=true;n.muted=true;n.defaultMuted=true;n._x=el._x;n._y=el._y;try{el.srcObject=null}catch(x){}el.replaceWith(n);el=n}
+ el.srcObject=st;if(st)el._used=true;return el}
+function callVids(){if(!call||!call.video)return;const vt=call.stream&&call.stream.getVideoTracks()[0];
  if(!call.lStream||call.lStream.getVideoTracks()[0]!==vt)call.lStream=vt?new MediaStream([vt]):null;
  const sw=!!(call.sw&&call.rStream);const big=sw?call.lStream:(call.rStream||null),small=sw?call.rStream:call.lStream,mir=(call.face||'user')==='user';
- if(rv.srcObject!==big)rv.srcObject=big;if(lv.srcObject!==small)lv.srcObject=small;rv.classList.toggle('mir',sw&&mir);lv.classList.toggle('mir',!sw&&mir);$('#callv').classList.toggle('sw',sw);
+ const rv=vidSet('#callrv',big),lv=vidSet('#calllv',small);rv.classList.toggle('mir',sw&&mir);lv.classList.toggle('mir',!sw&&mir);$('#callv').classList.toggle('sw',sw);
  try{rv.play().catch(()=>{})}catch(x){}try{lv.play().catch(()=>{})}catch(x){}if($('#callv').classList.contains('min')&&!$('#callfl').hidden)callFlShow(true)}
 function callSwap(){if(!call||!call.video||!call.rStream)return;const v=$('#callv');if(!call.sw&&(v.classList.contains('camoff')||v.classList.contains('rvoff')))return;call.sw=!call.sw;
  const rv=$('#callrv'),lv=$('#calllv');[rv,lv].forEach(el=>{el.classList.remove('swp');void el.offsetWidth;el.classList.add('swp')});callVids();try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}}
@@ -2248,20 +2255,21 @@ async function callSetCam(face,force){if(!call||!call.video)return;try{const ns=
   call.stream=new MediaStream([...call.stream.getAudioTracks(),nt]);call.camOff=false;$('#callv').classList.remove('camoff');$('#callcam').setAttribute('aria-pressed','false');callLocalPrev();callDoc().update({['cam.'+me]:true}).catch(()=>{})}
  catch(x){if(!force)toast('تعذّر فتح الكاميرا')}}
 /* draggable self-view */
-(function(){const lv=$('#calllv');let d=null;let pos=null;try{pos=JSON.parse(localStorage.getItem('hl-pip')||'null')}catch(x){}
- const box=()=>{const v=$('#callv').getBoundingClientRect(),cs=getComputedStyle(document.documentElement);return{W:v.width,H:v.height,w:lv.offsetWidth,h:lv.offsetHeight}};
- const place=(x,y,save)=>{const b=box(),m=10,top=m+(parseFloat(getComputedStyle($('#callv')).paddingTop)||0)*0.15;x=Math.max(m,Math.min(b.W-b.w-m,x));y=Math.max(m+20,Math.min(b.H-b.h-m,y));lv.style.left='0';lv.style.top='0';lv.style.bottom='auto';lv.style.translate=x+'px '+y+'px';lv._x=x;lv._y=y;if(save){pos={fx:x/(b.W-b.w),fy:y/(b.H-b.h)};try{localStorage.setItem('hl-pip',JSON.stringify(pos))}catch(e){}}};
+(function(){let d=null;const L=()=>$('#calllv');let pos=null;try{pos=JSON.parse(localStorage.getItem('hl-pip')||'null')}catch(x){}
+ const box=()=>{const lv=L();const v=$('#callv').getBoundingClientRect(),cs=getComputedStyle(document.documentElement);return{W:v.width,H:v.height,w:lv.offsetWidth,h:lv.offsetHeight}};
+ const place=(x,y,save)=>{const lv=L();const b=box(),m=10,top=m+(parseFloat(getComputedStyle($('#callv')).paddingTop)||0)*0.15;x=Math.max(m,Math.min(b.W-b.w-m,x));y=Math.max(m+20,Math.min(b.H-b.h-m,y));lv.style.left='0';lv.style.top='0';lv.style.bottom='auto';lv.style.translate=x+'px '+y+'px';lv._x=x;lv._y=y;if(save){pos={fx:x/(b.W-b.w),fy:y/(b.H-b.h)};try{localStorage.setItem('hl-pip',JSON.stringify(pos))}catch(e){}}};
  window.callPipRestore=()=>{if(!pos)return;requestAnimationFrame(()=>{const b=box();if(!b.w)return;place(pos.fx*(b.W-b.w),pos.fy*(b.H-b.h))})};
  addEventListener('resize',()=>{if(call&&call.video)callPipRestore()});
- lv.addEventListener('pointerdown',e=>{if(!$('#callv').classList.contains('rv'))return;e.preventDefault();e.stopPropagation();const r=lv.getBoundingClientRect(),v=$('#callv').getBoundingClientRect();d={id:e.pointerId,sx:e.clientX,sy:e.clientY,st:performance.now(),ox:e.clientX-(lv._x!=null&&lv.style.translate?lv._x:r.left-v.left),oy:e.clientY-(lv._y!=null&&lv.style.translate?lv._y:r.top-v.top),vx:0,vy:0,lx:e.clientX,ly:e.clientY,lt:performance.now()};lv.classList.remove('snap');lv.classList.add('drag');try{lv.setPointerCapture(e.pointerId)}catch(x){}});
- lv.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const t=performance.now(),dt=Math.max(1,t-d.lt);d.vx=(e.clientX-d.lx)/dt;d.vy=(e.clientY-d.ly)/dt;d.lx=e.clientX;d.ly=e.clientY;d.lt=t;place(e.clientX-d.ox,e.clientY-d.oy)});
- const up=e=>{if(!d||e.pointerId!==d.id)return;if(e.type==='pointerup'&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<8&&performance.now()-d.st<400){lv.classList.remove('drag');d=null;callSwap();return}const x=lv._x||0,y=lv._y||0;lv.classList.remove('drag');lv.classList.add('snap');{const b=box(),px=x+d.vx*160;place(px+b.w/2<b.W/2?0:b.W,y+d.vy*120,true)}d=null;setTimeout(()=>lv.classList.remove('snap'),300)};
- lv.addEventListener('pointerup',up);lv.addEventListener('pointercancel',up)})();
+ const cv=$('#callv');
+ cv.addEventListener('pointerdown',e=>{const lv=e.target.closest&&e.target.closest('#calllv');if(!lv)return;if(!cv.classList.contains('rv'))return;e.preventDefault();e.stopPropagation();const r=lv.getBoundingClientRect(),v=$('#callv').getBoundingClientRect();d={id:e.pointerId,sx:e.clientX,sy:e.clientY,st:performance.now(),ox:e.clientX-(lv._x!=null&&lv.style.translate?lv._x:r.left-v.left),oy:e.clientY-(lv._y!=null&&lv.style.translate?lv._y:r.top-v.top),vx:0,vy:0,lx:e.clientX,ly:e.clientY,lt:performance.now()};lv.classList.remove('snap');lv.classList.add('drag');try{lv.setPointerCapture(e.pointerId)}catch(x){}});
+ cv.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const t=performance.now(),dt=Math.max(1,t-d.lt);d.vx=(e.clientX-d.lx)/dt;d.vy=(e.clientY-d.ly)/dt;d.lx=e.clientX;d.ly=e.clientY;d.lt=t;place(e.clientX-d.ox,e.clientY-d.oy)});
+ const up=e=>{if(!d||e.pointerId!==d.id)return;const lv=L();if(e.type==='pointerup'&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<8&&performance.now()-d.st<400){lv.classList.remove('drag');d=null;callSwap();return}const x=lv._x||0,y=lv._y||0;lv.classList.remove('drag');lv.classList.add('snap');{const b=box(),px=x+d.vx*160;place(px+b.w/2<b.W/2?0:b.W,y+d.vy*120,true)}d=null;setTimeout(()=>lv.classList.remove('snap'),300)};
+ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up)})();
 
-function callFlShow(on){const f=$('#callfl');if(!f)return;const v=$('#callflv'),m=$('#callflm');
- if(!on||!call||!call.video){if(f.hidden)return;f.classList.remove('on');setTimeout(()=>{if(!f.classList.contains('on')){f.hidden=true;v.srcObject=null;m.srcObject=null}},260);return}
- const r=call.rStream||null,l=call.lStream||null,big=r||l;if(v.srcObject!==big)v.srcObject=big;v.classList.toggle('mir',!r&&(call.face||'user')==='user');
- const sm=r?l:null;if(m.srcObject!==sm)m.srcObject=sm;m.hidden=!sm;m.classList.toggle('mir',(call.face||'user')==='user');
+function callFlShow(on){const f=$('#callfl');if(!f)return;
+ if(!on||!call||!call.video){if(f.hidden)return;f.classList.remove('on');setTimeout(()=>{if(!f.classList.contains('on')){f.hidden=true;vidSet('#callflv',null);vidSet('#callflm',null)}},260);return}
+ const r=call.rStream||null,l=call.lStream||null,big=r||l;const v=vidSet('#callflv',big);v.classList.toggle('mir',!r&&(call.face||'user')==='user');
+ const sm=r?l:null;const m=vidSet('#callflm',sm);m.hidden=!sm;m.classList.toggle('mir',(call.face||'user')==='user');
  try{v.play().catch(()=>{})}catch(x){}try{sm&&m.play().catch(()=>{})}catch(x){}
  const was=f.hidden;f.hidden=false;callFlPlace(null,false);if(was)requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.add('on')));else f.classList.add('on')}
 let callFlC=(()=>{try{return localStorage.getItem('hl-flc')||'bl'}catch(x){return 'bl'}})();
