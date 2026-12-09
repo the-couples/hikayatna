@@ -1521,7 +1521,7 @@ function renderMoments(){queueFeed();
   const d=pd(m.date),mk=String(m.date).slice(0,7);
   if(mk!==last){out+='<div class="month">'+d.toLocaleDateString(L,{month:'long',year:'numeric'})+'</div>';last=mk}
   const c=cat(m.cat);
-  out+='<article class="card"><div class="date"><b>'+d.getDate()+'</b><span>'+d.toLocaleDateString(L,{weekday:'short'})+'</span></div><div class="body"><h3>'+esc(m.title)+'</h3><div class="meta"><span class="tag"><i class="dot" style="background:'+c.c+'"></i>'+catLbl(m)+'</span><span>'+esc(WHO[m.who]||'Together')+'</span>'+hearts(Math.min(5,Math.max(0,Number(m.rating)||0)))+'</div>'+(m.note?'<p class="note">'+esc(m.note)+'</p>':'')+(m.by?'<div class="small" style="margin-top:6px">'+(G[m.by]==='f'?'added by ':'added by ')+esc(WHO[m.by]||'')+'</div>':'')+'</div>'+(m.cat==='sport'&&!woMine(m)?'':'<button class="more" data-edit="'+esc(m.id)+'" aria-label="Edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>')+'</article>';
+  out+='<article class="card"><div class="date"><b>'+d.getDate()+'</b><span>'+d.toLocaleDateString(L,{weekday:'short'})+'</span></div><div class="body"><h3>'+esc(woTitle(m))+'</h3><div class="meta"><span class="tag"><i class="dot" style="background:'+c.c+'"></i>'+catLbl(m)+'</span><span>'+esc(WHO[m.who]||'Together')+'</span>'+hearts(Math.min(5,Math.max(0,Number(m.rating)||0)))+'</div>'+(m.note?'<p class="note">'+esc(m.note)+'</p>':'')+(m.by?'<div class="small" style="margin-top:6px">'+(G[m.by]==='f'?'added by ':'added by ')+esc(WHO[m.by]||'')+'</div>':'')+'</div>'+(m.cat==='sport'&&!woMine(m)?'':'<button class="more" data-edit="'+esc(m.id)+'" aria-label="Edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>')+'</article>';
  }
  $('#list').innerHTML=out;
 }
@@ -2023,7 +2023,7 @@ function renderChat(){chBadge();if(!chOpen)return;if(swBusy){swPend=true;return}
   const k=kOf(m);if(chUnreadKey&&k===chUnreadKey)items.push({k:'unread',h:'<div class="chunread"><span>New messages</span></div>'});
   items.push({k:'m:'+k,h:chMsgHtml(m,prevBy,oread),a:1});
   if(lastRead&&m===lastRead)items.push({k:'read',h:'<div class="chread">'+(m.aud?(m.played?'Seen and played ✓✓':'Seen ✓✓ · not played yet'):'Seen ✓✓')+'</div>',a:1});prevBy=m.by});
- if(chTypingShown)items.push({k:'typing',h:chTypingShown==='rec'?'<div class="cm cot tyrow"><div class="cb tyb recb"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span> '+(G[other(me)]==='f'?'is recording':'is recording')+' a voice message</span><i></i><i></i><i></i></div></div>':'<div class="cm cot tyrow"><div class="cb tyb"><i></i><i></i><i></i></div></div>',a:1});
+ if(chTypingShown)items.push({k:'typing',h:chTypingShown==='rec'?'<div class="cm cot tyrow"><div class="cb tyb recb"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>'+(G[other(me)]==='f'?'Recording a voice message…':'Recording a voice message…')+'</span><i></i><i></i><i></i></div></div>':'<div class="cm cot tyrow"><div class="cb tyb"><i></i><i></i><i></i></div></div>',a:1});
  const first=chFirst,oldH=chl.scrollHeight;chGrowTop=false;
  /* الرسالة اللي عم تشوفها بتضل بمكانها مهما انضاف فوقها: الفرق بينمسح من المساحة الفاضية، فما منغيّر مكان التمرير (وما بيوقف السحب) */
  let ak=null,ay=0;if(!first&&!near&&!chKeep){const st=chl.scrollTop;for(const el of chl.children){const k=el.dataset.k;if(!k||k.slice(0,2)!=='m:')continue;if(el.offsetTop+el.offsetHeight>st){ak=k;ay=el.offsetTop;break}}}
@@ -3133,7 +3133,7 @@ function renderStats(){
  '<div class="sec"><h2>Last 6 months</h2>'+rows(months)+'</div>'+
  '<div class="sec"><h2>What we love doing</h2>'+rows(cats)+'</div>'+
  '<div class="sec"><h2>Who logs more</h2>'+rows([[WHO.hassan,moments.filter(m=>m.by==='hassan').length],[WHO.leen,moments.filter(m=>m.by==='leen').length]])+'<div class="small">and you completed '+done+' of '+plans.length+' of your plans</div></div>'+
- (best.length?'<div class="sec"><h2>Best moments</h2>'+best.map(m=>'<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>'+esc(m.title)+'</span><span class="n">'+pd(m.date).toLocaleDateString(L,{day:'numeric',month:'short'})+'</span></div>').join('')+'</div>':'');
+ (best.length?'<div class="sec"><h2>Best moments</h2>'+best.map(m=>'<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>'+esc(woTitle(m))+'</span><span class="n">'+pd(m.date).toLocaleDateString(L,{day:'numeric',month:'short'})+'</span></div>').join('')+'</div>':'');
 }
 
 function render(){try{window.__extRender&&window.__extRender()}catch(x){}renderHead();renderFilters();renderMoments();renderPlans();renderStats();renderFit();renderUs();renderCal();renderAlbum();renderGames()}
@@ -3404,7 +3404,7 @@ function onDay(e,ds){
  if(e.date.slice(5)!==ds.slice(5))return false;
  const y=Number(ds.slice(0,4))-Number(e.date.slice(0,4));return e.ann?y>0:y>=0;
 }
-function label(e,ds){const y=Number(ds.slice(0,4))-Number(String(e.date).slice(0,4));return e.title+(e.age?' ('+y+')':e.ann?' · '+y+(y===1?' year':' years'):'')}
+function label(e,ds){const y=Number(ds.slice(0,4))-Number(String(e.date).slice(0,4));return e.title+(e.age?' ('+y+')':e.ann?' '+(y===1?'· 1 year':y===2?'· 2 years':y<=10?'· {n} years':'· {n} years').replace('{n}',y):'')}
 function renderCal(){queueFeed();
  const el=$('#cal');if(!el)return;
  const t=pd(today());if(!calM)calM=new Date(t.getFullYear(),t.getMonth(),1);
@@ -3426,7 +3426,7 @@ function renderCal(){queueFeed();
  el.innerHTML=g;
 }
 function evRow(e,ds,k){
- const cd=k==null?(e.time?'<b>'+esc(e.time)+'</b>':'<b>·</b>'):k===0?'<b>Today</b>':k===1?'<b>Tomorrow</b>':'in<b>'+k+'</b>days';
+ const cd=k==null?(e.time?'<b>'+esc(e.time)+'</b>':'<b>·</b>'):k===0?'<b>Today</b>':k===1?'<b>Tomorrow</b>':'in<b>'+k+'</b>'+(k>10?'days':'days');
  return '<div class="evr"><div class="cd">'+cd+'</div><div class="body"><h3 style="font-size:16px;margin:0"><i class="dot" style="display:inline-block;background:'+e.c+';margin-inline-end:6px"></i>'+esc(label(e,ds))+'</h3><div class="small" style="margin:2px 0 0">'+pd(ds).toLocaleDateString(L,{weekday:'short',day:'numeric',month:'short'})+(e.time?' · '+esc(e.time):'')+(e.kind==='other'&&e.kindOther?' · '+esc(e.kindOther):'')+(e.yearly&&!e.auto?' · yearly':'')+(e.note?' · '+esc(e.note):'')+'</div></div>'+(e.auto?'':'<button class="more" data-eedit="'+esc(e.id)+'" aria-label="Edit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>')+'</div>';
 }
 function openEvent(e,day){
