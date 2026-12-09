@@ -24,6 +24,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     private var routeObserver: NSObjectProtocol?
     // ring-back tone while calling (message "hkaudio" {ring:true/false}); played here because iOS blocks it in the page
     private var ringPlayer: AVAudioPlayer?
+    private var interruptObserver: NSObjectProtocol?
     private var ringWanted = false
 
     override func capacitorDidLoad() {
@@ -36,13 +37,21 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         routeObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
         ) { [weak self] note in
-            if self?.callOn == true {
+if self?.callOn == true {
                 let why = (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt) ?? 0
                 Self.logRoute("change reason=\(why)")
             }
             // WebKit may reset the audio session when the microphone starts: put our choice back
             guard let self = self, self.callOn else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self.applyCallRoute(onlyIfWrong: true); self.keepRingback() }
+        }
+        interruptObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            guard self?.callOn == true else { return }
+            let t = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) ?? 9
+            Self.logRoute("interruption type=\(t)")
+            if t == 0 { self?.keepRingback() }
         }
         hideKeyboardAccessoryBar(wv)
         kbObserver = NotificationCenter.default.addObserver(
@@ -59,14 +68,18 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     deinit {
         if let o = kbObserver { NotificationCenter.default.removeObserver(o) }
         if let o = routeObserver { NotificationCenter.default.removeObserver(o) }
+        if let o = interruptObserver { NotificationCenter.default.removeObserver(o) }
         offsetObserver?.invalidate()
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         if message.name == "hkaudio", let body = message.body as? [String: Any] {
+            if let line = body["log"] as? String { print("HKLOG \(line)"); return }
             if let ring = body["ring"] as? Bool {
                 ringWanted = ring
-                if ring { startRingback() } else { stopRingback() }
+                if ring {
+                    if let p = ringPlayer { if !p.isPlaying { p.play() } } else { startRingback() }
+                } else { stopRingback() }
                 return
             }
             let on = body["on"] as? Bool ?? false
@@ -78,7 +91,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
             if on {
                 applyCallRoute(onlyIfWrong: false)
                 // the player may look "playing" but be silenced by the session change: restart it
-                if ringWanted { startRingback() }
+                if ringWanted { keepRingback() }
                 // the microphone may start a moment later and change the session: apply again
                 for t in [0.4, 1.2, 2.5] {
                     DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in self?.applyCallRoute(onlyIfWrong: true); self?.keepRingback() }
@@ -126,13 +139,20 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
             if callSpk == onSpeaker && s.category == .playAndRecord { return }
         }
         do {
-            var opts: AVAudioSession.CategoryOptions = [.allowBluetooth, .allowBluetoothA2DP]
-            if callSpk { opts.insert(.defaultToSpeaker) }
-            if s.category != .playAndRecord || s.categoryOptions != opts || s.mode != .voiceChat {
+            // mixWithOthers: WebKit runs the call's mic/camera in its own process with its own audio session; without it our
+            // session (ring-back player) and WebKit's kept interrupting each other every few seconds: the camera preview
+            // froze and the ring-back started over again and again.
+            var opts: AVAudioSession.CategoryOptions = [.allowBluetooth, .allowBluetoothA2DP, .mixWithOthers]
+            // no .defaultToSpeaker: the speaker is chosen with overrideOutputAudioPort below, so switching
+            // speaker <-> earpiece never has to change the category (which would restart WebKit's capture)
+            // Once WebKit has the mic/camera open it owns the session (playAndRecord): changing its mode or options
+            // here restarts WebKit's capture, which froze the camera preview and stalled the page during video calls.
+            // So only set the category when nobody has set it yet; the speaker/earpiece choice is the output override below.
+            if s.category != .playAndRecord || !s.categoryOptions.contains(.mixWithOthers) {
                 try s.setCategory(.playAndRecord, mode: .voiceChat, options: opts)
             }
             if !external { try s.overrideOutputAudioPort(callSpk ? .speaker : .none) }
-            try s.setActive(true)
+            if !onlyIfWrong { try s.setActive(true) }
             Self.logRoute("applied want=\(callSpk ? "speaker" : "earpiece")")
         } catch {
             print("hkaudio route error: \(error)")
@@ -160,7 +180,10 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     /// Switching earpiece / speaker changes the audio session, which stops the player: start it again if still ringing.
     private func keepRingback() {
         guard ringWanted, callOn else { return }
-        if let p = ringPlayer, p.isPlaying { return }
+        if let p = ringPlayer {
+            if !p.isPlaying { p.play() }
+            return
+        }
         startRingback()
     }
 
