@@ -2,6 +2,7 @@ import UIKit
 import WebKit
 import Capacitor
 import AVFoundation
+import AVKit
 
 /// Root view controller (created by SceneDelegate).
 /// The page itself scrolls inside a web container (#hkscr), which gets the
@@ -26,6 +27,8 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     private var ringPlayer: AVAudioPlayer?
     private var interruptObserver: NSObjectProtocol?
     private var ringWanted = false
+    // video calls: the partner's video in a system floating window when the user leaves the app (message "hkpip")
+    private let pip = CallPip()
 
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
@@ -39,6 +42,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         wv.scrollView.alwaysBounceVertical = false
         wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkkb")
         wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkaudio")
+        wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkpip")
         routeObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
         ) { [weak self] note in
@@ -78,6 +82,11 @@ if self?.callOn == true {
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "hkpip", let body = message.body as? [String: Any] {
+            if let f = body["f"] as? String { pip.frame(f); return }
+            if let on = body["on"] as? Bool { if on { pip.start(in: view) } else { pip.stop() } }
+            return
+        }
         if message.name == "hkaudio", let body = message.body as? [String: Any] {
             if let line = body["log"] as? String { print("HKLOG \(line)"); return }
             if let ring = body["ring"] as? Bool {
@@ -242,5 +251,104 @@ private class WeakScriptHandler: NSObject, WKScriptMessageHandler {
     init(_ target: WKScriptMessageHandler) { self.target = target }
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
         target?.userContentController(c, didReceive: m)
+    }
+}
+
+/// Picture in picture for video calls. The page sends the partner's video as JPEG frames; they are shown in an
+/// AVSampleBufferDisplayLayer inside the system video-call PiP window, which starts by itself when the user
+/// swipes out of the app (canStartPictureInPictureAutomaticallyFromInline) and closes when they come back.
+final class CallPip: NSObject, AVPictureInPictureControllerDelegate {
+    private final class LayerView: UIView {
+        override class var layerClass: AnyClass { AVSampleBufferDisplayLayer.self }
+        var sbl: AVSampleBufferDisplayLayer { layer as! AVSampleBufferDisplayLayer }
+    }
+    private var ctl: AVPictureInPictureController?
+    private var source: UIView?
+    private var content: LayerView?
+    private var lastSize = CGSize.zero
+    private let queue = DispatchQueue(label: "hk.pip.decode")
+
+    func start(in host: UIView) {
+        guard ctl == nil, AVPictureInPictureController.isPictureInPictureSupported() else {
+            print("HKPIP not started: supported=\(AVPictureInPictureController.isPictureInPictureSupported()) running=\(ctl != nil)"); return
+        }
+        // the window grows out of / shrinks back into this view: the whole screen, behind the page
+        let src = UIView(frame: host.bounds)
+        src.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        src.isUserInteractionEnabled = false
+        host.insertSubview(src, at: 0)
+        let vc = AVPictureInPictureVideoCallViewController()
+        vc.preferredContentSize = CGSize(width: 9, height: 16)
+        let lv = LayerView(frame: vc.view.bounds)
+        lv.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        lv.sbl.videoGravity = .resizeAspectFill
+        lv.backgroundColor = .black
+        vc.view.addSubview(lv)
+        let c = AVPictureInPictureController(contentSource: .init(activeVideoCallSourceView: src, contentViewController: vc))
+        c.canStartPictureInPictureAutomaticallyFromInline = true
+        c.delegate = self
+        ctl = c; source = src; content = lv; lastSize = .zero
+        print("HKPIP start possible=\(c.isPictureInPicturePossible)")
+    }
+
+    func stop() {
+        ctl?.stopPictureInPicture()
+        ctl?.delegate = nil
+        ctl = nil
+        content?.sbl.flushAndRemoveImage()
+        content = nil
+        source?.removeFromSuperview()
+        source = nil
+    }
+
+    func frame(_ dataURL: String) {
+        guard ctl != nil, let comma = dataURL.firstIndex(of: ",") else { return }
+        let b64 = String(dataURL[dataURL.index(after: comma)...])
+        queue.async { [weak self] in
+            guard let data = Data(base64Encoded: b64), let img = UIImage(data: data)?.cgImage,
+                  let sb = Self.sampleBuffer(img) else { return }
+            DispatchQueue.main.async {
+                guard let self = self, let lv = self.content, let c = self.ctl else { return }
+                let size = CGSize(width: img.width, height: img.height)
+                if size != self.lastSize, let vc = c.contentSource?.activeVideoCallContentViewController {
+                    self.lastSize = size; vc.preferredContentSize = size
+                }
+                if lv.sbl.status == .failed { lv.sbl.flush() }
+                lv.sbl.enqueue(sb)
+            }
+        }
+    }
+
+    private static func sampleBuffer(_ img: CGImage) -> CMSampleBuffer? {
+        let w = img.width, h = img.height
+        var pb: CVPixelBuffer?
+        let attrs = [kCVPixelBufferCGImageCompatibilityKey: true, kCVPixelBufferCGBitmapContextCompatibilityKey: true,
+                     kCVPixelBufferIOSurfacePropertiesKey: [:] as [String: Any]] as CFDictionary
+        guard CVPixelBufferCreate(nil, w, h, kCVPixelFormatType_32BGRA, attrs, &pb) == kCVReturnSuccess, let buf = pb else { return nil }
+        CVPixelBufferLockBaseAddress(buf, [])
+        let ctx = CGContext(data: CVPixelBufferGetBaseAddress(buf), width: w, height: h, bitsPerComponent: 8,
+                            bytesPerRow: CVPixelBufferGetBytesPerRow(buf), space: CGColorSpaceCreateDeviceRGB(),
+                            bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+        ctx?.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+        CVPixelBufferUnlockBaseAddress(buf, [])
+        var fmt: CMVideoFormatDescription?
+        guard CMVideoFormatDescriptionCreateForImageBuffer(allocator: nil, imageBuffer: buf, formatDescriptionOut: &fmt) == noErr, let f = fmt else { return nil }
+        var timing = CMSampleTimingInfo(duration: .invalid, presentationTimeStamp: CMClockGetTime(CMClockGetHostTimeClock()), decodeTimeStamp: .invalid)
+        var sb: CMSampleBuffer?
+        guard CMSampleBufferCreateReadyWithImageBuffer(allocator: nil, imageBuffer: buf, formatDescription: f, sampleTiming: &timing, sampleBufferOut: &sb) == noErr, let out = sb else { return nil }
+        if let arr = CMSampleBufferGetSampleAttachmentsArray(out, createIfNecessary: true), CFArrayGetCount(arr) > 0 {
+            let dict = unsafeBitCast(CFArrayGetValueAtIndex(arr, 0), to: CFMutableDictionary.self)
+            CFDictionarySetValue(dict, Unmanaged.passUnretained(kCMSampleAttachmentKey_DisplayImmediately).toOpaque(),
+                                 Unmanaged.passUnretained(kCFBooleanTrue).toOpaque())
+        }
+        return out
+    }
+
+    func pictureInPictureController(_ c: AVPictureInPictureController, failedToStartPictureInPictureWithError error: Error) {
+        print("HKPIP failed \(error)")
+    }
+    func pictureInPictureControllerDidStartPictureInPicture(_ c: AVPictureInPictureController) { print("HKPIP started") }
+    func pictureInPictureController(_ c: AVPictureInPictureController, restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completionHandler: @escaping (Bool) -> Void) {
+        completionHandler(true)
     }
 }
