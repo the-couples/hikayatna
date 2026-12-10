@@ -88,7 +88,7 @@ if self?.callOn == true {
             return
         }
         if message.name == "hkaudio", let body = message.body as? [String: Any] {
-            if let line = body["log"] as? String { print("HKLOG \(line)"); return }
+            if let line = body["log"] as? String { CallPip.log("HKLOG \(line)"); return }
             if let ring = body["ring"] as? Bool {
                 ringWanted = ring
                 if ring {
@@ -258,6 +258,18 @@ private class WeakScriptHandler: NSObject, WKScriptMessageHandler {
 /// AVSampleBufferDisplayLayer inside the system video-call PiP window, which starts by itself when the user
 /// swipes out of the app (canStartPictureInPictureAutomaticallyFromInline) and closes when they come back.
 final class CallPip: NSObject, AVPictureInPictureControllerDelegate {
+    /// Debug notes, also kept in Documents/hkpip.log (last ~200 KB) so they can be pulled from the phone after a test.
+    static func log(_ line: String) {
+        print(line)
+        let f = DateFormatter(); f.dateFormat = "HH:mm:ss.SSS"
+        guard let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first,
+              let d = (f.string(from: Date()) + " " + line + "\n").data(using: .utf8) else { return }
+        let url = dir.appendingPathComponent("hkpip.log")
+        if let h = try? FileHandle(forWritingTo: url) {
+            if (try? h.seekToEnd()) ?? 0 > 200_000 { try? h.truncate(atOffset: 0) }
+            h.write(d); try? h.close()
+        } else { try? d.write(to: url) }
+    }
     private final class LayerView: UIView {
         override class var layerClass: AnyClass { AVSampleBufferDisplayLayer.self }
         var sbl: AVSampleBufferDisplayLayer { layer as! AVSampleBufferDisplayLayer }
@@ -267,10 +279,13 @@ final class CallPip: NSObject, AVPictureInPictureControllerDelegate {
     private var content: LayerView?
     private var lastSize = CGSize.zero
     private let queue = DispatchQueue(label: "hk.pip.decode")
+    private var possibleObs: NSKeyValueObservation?
+    private var bgObs: NSObjectProtocol?
+    private var frames = 0
 
     func start(in host: UIView) {
         guard ctl == nil, AVPictureInPictureController.isPictureInPictureSupported() else {
-            print("HKPIP not started: supported=\(AVPictureInPictureController.isPictureInPictureSupported()) running=\(ctl != nil)"); return
+            CallPip.log("HKPIP not started: supported=\(AVPictureInPictureController.isPictureInPictureSupported()) running=\(ctl != nil)"); return
         }
         // the window grows out of / shrinks back into this view: the whole screen, behind the page
         let src = UIView(frame: host.bounds)
@@ -288,10 +303,18 @@ final class CallPip: NSObject, AVPictureInPictureControllerDelegate {
         c.canStartPictureInPictureAutomaticallyFromInline = true
         c.delegate = self
         ctl = c; source = src; content = lv; lastSize = .zero
-        print("HKPIP start possible=\(c.isPictureInPicturePossible)")
+        possibleObs = c.observe(\.isPictureInPicturePossible, options: [.new]) { c, _ in CallPip.log("HKPIP possible=\(c.isPictureInPicturePossible)") }
+        bgObs = NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            let a = AVAudioSession.sharedInstance()
+            CallPip.log("HKPIP background: possible=\(self?.ctl?.isPictureInPicturePossible ?? false) active=\(self?.ctl?.isPictureInPictureActive ?? false) layer=\(self?.content?.sbl.status.rawValue ?? -1) cat=\(a.category.rawValue) otherAudio=\(a.isOtherAudioPlaying) frames=\(self?.frames ?? 0)")
+        }
+        CallPip.log("HKPIP start possible=\(c.isPictureInPicturePossible)")
     }
 
     func stop() {
+        CallPip.log("HKPIP stop frames=\(frames)")
+        possibleObs = nil
+        if let o = bgObs { NotificationCenter.default.removeObserver(o); bgObs = nil }
         ctl?.stopPictureInPicture()
         ctl?.delegate = nil
         ctl = nil
@@ -315,6 +338,8 @@ final class CallPip: NSObject, AVPictureInPictureControllerDelegate {
                 }
                 if lv.sbl.status == .failed { lv.sbl.flush() }
                 lv.sbl.enqueue(sb)
+                self.frames += 1
+                if self.frames % 60 == 1 { CallPip.log("HKPIP frame \(self.frames) \(Int(size.width))x\(Int(size.height)) layer=\(lv.sbl.status.rawValue) err=\(String(describing: lv.sbl.error))") }
             }
         }
     }
@@ -345,9 +370,9 @@ final class CallPip: NSObject, AVPictureInPictureControllerDelegate {
     }
 
     func pictureInPictureController(_ c: AVPictureInPictureController, failedToStartPictureInPictureWithError error: Error) {
-        print("HKPIP failed \(error)")
+        CallPip.log("HKPIP failed \(error)")
     }
-    func pictureInPictureControllerDidStartPictureInPicture(_ c: AVPictureInPictureController) { print("HKPIP started") }
+    func pictureInPictureControllerDidStartPictureInPicture(_ c: AVPictureInPictureController) { CallPip.log("HKPIP started") }
     func pictureInPictureController(_ c: AVPictureInPictureController, restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completionHandler: @escaping (Bool) -> Void) {
         completionHandler(true)
     }
