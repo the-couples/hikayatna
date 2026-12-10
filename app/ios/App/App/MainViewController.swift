@@ -281,6 +281,8 @@ final class CallPip: NSObject, AVPictureInPictureControllerDelegate {
     private let queue = DispatchQueue(label: "hk.pip.decode")
     private var possibleObs: NSKeyValueObservation?
     private var bgObs: NSObjectProtocol?
+    private var resignObs: NSObjectProtocol?
+    private var activeObs: NSObjectProtocol?
     private var frames = 0
 
     func start(in host: UIView) {
@@ -304,6 +306,18 @@ final class CallPip: NSObject, AVPictureInPictureControllerDelegate {
         c.delegate = self
         ctl = c; source = src; content = lv; lastSize = .zero
         possibleObs = c.observe(\.isPictureInPicturePossible, options: [.new]) { c, _ in CallPip.log("HKPIP possible=\(c.isPictureInPicturePossible)") }
+        // iOS did not start it by itself during a call (WebKit plays the call audio in its own process), so start it
+        // ourselves the moment the user starts leaving the app, and close it when they come back
+        resignObs = NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let c = self?.ctl, !c.isPictureInPictureActive else { return }
+            CallPip.log("HKPIP resign: start possible=\(c.isPictureInPicturePossible)")
+            c.startPictureInPicture()
+        }
+        activeObs = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let c = self?.ctl, c.isPictureInPictureActive else { return }
+            CallPip.log("HKPIP active again: stop")
+            c.stopPictureInPicture()
+        }
         bgObs = NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
             let a = AVAudioSession.sharedInstance()
             CallPip.log("HKPIP background: possible=\(self?.ctl?.isPictureInPicturePossible ?? false) active=\(self?.ctl?.isPictureInPictureActive ?? false) layer=\(self?.content?.sbl.status.rawValue ?? -1) cat=\(a.category.rawValue) otherAudio=\(a.isOtherAudioPlaying) frames=\(self?.frames ?? 0)")
@@ -315,6 +329,8 @@ final class CallPip: NSObject, AVPictureInPictureControllerDelegate {
         CallPip.log("HKPIP stop frames=\(frames)")
         possibleObs = nil
         if let o = bgObs { NotificationCenter.default.removeObserver(o); bgObs = nil }
+        if let o = resignObs { NotificationCenter.default.removeObserver(o); resignObs = nil }
+        if let o = activeObs { NotificationCenter.default.removeObserver(o); activeObs = nil }
         ctl?.stopPictureInPicture()
         ctl?.delegate = nil
         ctl = nil

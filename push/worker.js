@@ -127,7 +127,8 @@ async function sendFcm(token, msg, open, env) {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await fcmToken(env) },
     body: JSON.stringify({ message: { token, notification: { title: msg.title, body: msg.body }, data: { open: String(open || 'chat') },
       android: { priority: 'high', notification: { tag: msg.tag, sound: 'default' } },
-      apns: { headers: Object.assign({ 'apns-priority': '10' }, msg.tag ? { 'apns-collapse-id': String(msg.tag).slice(0, 64) } : {}), payload: { aps: { sound: 'default' } } } } }) });
+      // calls ring on iPhone for ~30 s with the app's own ringtone (ring.caf in the app bundle), even through Focus
+      apns: { headers: Object.assign({ 'apns-priority': '10' }, msg.tag ? { 'apns-collapse-id': String(msg.tag).slice(0, 64) } : {}), payload: { aps: open === 'call' ? { sound: 'ring.caf', 'interruption-level': 'time-sensitive' } : { sound: 'default' } } } } }) });
   return r.status;
 }
 
