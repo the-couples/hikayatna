@@ -7,6 +7,8 @@
 //   VAPID_SUBJECT : mailto:you@example.com
 //   FIREBASE_PROJECT : hikayatna-app
 //   FCM_SA        : مفتاح حساب الخدمة (JSON) لإرسال إشعارات تطبيق الأندرويد عبر FCM
+//   APNS_KEY      : مفتاح Apple للإشعارات (محتوى ملف ‎.p8 كامل) لمكالمات الآيفون على شاشة المكالمة تبع النظام (VoIP)
+//   (اختياري) APNS_KEY_ID = NUW67W5RU8 ، APNS_TEAM = DJFY48L36Y ، APNS_TOPIC = com.hikayatna.app
 // ربط R2 باسم VID (Bindings → R2 bucket) لتمرير الفيديو والملفات الصوتية وصور الألبوم بين هاتفي الزوجين عبر /vid
 // الخادم «ساعي بريد» فقط: الرفع من التطبيق الجديد يكون بـ /vid?tmp=1 (مفتاح يبدأ بـ t)، وهاتف المستلم يحفظ الملف
 // عنده ثم يطلب حذفه عبر /vid/done. قاعدة R2 Lifecycle: احذف ما يبدأ بـ t بعد 30 يومًا (للملفات التي لم تُستلم).
@@ -136,6 +138,43 @@ async function sendFcm(token, msg, open, env) {
 }
 
 
+/* ---------- مكالمات الآيفون: VoIP push مباشرة لـ Apple (FCM ما بيقدر يبعت PushKit) ----------
+   التطبيق بيعرض شاشة المكالمة تبع الآيفون (CallKit) حتى لو كان مسكّر أو التلفون مقفول. */
+let APNS_JWT = null, APNS_T = 0;
+async function apnsJwt(env) {
+  // Apple: the same token for up to an hour, a new one at most every 20 minutes
+  if (APNS_JWT && Date.now() - APNS_T < 40 * 60e3) return APNS_JWT;
+  const pem = String(env.APNS_KEY || '').replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const h = b64u.enc(te.encode(JSON.stringify({ alg: 'ES256', kid: env.APNS_KEY_ID || 'NUW67W5RU8' })));
+  const c = b64u.enc(te.encode(JSON.stringify({ iss: env.APNS_TEAM || 'DJFY48L36Y', iat: Math.floor(Date.now() / 1000) })));
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, te.encode(h + '.' + c));
+  APNS_JWT = h + '.' + c + '.' + b64u.enc(sig); APNS_T = Date.now();
+  return APNS_JWT;
+}
+async function sendVoip(v, env) {
+  const tok = String(v.tok || '');
+  if (!/^[0-9a-f]{64,200}$/i.test(tok)) return { st: 0, err: 'bad token' };
+  const body = JSON.stringify({ aps: {}, hk: { cid: String(v.cid || '').slice(0, 60), from: String(v.from || '').slice(0, 20), name: String(v.name || '').slice(0, 60), video: !!v.video, t: +v.t || Date.now() } });
+  const send = async host => {
+    const r = await fetch('https://' + host + '/3/device/' + tok, { method: 'POST', body, headers: {
+      authorization: 'bearer ' + await apnsJwt(env), 'apns-topic': (env.APNS_TOPIC || 'com.hikayatna.app') + '.voip',
+      'apns-push-type': 'voip', 'apns-priority': '10', 'apns-expiration': String(Math.floor(Date.now() / 1000) + 40), 'content-type': 'application/json' } });
+    let err = '';
+    if (r.status !== 200) { try { err = String((await r.json()).reason || ''); } catch (e) { } }
+    return { st: r.status, err };
+  };
+  // Xcode builds use Apple's sandbox server, App Store / TestFlight builds the production one
+  const hosts = v.env === 'dev' ? ['api.sandbox.push.apple.com', 'api.push.apple.com'] : ['api.push.apple.com', 'api.sandbox.push.apple.com'];
+  const r = await send(hosts[0]);
+  // the address belongs to the other server (a build of the other kind): try it once
+  if (r.st === 400 && r.err === 'BadDeviceToken') { const r2 = await send(hosts[1]); if (r2.st === 200) return { st: 200, err: '', alt: 1 }; }
+  if (r.st === 403 && /ProviderToken/.test(r.err)) APNS_JWT = null;
+  return r;
+}
+
+
 /* ---------- فيديو وملفات صوتية في المحادثة (R2) ---------- */
 const VID_MAX = 26e6;
 async function vidGet(req, env, id) {
@@ -211,7 +250,15 @@ export default {
         if (st === 404 || st === 410) gone.push(s.endpoint);
       } catch (e) { res.push('web error ' + String(e && e.message || e).slice(0, 60)); }
     }));
-    const fcm = Array.isArray(d.fcm) ? d.fcm.slice(0, 6) : [];
+    // a call to the iPhone app: VoIP push first; when Apple took it, the ordinary call notification is not needed
+    let voipOk = false;
+    const voip = d.voip && typeof d.voip === 'object' && d.open === 'call' ? d.voip : null;
+    if (voip && !env.APNS_KEY) res.push('voip: no APNS_KEY');
+    if (voip && env.APNS_KEY) {
+      try { const r = await sendVoip(voip, env); res.push('voip ' + r.st + (r.err ? ' ' + r.err : '') + (r.alt ? ' (other server)' : '')); voipOk = r.st === 200; }
+      catch (e) { res.push('voip error ' + String(e && e.message || e).slice(0, 60)); }
+    }
+    const fcm = Array.isArray(d.fcm) && !voipOk ? d.fcm.slice(0, 6) : [];
     if (fcm.length && !env.FCM_SA) res.push('fcm: no FCM_SA');
     if (fcm.length && env.FCM_SA) await Promise.all(fcm.map(async t => {
       try {
@@ -222,6 +269,6 @@ export default {
         if (r.st === 404 || (r.st === 400 && /registration token|INVALID_ARGUMENT.*token/i.test(r.err))) gone.push(t);
       } catch (e) { res.push('fcm error ' + String(e && e.message || e).slice(0, 60)); }
     }));
-    return json(req, { ok: true, sent: subs.length + fcm.length - gone.length, gone, res });
+    return json(req, { ok: true, sent: subs.length + fcm.length + (voipOk ? 1 : 0) - gone.length, gone, res });
   },
 };

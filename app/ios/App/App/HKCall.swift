@@ -27,6 +27,8 @@ final class HKCall: NSObject {
     /// a native call is open (the audio session must then be the call's own, not mixable)
     private(set) var active = false
     private(set) var video = false
+    /// this call's audio session belongs to CallKit (an incoming call shown on the system call screen, HKCallKit)
+    private var ckAudio = false
 
     private lazy var factory: RTCPeerConnectionFactory = {
         RTCInitializeSSL()
@@ -208,17 +210,41 @@ final class HKCall: NSObject {
         c.mode = AVAudioSession.Mode.voiceChat.rawValue
         c.categoryOptions = [.allowBluetooth, .allowBluetoothA2DP]
         RTCAudioSessionConfiguration.setWebRTC(c)
+        // a call on the system call screen: CallKit activates the audio session (HKCallKit didActivate) and only then
+        // may WebRTC start its audio; activating it ourselves first can leave the call silent
+        let ck = HKCallKit.shared.managesAudio
+        ckAudio = ck
+        #if !targetEnvironment(simulator)
+        let r = RTCAudioSession.sharedInstance()
+        r.useManualAudio = ck
+        if ck { r.isAudioEnabled = HKCallKit.shared.audioOn }
+        #endif
+        CallPip.log("HKRTC audio callkit=\(ck) on=\(HKCallKit.shared.audioOn)")
         q.async {
             let s = RTCAudioSession.sharedInstance()
             s.lockForConfiguration()
-            do { try s.setConfiguration(c, active: true) } catch { CallPip.log("HKRTC audio config error \(error)") }
+            do { if ck { try s.setConfiguration(c) } else { try s.setConfiguration(c, active: true) } } catch { CallPip.log("HKRTC audio config error \(error)") }
             s.unlockForConfiguration()
         }
+    }
+
+    /// CallKit answers a call: set the call's audio category now (without activating it: CallKit does that next)
+    static func prepareCallKitAudio() {
+        let c = RTCAudioSessionConfiguration.webRTC()
+        c.category = AVAudioSession.Category.playAndRecord.rawValue
+        c.mode = AVAudioSession.Mode.voiceChat.rawValue
+        c.categoryOptions = [.allowBluetooth, .allowBluetoothA2DP]
+        let s = RTCAudioSession.sharedInstance()
+        s.lockForConfiguration()
+        do { try s.setConfiguration(c) } catch { CallPip.log("HKRTC callkit audio config error \(error)") }
+        s.unlockForConfiguration()
     }
 
     func close() {
         guard pc != nil || active else { return }
         CallPip.log("HKRTC close state=\(state)")
+        let ck = ckAudio
+        ckAudio = false
         if let d = dc { q.async { if d.readyState == .open { d.sendData(RTCDataBuffer(data: Data("bye".utf8), isBinary: false)) } } }
         statsTimer?.invalidate(); statsTimer = nil
         pip.disable()
@@ -240,8 +266,12 @@ final class HKCall: NSObject {
                 self.q.async {
                     let s = RTCAudioSession.sharedInstance()
                     s.lockForConfiguration()
-                    try? s.setActive(false)
+                    // a CallKit call: CallKit deactivates the session itself when the call ends
+                    if !ck { try? s.setActive(false) }
                     s.unlockForConfiguration()
+                    #if !targetEnvironment(simulator)
+                    if ck { DispatchQueue.main.async { if !self.active { s.isAudioEnabled = false; s.useManualAudio = false } } }
+                    #endif
                 }
             }
         }
@@ -250,6 +280,7 @@ final class HKCall: NSObject {
         state = "closed"
         let w = gatherWait; gatherWait = []; w.forEach { $0() }
         layoutViews(["bg": false, "list": [[String: Any]]()])
+        HKCallKit.shared.mediaClosed()
     }
 
     /// the partner hung up (or vanished) while the page may be asleep: stop the media now, tell the page
@@ -502,6 +533,7 @@ extension HKCall: RTCPeerConnectionDelegate {
             CallPip.log("HKRTC state \(s) active=\(HKCall.appActive)")
             if s == "connected", self.video, self.remoteVideo != nil { self.pip.enable(self.rHub) }
             self.event(["t": "state", "s": s])
+            HKCallKit.shared.mediaState(s)
         }
     }
 
@@ -1060,3 +1092,54 @@ final class HKPattern {
     }
 }
 #endif
+
+// MARK: - calls answered on the system call screen (HKCallKit)
+
+extension HKCall {
+    /// Answers the partner's offer without the page (it may be asleep or not loaded): open the microphone (and camera),
+    /// take the offer, make the answer. The page takes the running call over later ("adopt", then op "sync").
+    func answerIncoming(offer: [String: Any], video: Bool, ice: [[String: Any]], done: @escaping (_ sdp: String?, _ cam: Bool, _ err: String?) -> Void) {
+        open(["video": video, "face": "user", "ice": ice]) { [weak self] r in
+            guard let self = self else { return }
+            if let e = r["err"] as? String { done(nil, false, "open " + e); return }
+            let cam = r["cam"] as? Bool ?? false
+            self.remote(["type": offer["type"] as? String ?? "offer", "sdp": offer["sdp"] as? String ?? ""]) { r2 in
+                if let e = r2["err"] as? String { done(nil, cam, "remote " + e); return }
+                self.answer { r3 in
+                    if let e = r3["err"] as? String { done(nil, cam, "answer " + e); return }
+                    done(r3["sdp"] as? String, cam, nil)
+                }
+            }
+        }
+    }
+
+    /// the page took the call over: tell it what it missed (partner video, connection state)
+    func resync() {
+        guard active else { return }
+        CallPip.log("HKRTC resync state=\(state) rv=\(remoteVideo != nil)")
+        // answered while there was no page: the floating video window could not be prepared then
+        if let wv = webView { ensureContainers(wv) }
+        if state == "connected", video, remoteVideo != nil { pip.enable(rHub) }
+        if remoteVideo != nil { event(["t": "rv"]) }
+        event(["t": "state", "s": state])
+    }
+
+    /// mute from the system call screen
+    func setMuted(_ on: Bool) { aTrack?.isEnabled = !on }
+
+    /// CallKit could not take the call after all (its answer failed): run the audio the normal way
+    func audioWithoutCallKit() {
+        guard active, ckAudio else { return }
+        ckAudio = false
+        CallPip.log("HKRTC audio without callkit")
+        #if !targetEnvironment(simulator)
+        RTCAudioSession.sharedInstance().useManualAudio = false
+        q.async {
+            let s = RTCAudioSession.sharedInstance()
+            s.lockForConfiguration()
+            try? s.setActive(true)
+            s.unlockForConfiguration()
+        }
+        #endif
+    }
+}

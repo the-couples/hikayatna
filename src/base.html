@@ -2111,6 +2111,29 @@ async function callOpenMedia(video,onFail){const c=call;
  if(call!==c){try{c.stream&&c.stream.getTracks().forEach(t=>t.stop())}catch(x){}return false}
  if(!c.stream){onFail();return false}return true}
 /* the partner hung up; the app saw it on the call's own channel (works even while this page slept in the background) */
+/* ---- iPhone app: incoming calls on the system call screen (CallKit, HKCallKit.swift, message handler "hkck").
+   The app gets a VoIP push for every call and shows the iPhone's own incoming-call screen (also when the app is closed
+   or the phone is locked). Answer / Decline there work without this page: the app reads and writes the call document
+   itself (signed in with this page's account, op "ready") and runs the media; this page then takes the running call
+   over (event "adopt"). When this page already shows the call, the system screen's Answer presses our Accept. */
+function CKH(){try{return window.__NATIVE&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.hkck||null}catch(x){return null}}
+function ckSend(op,a){const h=CKH();if(h)try{h.postMessage(Object.assign({},a||{},{op}))}catch(x){}}
+let ckRd=0;function ckReady(force){if(!CKH()||!me||!db||!db.base)return;if(ckRd&&!force)return;let a=null;try{a=window.__hkAuth&&window.__hkAuth()}catch(x){}if(!a||!a.rt)return;ckRd=1;ckSend('ready',{rt:a.rt,key:a.key,project:a.project,base:db.base,me})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)ckReady(1)});
+window.__hkCK=e=>{try{ckEv(e||{})}catch(x){callNlog('ck error '+String(x&&x.message||x).slice(0,120))}};
+function ckEv(e){callNlog('ck '+e.t+' '+(e.cid||''));
+ if(e.t==='ringed'){if(call&&call.id===e.cid&&call.state==='incoming'&&!e.ck){call.ck=0;ringPlay('in')}return}
+ if(e.t==='answer'){if(call&&call.id===e.cid&&call.state==='incoming')callAccept();return}
+ if(e.t==='end'){if(call&&call.id===e.cid){if(call.role==='in'&&call.state==='incoming')callDecline();else callHang()}return}
+ if(e.t==='mute'){const b=$('#callmute');if(call&&call.stream&&b&&(b.getAttribute('aria-pressed')==='true')!==!!e.on)b.click();return}
+ if(e.t==='adopt')ckAdopt(e)}
+/* the app answered on the system call screen: show the call here and hand its media events to this page */
+function ckAdopt(e){if(!e.cid||!me||!db)return;if(call&&call.id!==e.cid)return;if(call&&call.nat&&call.pc)return;
+ if(!call){call={id:e.cid,role:'in',state:'incoming',from:e.from||other(me),video:!!e.video,face:'user',reN:0,reSeen:0,rrSeen:0};callSpk=!!call.video;callShow()}
+ call.ck=1;if(e.t0)call.ckT0=e.t0;ringStop();call.state='accepting';$('#callv').classList.remove('inc');callTxt('عم نوصل…');
+ call.nat=1;if(call.video)document.documentElement.classList.add('nrtc');call.stream=nrStream(!!call.video,!!e.cam);
+ callPreApply();callLocalPrev();try{Music.hush(true)}catch(x){}if(CALL_NA())callRoute(callSpk,true);
+ callWire(call.pc=nrPc());ckSend('sync')}
 function callByeRemote(){if(!call||!call.t0)return;if(call.role==='out')callLog('done',Math.round((Date.now()-call.t0)/1000));callEnd('انتهت المكالمة')}
 async function callStart(video){if(needMe()||call||!db)return;const o=other(me);video=!!video;
  call={id:me+Date.now().toString(36),role:'out',state:'calling',from:me,video,face:'user',reN:0,reSeen:0,rrSeen:0};callSpk=!!video;callShow();callTxt('عم نجهّز…');
@@ -2120,10 +2143,10 @@ async function callStart(video){if(needMe()||call||!db)return;const o=other(me);
   await pc.setLocalDescription(await pc.createOffer());await iceDone(pc);if(!call||call.pc!==pc)return;
   await callDoc().set({cid:call.id,from:me,to:o,state:'ringing',video,cam:{[me]:!!call.stream.getVideoTracks().length&&!call.camOff},offer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp},t:Date.now()});
   call.state='ringing';callTxt('عم يتصل…');ringPlay('back');
-  notifyOther((video?'📹 ':'📞 ')+(WHO[me]||''),(video?'مكالمة فيديو · ':'')+(G[me]==='f'?'عم تتصل فيك، كبّس لترد':'عم يتصل فيكي، كبّسي لتردّي'),'call','call',{call:1,video});
+  notifyOther((video?'📹 ':'📞 ')+(WHO[me]||''),(video?'مكالمة فيديو · ':'')+(G[me]==='f'?'عم تتصل فيك، كبّس لترد':'عم يتصل فيكي، كبّسي لتردّي'),'call','call',{call:1,video,cid:call.id});
   call.to=setTimeout(()=>{if(call&&call.state!=='connected'){callDoc().update({state:'missed'}).catch(()=>{});callLog('missed');callEnd(G[o]==='f'?'ما ردّت':'ما ردّ')}},45000)}
  catch(x){callHang('ما زبط الاتصال، جرّب كمان مرة')}}
-async function callAccept(){if(!call||call.role!=='in'||call.state!=='incoming')return;ringStop();call.state='accepting';$('#callv').classList.remove('inc');callTxt('عم نوصل…');
+async function callAccept(){if(!call||call.role!=='in'||call.state!=='incoming')return;ringStop();if(call.ck)ckSend('answered',{cid:call.id});call.state='accepting';$('#callv').classList.remove('inc');callTxt('عم نوصل…');
  if(!await callOpenMedia(call.video,()=>{toast('لازم تسمح للتطبيق يستعمل المايك');callDecline()}))return;
  if(!call)return;callPreApply();callLocalPrev();if(!call.nat)callPrepAudio();try{Music.hush(true)}catch(x){}if(CALL_NA())callRoute(callSpk,true);
  try{const pc=call.pc=call.nat?nrPc():new RTCPeerConnection({iceServers:await callIce()});callWire(pc);if(!call.nat)callAddTracks(pc);
@@ -2139,7 +2162,7 @@ function callHang(msg){if(!call)return;const dur=call.t0?Math.round((Date.now()-
 /* calls are end-to-end encrypted by WebRTC (DTLS-SRTP keys made on the two phones); the lock just says so */
 function callSecShow(){const el=$('#callsec');if(!el||!call)return;el.textContent='🔒 مشفّرة من الطرفين';el.hidden=false}
 $('#callsec').addEventListener('click',()=>toast('🔒 الصوت والصورة بيروحوا مشفّرين من تليفونك لتليفون الطرف التاني مباشرة، وما حدا غيركن بيقدر يسمعهن أو يشوفهن'));
-function callConnected(){if(!call||call.state==='connected')return;call.state='connected';try{pipSync()}catch(x){}callCapVideo();call.t0=Date.now();clearTimeout(call.to);ringStop();$('#callv').classList.add('conn');
+function callConnected(){if(!call||call.state==='connected')return;call.state='connected';try{pipSync()}catch(x){}callCapVideo();call.t0=call.ckT0||Date.now();clearTimeout(call.to);ringStop();$('#callv').classList.add('conn');
  const tick=()=>{if(call&&call.t0)callTxt(fmtDur(Math.round((Date.now()-call.t0)/1000)))};tick();call.tm=setInterval(tick,1000);callSecShow();
  {let lastB=-1,still=0;call.sti=setInterval(async()=>{if(!call||!call.pc||document.hidden)return;try{let b=0;(await call.pc.getStats()).forEach(r=>{if(r.type==='inbound-rtp'&&(r.kind||r.mediaType)==='audio')b+=r.bytesReceived||0});
   if(b===lastB&&!call.remMute){still++;if(still===3)callAway(true,call.pc.connectionState==='connected'?other(me):me)}else{if(still>=3)callAway(false);still=0}lastB=b}catch(x){}},1000)}
@@ -2147,7 +2170,7 @@ function callConnected(){if(!call||call.state==='connected')return;call.state='c
 function callLog(kind,dur){try{const vd=call&&call.video;const txt=kind==='done'?(vd?'📹 مكالمة فيديو · ':'📞 مكالمة صوتية · ')+fmtDur(dur||0):(vd?'📹 مكالمة فيديو فائتة':'📞 مكالمة فائتة');
  db.collection('chat').add({by:me,text:txt,callLog:kind,t:Date.now(),cid:me[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}).catch(()=>{});
  if(kind!=='done')notifyOther('📞 '+(WHO[me]||''),'مكالمة فائتة','chat','chat',{missed:1})}catch(x){}}
-function callCleanup(){const c=call;call=null;try{pipSync()}catch(x){}try{if(c&&c.hc){c.hc.onclose=c.hc.onmessage=null;if(c.hc.readyState==='open')c.hc.send('bye')}}catch(x){}try{nvReset()}catch(x){}fxStop();try{document.pictureInPictureElement&&document.exitPictureInPicture().catch(()=>{})}catch(x){}try{$('#callfxs').hidden=true;$('#callfxb').setAttribute('aria-pressed','false');$('#callv').classList.remove('fxo');fxMark('')}catch(x){}try{$('#callsec').hidden=true}catch(x){}try{const na=CALL_NA();na&&na.postMessage({on:false})}catch(x){}if(!c)return;/* stop every camera/mic track the call touched (also the preview copies), so nothing keeps capturing after hang-up */try{['#callrv','#calllv','#callflv'].forEach(q=>{const el=$(q);if(!el)return;const so=el.srcObject;if(so&&so!==c.rStream)so.getTracks().forEach(t=>{try{t.stop()}catch(x){}});el.srcObject=null})}catch(x){}try{c.lStream&&c.lStream.getTracks().forEach(t=>t.stop())}catch(x){}clearInterval(c.sti);callLastId=c.id;clearTimeout(c.to);clearTimeout(c.dc);clearInterval(c.tm);ringStop();
+function callCleanup(){const c=call;call=null;if(c&&c.ck)ckSend('end',{cid:c.id});try{pipSync()}catch(x){}try{if(c&&c.hc){c.hc.onclose=c.hc.onmessage=null;if(c.hc.readyState==='open')c.hc.send('bye')}}catch(x){}try{nvReset()}catch(x){}fxStop();try{document.pictureInPictureElement&&document.exitPictureInPicture().catch(()=>{})}catch(x){}try{$('#callfxs').hidden=true;$('#callfxb').setAttribute('aria-pressed','false');$('#callv').classList.remove('fxo');fxMark('')}catch(x){}try{$('#callsec').hidden=true}catch(x){}try{const na=CALL_NA();na&&na.postMessage({on:false})}catch(x){}if(!c)return;/* stop every camera/mic track the call touched (also the preview copies), so nothing keeps capturing after hang-up */try{['#callrv','#calllv','#callflv'].forEach(q=>{const el=$(q);if(!el)return;const so=el.srcObject;if(so&&so!==c.rStream)so.getTracks().forEach(t=>{try{t.stop()}catch(x){}});el.srcObject=null})}catch(x){}try{c.lStream&&c.lStream.getTracks().forEach(t=>t.stop())}catch(x){}clearInterval(c.sti);callLastId=c.id;clearTimeout(c.to);clearTimeout(c.dc);clearInterval(c.tm);ringStop();
  try{c.stream&&c.stream.getTracks().forEach(t=>t.stop())}catch(x){}try{c.pc&&c.pc.close()}catch(x){}try{c.wl&&c.wl.release()}catch(x){}
  if(callAudioEl){try{callAudioEl.srcObject=null}catch(x){}}try{callOut&&callOut.ctx.close()}catch(x){}callOut=null;if(callEarEl){try{callEarEl.pause();callEarEl.srcObject=null}catch(x){}}callRemote=null;if(callAudioEl)callAudioEl.muted=false;try{const S=navigator.audioSession;if(S){S.type='playback';S.type='auto'}}catch(x){}try{Music.hush(!!chOpen)}catch(x){}}
 function callEnd(msg){if(!call)return;const v=$('#callv');v.classList.remove('min');$('#callpill').hidden=true;callFlShow(false);callCleanup();v.classList.remove('inc','conn');v.classList.add('end');callTxt(msg||'انتهت المكالمة');try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}setTimeout(()=>{if(!call){v.classList.remove('on','end');setTimeout(()=>{if(!call)v.hidden=true},300)}},900)}
@@ -2159,7 +2182,7 @@ function callOnDoc(d){if(!d||!d.cid||!me)return;
    else if(d.state==='ended'&&call.state!=='ended'){callLog('done',d.dur||(call.t0?Math.round((Date.now()-call.t0)/1000):0));callEnd('انتهت المكالمة')}}
   else if(['ended','cancelled','missed'].includes(d.state))callEnd(d.state==='ended'?'انتهت المكالمة':'المكالمة انلغت');
   return}
- if(!call&&d.to===me&&d.state==='ringing'&&d.cid!==callLastId&&Date.now()-(d.t||0)<45000){call={id:d.cid,role:'in',state:'incoming',from:d.from,offer:d.offer,video:!!d.video,face:'user',reN:0,reSeen:0,rrSeen:0};callSpk=!!call.video;callShow();callTxt((call.video?'مكالمة فيديو · ':'')+'عم يتصل فيك'+(G[me]==='f'?'ي':'')+'…');ringPlay('in');callDoc().update({rung:Date.now()}).catch(()=>{})}}
+ if(!call&&d.to===me&&d.state==='ringing'&&d.cid!==callLastId&&Date.now()-(d.t||0)<45000){call={id:d.cid,role:'in',state:'incoming',from:d.from,offer:d.offer,video:!!d.video,face:'user',reN:0,reSeen:0,rrSeen:0};callSpk=!!call.video;callShow();callTxt((call.video?'مكالمة فيديو · ':'')+'عم يتصل فيك'+(G[me]==='f'?'ي':'')+'…');if(CKH()){call.ck=1;ckSend('ring',{cid:d.cid,from:d.from||'',name:WHO[d.from]||'',video:!!d.video,t:d.t||0})}else ringPlay('in');callDoc().update({rung:Date.now()}).catch(()=>{})}}
 $('#chcall').addEventListener('click',()=>{if(!NRTC())callCtx();callStart(false)});$('#chvcall').addEventListener('click',()=>{if(!NRTC())callCtx();callStart(true)});
 $('#callend').addEventListener('click',()=>{if(call&&call.role==='in'&&call.state==='incoming')callDecline();else callHang()});
 $('#callok').addEventListener('click',()=>{if(!NRTC())callCtx();callAccept()});
@@ -2352,7 +2375,7 @@ function onChat(docs){const before=chSeenIds;chLive=docs;if(!chOlder.length)chNo
    if(!chOpen)toast('💬 '+(WHO[m.by]||'')+': '+(m.stk?'🌟 ستيكر':m.aud?'🎤 رسالة صوتية':m.afile?'🎵 ملف صوتي':m.img?'📷 صورة':(m.text||'').slice(0,40)),'افتح',openChat)}}
  chSeenIds=new Set(chat.map(m=>m.id));renderChat()}
 let chMetaSig='';
-function onChatMeta(docs){chMeta={};docs.forEach(d=>chMeta[d.id]=d);try{window.__hkMeta&&window.__hkMeta(chMeta,me)}catch(x){}try{const ss=secMsgs().map(m=>m.id).join(',')+'|'+((chMeta.secret||{}).salt||'');if(ss!==secSig){secSig=ss;secBadge();if(SEC.open)secRender()}}catch(x){}try{avRender()}catch(x){}try{moodRender()}catch(x){}try{if(chMeta.call)callOnDoc(chMeta.call)}catch(x){}try{const us=JSON.stringify(chMeta.uno||null);if(us!==unSig){const first=!unSig;unSig=us;if(!first){renderGames();if(unView)unRender()}}}catch(x){}try{const ds=JSON.stringify(chMeta.dama||null);if(ds!==dmSig){const first=!dmSig;dmSig=ds;if(!first){renderGames();if(dmView)dmRender()}}}catch(x){}try{const ks=JSON.stringify(chMeta.chess||null);if(ks!==chsSig){const first=!chsSig;chsSig=ks;if(!first){renderGames();if(chsView)chsRender()}}}catch(x){}try{const cs=JSON.stringify(chMeta.cm||null);if(cs!==cmSig){const first=!cmSig;cmSig=cs;if(!first||chMeta.cm)renderGames()}}catch(x){}if(chOpen){chStatus();const sg=((chMeta[other(me)]||{}).read||0)+'|'+chAct();if(sg!==chMetaSig){chMetaSig=sg;renderChat()}}else{chMetaSig='';chBadge()}navAct()}
+function onChatMeta(docs){chMeta={};docs.forEach(d=>chMeta[d.id]=d);try{ckReady()}catch(x){}try{window.__hkMeta&&window.__hkMeta(chMeta,me)}catch(x){}try{const ss=secMsgs().map(m=>m.id).join(',')+'|'+((chMeta.secret||{}).salt||'');if(ss!==secSig){secSig=ss;secBadge();if(SEC.open)secRender()}}catch(x){}try{avRender()}catch(x){}try{moodRender()}catch(x){}try{if(chMeta.call)callOnDoc(chMeta.call)}catch(x){}try{const us=JSON.stringify(chMeta.uno||null);if(us!==unSig){const first=!unSig;unSig=us;if(!first){renderGames();if(unView)unRender()}}}catch(x){}try{const ds=JSON.stringify(chMeta.dama||null);if(ds!==dmSig){const first=!dmSig;dmSig=ds;if(!first){renderGames();if(dmView)dmRender()}}}catch(x){}try{const ks=JSON.stringify(chMeta.chess||null);if(ks!==chsSig){const first=!chsSig;chsSig=ks;if(!first){renderGames();if(chsView)chsRender()}}}catch(x){}try{const cs=JSON.stringify(chMeta.cm||null);if(cs!==cmSig){const first=!cmSig;cmSig=cs;if(!first||chMeta.cm)renderGames()}}catch(x){}if(chOpen){chStatus();const sg=((chMeta[other(me)]||{}).read||0)+'|'+chAct();if(sg!==chMetaSig){chMetaSig=sg;renderChat()}}else{chMetaSig='';chBadge()}navAct()}
 let fitRaf=0,fitH=0,fitT=-1,maxVH=window.innerHeight;
 addEventListener('resize',()=>{maxVH=Math.max(maxVH,window.innerHeight)});
 /* iOS بيزحّ الصفحة الحقيقية لفوق لما يفتح الكيبورد؛ window.scrollTo صار يحرّك حاوية التمرير، فمنرجّع الصفحة الحقيقية هون */
@@ -4075,6 +4098,8 @@ const firebaseConfig={
 };
 const app=initializeApp(firebaseConfig),auth=getAuth(app);
 let fs;try{fs=initializeFirestore(app,{localCache:persistentLocalCache()})}catch(e){fs=getFirestore(app)}
+/* iPhone app: the account's long-lived sign-in, so the app can answer / decline a call on the system call screen while this page sleeps */
+window.__hkAuth=()=>{const u=auth.currentUser;return u?{rt:u.refreshToken,key:firebaseConfig.apiKey,project:firebaseConfig.projectId}:null};
 /* leaving this page for another one (language switch, notification tap): iOS keeps the old page alive in the
    background, still holding Firestore's local database, and the new page would wait for it forever.
    Close Firestore first, then go. */

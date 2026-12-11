@@ -46,19 +46,32 @@
   /* iOS: AppDelegate converts the APNs token to an FCM token, so both platforms register the same way. */
   if(Push&&window.__FCM&&C.getPlatform&&(C.getPlatform()==='android'||C.getPlatform()==='ios')){
     var lang=({en:'en',tr:'tr'})[document.documentElement.lang]||'ar';
-    function save(tok){
+    /* two addresses in push/<me>: fcm (notifications) and, in the iPhone app, voip (calls on the system call screen,
+       HKCallKit.swift; venv = dev for Xcode builds, prod for App Store builds). Each save keeps the other one. */
+    var fcmTok='',vTok='',vEnv='';
+    function save(){
       var t0=Date.now(),iv=setInterval(function(){
         var a=window.__app,me=a&&a.me,db=a&&a.db;
         var off=false;try{off=localStorage.getItem('hl-push-off')==='1'}catch(e){}
         if(off){clearInterval(iv);return}
-        if(me&&db&&db.base){clearInterval(iv);
-          /* already saved (same address, recent): nothing to write */
-          try{var cur=window.__hkPushSubs&&window.__hkPushSubs[me];if(cur&&cur.fcm===tok&&Date.now()-(cur.t||0)<3*864e5)return}catch(e){}
-          db.doc('push/'+me).set({fcm:tok,t:Date.now(),lang:lang,platform:C.getPlatform()}).catch(function(){});
+        /* wait for the saved addresses to load (a few s at most) so a save never wipes the other address */
+        if(me&&db&&db.base&&(window.__hkPushSubs||Date.now()-t0>8000)){clearInterval(iv);
+          var cur=null;try{cur=window.__hkPushSubs&&window.__hkPushSubs[me]}catch(e){}
+          var f=fcmTok||(cur&&cur.fcm)||'',v=vTok||(cur&&cur.voip)||'',ve=v?(vEnv||(cur&&cur.venv)||'prod'):'';
+          if(!f&&!v)return;
+          /* already saved (same addresses, recent): nothing to write */
+          if(cur&&(cur.fcm||'')===f&&(cur.voip||'')===v&&(cur.venv||'')===ve&&Date.now()-(cur.t||0)<3*864e5)return;
+          var d={t:Date.now(),lang:lang,platform:C.getPlatform()};if(f)d.fcm=f;if(v){d.voip=v;d.venv=ve}
+          db.doc('push/'+me).set(d).catch(function(){});
         }else if(Date.now()-t0>60000)clearInterval(iv);
       },1000);
     }
-    Push.addListener('registration',function(r){if(r&&r.value)save(r.value)});
+    Push.addListener('registration',function(r){if(r&&r.value){fcmTok=r.value;save()}});
+    /* the app's VoIP address (answers op "tok"; also sent by itself when iOS gives a new one) */
+    var CK=null;try{CK=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.hkck}catch(e){}
+    window.__hkVoip=function(tok,env){if(!tok)return;vTok=tok;vEnv=env==='dev'?'dev':'prod';save()};
+    function askVoip(){if(CK)try{CK.postMessage({op:'tok'})}catch(e){}}
+    askVoip();
     Push.addListener('pushNotificationActionPerformed',function(a){
       try{var d=(a.notification&&a.notification.data)||{},o=d.open||'chat';
         var u=(lang==='en'?'en.html':lang==='tr'?'tr.html':'index.html')+'?open='+encodeURIComponent(o);if(window.__hkNav)window.__hkNav(u);else location.href=u;}catch(e){}
@@ -76,6 +89,7 @@
     window.__hkPushHeal=function(){
       var off=false;try{off=localStorage.getItem('hl-push-off')==='1'}catch(e){}
       if(off||Date.now()-healT<20000)return;healT=Date.now();
+      askVoip();
       Push.checkPermissions().then(function(p){if(p.receive==='granted'){window.__NATPUSH=true;Push.register()}}).catch(function(){});
     };
   }

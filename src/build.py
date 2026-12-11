@@ -41,8 +41,9 @@ rep("const pushOK=()=>'serviceWorker' in navigator","const pushOK=()=>!window.__
 rep("function pushIsOn(){return ","function pushIsOn(){if(window.__nativePush)return !!window.__NATPUSH&&!pushOffLocal();return ")
 rep("async function enablePush(){try{localStorage.removeItem('hl-push-off')}catch(x){}","async function enablePush(){try{localStorage.removeItem('hl-push-off')}catch(x){}\n if(window.__nativePush){let ok=false;try{ok=await window.__nativePush()}catch(x){}window.__NATPUSH=ok;if(!ok)toast((G[me]==='f'?'اسمحي':'اسمح')+' بالإشعارات من إعدادات الهاتف');pushUI();pushBanner();return}")
 rep(" const need=pushOK()?"," const need=window.__nativePush?!window.__NATPUSH:pushOK()?")
-rep("const o=other(me),ps=pushSubs[o];if(!ps||!ps.sub||!PUSH_URL","const o=other(me),ps=pushSubs[o];if(!ps||(!ps.sub&&!ps.fcm)||!PUSH_URL")
-rep("body:JSON.stringify({subs:[ps.sub],title,body,","body:JSON.stringify({subs:ps.sub?[ps.sub]:[],fcm:ps.fcm?[ps.fcm]:[],open:target||'chat',title,body,")
+rep("const o=other(me),ps=pushSubs[o];if(!ps||!ps.sub||!PUSH_URL","const o=other(me),ps=pushSubs[o];if(!ps||(!ps.sub&&!ps.fcm&&!ps.voip)||!PUSH_URL")
+# calls: the partner's iPhone app also gets a VoIP push (system call screen); the worker then skips the FCM notification
+rep("body:JSON.stringify({subs:[ps.sub],title,body,","body:JSON.stringify({subs:ps.sub?[ps.sub]:[],fcm:ps.fcm?[ps.fcm]:[],voip:kind&&kind.call&&kind.cid&&ps.voip?{tok:ps.voip,env:ps.venv==='dev'?'dev':'prod',cid:kind.cid,from:me,name:WHO[me]||'',video:!!kind.video,t:Date.now()}:null,open:target||'chat',title,body,")
 s=s.replace("const db={uid:null,","window.__dbReady=1;const db={uid:null,",1) if False else s
 # ---- account deletion: also wipe the couple's data when the last member leaves
 import re as _re

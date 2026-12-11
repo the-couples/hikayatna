@@ -10,6 +10,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         FirebaseApp.configure()
+        // incoming calls on the system call screen (VoIP pushes are delivered only once this has run)
+        HKCallKit.shared.start()
         return true
     }
 

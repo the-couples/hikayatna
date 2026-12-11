@@ -23,6 +23,7 @@
 		A1F0C0062FF0000100A1B2C3 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = A1F0C0072FF0000100A1B2C3 /* FirebaseCore */; };
 		7A1C0D2E2F00000100000012 /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = 7A1C0D2E2F00000100000011 /* WebRTC */; };
 		7A1C0D2E2F00000100000014 /* HKCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0D2E2F00000100000013 /* HKCall.swift */; };
+		7A1C0D2E2F00000100000016 /* HKCallKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0D2E2F00000100000015 /* HKCallKit.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,6 +33,7 @@
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		7A1C0D2E2F00000100000001 /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
 		7A1C0D2E2F00000100000013 /* HKCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HKCall.swift; sourceTree = "<group>"; };
+		7A1C0D2E2F00000100000015 /* HKCallKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HKCallKit.swift; sourceTree = "<group>"; };
 		504EC30C1FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		504EC30E1FED79650016851F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		504EC3111FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
@@ -83,6 +85,7 @@
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				7A1C0D2E2F00000100000001 /* MainViewController.swift */,
 				7A1C0D2E2F00000100000013 /* HKCall.swift */,
+				7A1C0D2E2F00000100000015 /* HKCallKit.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -186,6 +189,7 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				7A1C0D2E2F00000100000002 /* MainViewController.swift in Sources */,
 				7A1C0D2E2F00000100000014 /* HKCall.swift in Sources */,
+				7A1C0D2E2F00000100000016 /* HKCallKit.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

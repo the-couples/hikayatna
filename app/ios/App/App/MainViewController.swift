@@ -47,6 +47,8 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkpip")
         // calls run natively (HKCall): the page sends {op: open / offer / answer / remote / views / close ...}
         wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkrtc")
+        // incoming calls on the system call screen (HKCallKit): VoIP address, sign-in for answering, call state
+        wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkck")
         HKCall.shared.webView = wv
         routeObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
@@ -101,6 +103,7 @@ if self?.callOn == true {
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         if message.name == "hkrtc", let body = message.body as? [String: Any] { HKCall.shared.handle(body); return }
+        if message.name == "hkck", let body = message.body as? [String: Any] { HKCallKit.shared.handle(body); return }
         if message.name == "hkpip", let body = message.body as? [String: Any] {
             if let f = body["f"] as? String { pip.frame(f); return }
             if let on = body["on"] as? Bool { if on { pip.start(in: view) } else { pip.stop() } }
@@ -171,8 +174,9 @@ if self?.callOn == true {
             if external { return }
             if callSpk == onSpeaker && s.category == .playAndRecord { return }
         }
-        // native call (HKCall): its own non-mixable session is already set up; only pick speaker / earpiece
-        if HKCall.shared.active {
+        // native call (HKCall): its own non-mixable session is already set up; only pick speaker / earpiece.
+        // A call on the system call screen (CallKit) too, even before its media starts: never the web-call branch below
+        if HKCall.shared.active || HKCallKit.shared.managesAudio {
             let r = RTCAudioSession.sharedInstance()
             r.lockForConfiguration()
             do {
@@ -180,7 +184,8 @@ if self?.callOn == true {
                     try r.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetooth, .allowBluetoothA2DP])
                 }
                 if !external { try r.overrideOutputAudioPort(callSpk ? .speaker : .none) }
-                if !onlyIfWrong { try r.setActive(true) }
+                // CallKit activates the session of a call on the system call screen itself
+                if !onlyIfWrong && !HKCallKit.shared.managesAudio { try r.setActive(true) }
             } catch { print("hkaudio native route error: \(error)") }
             r.unlockForConfiguration()
             Self.logRoute("applied native want=\(callSpk ? "speaker" : "earpiece")")
