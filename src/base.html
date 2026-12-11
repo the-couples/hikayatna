@@ -2935,7 +2935,7 @@ function notifyOther(title,body,tag,target,kind){const K=kind&&kind.call?'call':
  const tok=await window.__idToken();
  const r=await fetch(PUSH_URL+'/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({subs:[ps.sub],title,body,tag:tag||'chat',url:(en?'./en.html':'./')+'?open='+encodeURIComponent(target||'chat')}),keepalive:true});
  const j=await r.json().catch(()=>({}));pnLog(K+' -> '+o+' http '+r.status+' '+JSON.stringify(j).slice(0,220));if(j&&j.gone&&j.gone.length)db.doc('push/'+o).delete().catch(()=>{})}catch(x){pnLog(K+' error '+String(x&&x.message||x).slice(0,120))}})()}
-function onPushDocs(docs){pushSubs={};docs.forEach(d=>pushSubs[d.id]=d);pushRefresh();if(me&&!pushSubs[me]&&window.__hkPushHeal)window.__hkPushHeal()}
+function onPushDocs(docs){pushSubs={};docs.forEach(d=>pushSubs[d.id]=d);window.__hkPushSubs=pushSubs;pushRefresh();if(me&&!pushSubs[me]&&window.__hkPushHeal)window.__hkPushHeal()}
 {const om=location.search.match(/[?&]open=([a-z:0-9_-]+)/i);if(om){const tg=decodeURIComponent(om[1]),t0=Date.now(),iv=setInterval(()=>{if(me&&db&&(window.__spDone||me==='hassan')){clearInterval(iv);setTimeout(()=>goTarget(tg),tg==='chat'?0:900);try{history.replaceState(null,'',location.pathname)}catch(x){}}else if(Date.now()-t0>15000)clearInterval(iv)},400)}}
 
 /* draw together */

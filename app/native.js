@@ -53,7 +53,7 @@
         if(off){clearInterval(iv);return}
         if(me&&db&&db.base){clearInterval(iv);
           /* already saved (same address, recent): nothing to write */
-          try{var cur=typeof pushSubs!=='undefined'&&pushSubs[me];if(cur&&cur.fcm===tok&&Date.now()-(cur.t||0)<3*864e5)return}catch(e){}
+          try{var cur=window.__hkPushSubs&&window.__hkPushSubs[me];if(cur&&cur.fcm===tok&&Date.now()-(cur.t||0)<3*864e5)return}catch(e){}
           db.doc('push/'+me).set({fcm:tok,t:Date.now(),lang:lang,platform:C.getPlatform()}).catch(function(){});
         }else if(Date.now()-t0>60000)clearInterval(iv);
       },1000);
