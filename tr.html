@@ -927,6 +927,15 @@ html.hk-lock #chBtn::before{top:-2px;inset-inline-end:calc(50% - 26px)}
 .callv.vid #callsec{background:rgba(0,0,0,.45);color:#fff}.callv.vid.rv #callsec{flex-basis:100%;max-width:300px;margin:2px auto 0}
 #callsec[hidden]{display:none}
 .callv.vid.rvoff #callrv{opacity:0}
+/* iPhone app: the call videos are drawn by the app itself (HKCall.swift), under the page (big video) and over it
+   (self-view, floating window); the page keeps only the frames, buttons and text, transparent where the video shows */
+html.nrtc .callv.vid{background:transparent}
+html.nrtc .callv.vid #callrv,html.nrtc .callv.vid #calllv,html.nrtc .cfl #callflv,html.nrtc .cfl #callflm,html.nrtc .cfl{background:transparent!important}
+html.nrtcv,html.nrtcv body{background:transparent!important}
+html.nrtcv body>*:not(#callv):not(#toast){visibility:hidden!important}
+html.nrtc .callv.vid:not(.rv){color:#fff}html.nrtc .callv.vid:not(.rv) #callst{color:rgba(255,255,255,.85)}
+html.nrtc .callv.vid:not(.rv) .cb2:not(.red):not(.green){background:rgba(255,255,255,.18);color:#fff}html.nrtc .callv.vid:not(.rv) .cmin{color:#fff;background:rgba(255,255,255,.16)}
+html.nrtc .callv.vid:not(.rv) #calllv{opacity:.8}
 .callv.vid.rvoff .cring{display:grid}.callv.vid.rvoff>.top{flex-direction:column}
 .cpill.vid{background:#5856d6}
 .cpill .cdot{width:8px;height:8px;border-radius:50%;background:#fff;animation:cblink 1.2s ease-in-out infinite}
@@ -2172,7 +2181,7 @@ function ringStop(){ringTok++;if(ringNat){ringNat=false;try{const na=CALL_NA();n
 function callPrepAudio(){if(!callAudioEl){callAudioEl=document.createElement('audio');callAudioEl.autoplay=true;callAudioEl.setAttribute('playsinline','');document.body.appendChild(callAudioEl)}try{callAudioEl.play().catch(()=>{})}catch(x){}}
 function callShow(){const o=call.role==='out'?other(me):(call.from||other(me));const v=$('#callv');v.classList.remove('min');$('#callpill').hidden=true;callFlShow(false);$('#callnm').textContent=WHO[o]||'';$('#callav').textContent=(WHO[o]||'?').charAt(0);avPaint($('#callav'),o);
  v.classList.toggle('inc',call.role==='in'&&call.state==='incoming');v.classList.remove('conn','end','rv','rvoff','camoff','hid','sw');{const lv=$('#calllv');lv.style.left=lv.style.top=lv.style.bottom=lv.style.translate='';lv._x=lv._y=null}v.classList.toggle('vid',!!call.video);$('#callcam').setAttribute('aria-pressed','false');$('#callaway').hidden=true;$('#callmute').setAttribute('aria-pressed','false');$('#callspk').setAttribute('aria-pressed',String(callSpk));v.hidden=false;v.classList.add('on')}
-function callTxt(t){$('#callst').textContent=t;$('#callpt').textContent=t;const f=$('#callflst');if(f)f.textContent=t}
+function callTxt(t){$('#callst').textContent=t;$('#callpt').textContent=t;const f=$('#callflst');if(f)f.textContent=t;if(call&&call.nat&&call.video&&f&&!$('#callfl').hidden)nrSend('lab',{t})}
 function callMin(on){const v=$('#callv'),p=$('#callpill');if(on&&(!call||call.state==='incoming'))return;v.classList.toggle('min',!!on);const fl=!!(on&&call&&call.video);p.hidden=!on||fl;callFlShow(fl);p.classList.toggle('vid',!!(call&&call.video));if(on){$('#callpnm').textContent=WHO[call.role==='out'?other(me):(call.from||other(me))]||''}try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}}
 $('#callmin').addEventListener('click',()=>callMin(true));$('#callpill').addEventListener('click',()=>callMin(false));
 const CALL_VC=f=>({facingMode:f||'user',width:{ideal:960},height:{ideal:540},frameRate:{ideal:24,max:30}});
@@ -2191,24 +2200,80 @@ function vidSet(sel,st){let el=$(sel);if(!el||el.srcObject===st)return el;
 function vidRenew(){if(!call||!call.video||document.hidden)return;['#callrv','#calllv','#callflv','#callflm'].forEach(q=>{const el=$(q);if(!el||!el.srcObject||document.pictureInPictureElement===el||el.webkitPresentationMode==='picture-in-picture')return;
  const st=el.srcObject,n=vidFreshEl(el);n.srcObject=st;n._used=true;try{n.play().catch(()=>{})}catch(x){}})}
 let vidRenT=0;function vidRenewSoon(ms){clearTimeout(vidRenT);vidRenT=setTimeout(vidRenew,ms||250)}
-function callVids(){if(!call||!call.video)return;const vt=fxTrack();try{pipSync()}catch(x){}
+function callVids(){if(!call||!call.video)return;if(call.nat){nvVids();return}const vt=fxTrack();try{pipSync()}catch(x){}
  if(!call.lStream||call.lStream.getVideoTracks()[0]!==vt)call.lStream=vt?new MediaStream([vt]):null;
  const sw=!!(call.sw&&call.rStream);const big=sw?call.lStream:(call.rStream||null),small=sw?call.rStream:call.lStream,mir=(call.face||'user')==='user';
  const rv=vidSet('#callrv',big),lv=vidSet('#calllv',small);rv.classList.toggle('mir',sw&&mir);lv.classList.toggle('mir',!sw&&mir);$('#callv').classList.toggle('sw',sw);
  try{rv.play().catch(()=>{})}catch(x){}try{lv.play().catch(()=>{})}catch(x){}if($('#callv').classList.contains('min')&&!$('#callfl').hidden)callFlShow(true)}
+/* native videos follow the page's <video> boxes: position, size, opacity, corners, mirror, which video (_ns: r / l) */
+function nvVids(){const r=!!call.rStream,sw=!!(call.sw&&r),mir=(call.face||'user')==='user',cam=!!(call.stream&&call.stream.getVideoTracks().length);
+ const rv=$('#callrv'),lv=$('#calllv');rv._ns=sw?(cam?'l':''):(r?'r':'');lv._ns=sw?'r':(cam?'l':'');rv.classList.toggle('mir',sw&&mir);lv.classList.toggle('mir',!sw&&mir);$('#callv').classList.toggle('sw',sw);
+ if($('#callv').classList.contains('min')&&!$('#callfl').hidden)callFlShow(true);nvSoon()}
+let nvT=0,nvUntil=0,nvLast='';
+function nvList(){const out=[],fl=$('#callfl');
+ const op=el=>{let a=1;for(let e=el;e&&e!==document.body;e=e.parentElement){const cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden'||e.hidden)return 0;a*=parseFloat(cs.opacity);if(!(a>0))return 0}return a};
+ const q=v=>Math.round(v*10)/10;
+ [['callrv',0],['calllv',1],['callflv',1],['callflm',1]].forEach(([k,o])=>{const el=document.getElementById(k);if(!el)return;const s=el._ns||'',a=s?op(el):0;
+  const r=el.getBoundingClientRect();if(k==='calllv'&&r.width>innerWidth*.8)o=0;const cs=getComputedStyle(el),sc=el.offsetWidth?r.width/el.offsetWidth:1;let rad=parseFloat(cs.borderTopLeftRadius)||0;if(k==='callflv')rad=parseFloat(getComputedStyle(fl).borderTopLeftRadius)||rad;
+  const e={k,s,o:!!o,x:q(r.left),y:q(r.top),w:q(r.width),h:q(r.height),a:Math.round(a*100)/100,r:q(rad*sc),m:el.classList.contains('mir')};
+  if(k==='calllv'){e.bw=parseFloat(cs.borderTopWidth)||0;e.ba=.25}else if(k==='callflm'){e.bw=1.5;e.ba=.5}else if(k==='callflv'){e.fl=true;e.lab=$('#callflst').textContent||''}out.push(e)});return out}
+function nvSync(){if(!NRTC())return;const c=call,on=!!(c&&c.nat&&c.video),v=$('#callv');
+ const bg=on&&!v.hidden&&v.classList.contains('vid')&&!v.classList.contains('min');document.documentElement.classList.toggle('nrtcv',bg);
+ const msg={bg,bga:bg?Math.round((parseFloat(getComputedStyle(v).opacity)||0)*100)/100:1,list:on?nvList():[]},j=JSON.stringify(msg);if(j===nvLast)return;nvLast=j;nrSend('views',msg)}
+function nvTick(){nvT=0;nvSync();if(performance.now()<nvUntil)nvT=requestAnimationFrame(nvTick)}
+function nvSoon(ms){nvUntil=Math.max(nvUntil,performance.now()+(ms||450));if(!nvT)nvT=requestAnimationFrame(nvTick)}
+function nvReset(){document.documentElement.classList.remove('nrtc','nrtcv');['callrv','calllv','callflv','callflm'].forEach(k=>{const el=document.getElementById(k);if(el)el._ns=''});nvLast='';if(NRTC())nrSend('views',{bg:false,list:[]})}
+(function(){if(!NRTC())return;const mo=new MutationObserver(()=>{if(call&&call.nat&&call.video)nvSoon()});
+ ['#callv','#callfl'].forEach(q=>{const el=$(q);el&&mo.observe(el,{attributes:true,attributeFilter:['class','style','hidden'],subtree:true})});
+ addEventListener('resize',()=>{if(call&&call.nat&&call.video)nvSoon()})})();
 function callSwap(){if(!call||!call.video||!call.rStream)return;const v=$('#callv');if(!call.sw&&(v.classList.contains('camoff')||v.classList.contains('rvoff')))return;call.sw=!call.sw;
  const rv=$('#callrv'),lv=$('#calllv');[rv,lv].forEach(el=>{el.classList.remove('swp');void el.offsetWidth;el.classList.add('swp')});callVids();try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}}
-function callAddTracks(pc){const st=call.stream;const at=st.getAudioTracks()[0],vt=fxTrack();call.aSnd=pc.addTrack(at,st);if(call.video){if(vt)call.vSnd=pc.addTrack(vt,st);else call.vSnd=pc.addTransceiver('video',{direction:'sendrecv'}).sender}}
-function callWire(pc){pc.ontrack=e=>{if(e.track.kind==='video'){e.track.addEventListener('unmute',()=>vidRenewSoon());call.rStream=new MediaStream([e.track]);$('#callv').classList.add('rv');callVids();try{callPipRestore()}catch(x){}return}if(!callAudioEl)callPrepAudio();callSetStream(e.track)};
+function callAddTracks(pc){/* hang-up channel shared with the iPhone app (it may be asleep in the background otherwise) */try{const hc=call.hc=pc.createDataChannel('hk',{negotiated:true,id:7});hc.onopen=()=>{hc._op=1};hc.onmessage=e=>{if(e.data==='bye'&&call&&call.hc===hc)callByeRemote()};hc.onclose=()=>{if(hc._op&&call&&call.hc===hc)callByeRemote()}}catch(x){}const st=call.stream;const at=st.getAudioTracks()[0],vt=fxTrack();call.aSnd=pc.addTrack(at,st);if(call.video){if(vt)call.vSnd=pc.addTrack(vt,st);else call.vSnd=pc.addTransceiver('video',{direction:'sendrecv'}).sender}}
+function callWire(pc){pc.ontrack=e=>{if(e.track.kind==='video'){if(e.track.nat)call.rStream={nat:1};else{e.track.addEventListener('unmute',()=>vidRenewSoon());call.rStream=new MediaStream([e.track])}$('#callv').classList.add('rv');callVids();try{callPipRestore()}catch(x){}return}if(!callAudioEl)callPrepAudio();callSetStream(e.track)};
  pc.onconnectionstatechange=()=>{if(!call||call.pc!==pc)return;const s=pc.connectionState;
   if(s==='connected'){clearTimeout(call.dc);call.dc=0;if(call.state==='connected')callAway(false);callConnected()}
   else if((s==='failed'||s==='disconnected')&&call.state==='connected'){callAway(true);if(!call.dc)call.dc=setTimeout(()=>{if(call&&call.pc===pc&&pc.connectionState!=='connected')callHang('Bağlantı koptu')},120000);if(s==='failed'&&!document.hidden)callRestart()}
   else if(s==='failed')callHang('Arama başarısız, tekrar dene')}}
+/* ---- iPhone app: native calls. The call's camera, microphone, sound and connection run in the app (HKCall.swift,
+   message handler "hkrtc"), so the call keeps going when the user leaves the app (floating window, sound, camera).
+   The page keeps the screen, buttons and Firestore signalling; call.pc / call.stream are small stand-ins that pass
+   everything to the app, so the rest of the call code works unchanged. Older app builds have no "hkrtc": web calls. */
+function NRTC(){try{return window.__NATIVE&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.hkrtc||null}catch(x){return null}}
+let nrN=0;const nrP={};
+function nrtc(op,a){const h=NRTC();if(!h)return Promise.reject(new Error('native'));const id=++nrN;return new Promise((res,rej)=>{nrP[id]={res,rej};try{h.postMessage(Object.assign({},a||{},{op,id}))}catch(x){delete nrP[id];rej(x)}})}
+function nrSend(op,a){const h=NRTC();if(h)try{h.postMessage(Object.assign({},a||{},{op}))}catch(x){}}
+window.__hkRtcCb=(id,r)=>{const p=nrP[id];if(!p)return;delete nrP[id];if(r&&r.err)p.rej(new Error(r.err));else p.res(r||{})};
+window.__hkRtcEv=e=>{try{nrEv(e||{})}catch(x){}};
+function nrEv(e){const pc=call&&call.nat&&call.pc;if(!pc)return;
+ if(e.t==='state'){pc.connectionState=e.s;pc.onconnectionstatechange&&pc.onconnectionstatechange()}
+ else if(e.t==='rv'){pc.ontrack&&pc.ontrack({track:{kind:'video',nat:1}})}
+ else if(e.t==='ab')pc.ab=e.b;
+ else if(e.t==='bye')callByeRemote()}
+function nrPc(){const pc={nat:1,connectionState:'new',signalingState:'stable',iceGatheringState:'complete',localDescription:null,ab:0,onconnectionstatechange:null,ontrack:null,
+ async createOffer(o){const r=await nrtc('offer',{restart:!!(o&&o.iceRestart)});pc.localDescription={type:r.type,sdp:r.sdp};pc.signalingState='have-local-offer';return pc.localDescription},
+ async createAnswer(){const r=await nrtc('answer');pc.localDescription={type:r.type,sdp:r.sdp};pc.signalingState='stable';return pc.localDescription},
+ async setLocalDescription(){},
+ async setRemoteDescription(d){await nrtc('remote',{type:d.type,sdp:d.sdp});pc.signalingState=d.type==='offer'?'have-remote-offer':'stable'},
+ async getStats(){return [{type:'inbound-rtp',kind:'audio',bytesReceived:pc.ab}]},
+ getSenders(){return []},addEventListener(){},removeEventListener(){},close(){nrSend('close')}};return pc}
+function nrStream(video,cam){const mk=k=>{let en=true;return{kind:k,nat:1,readyState:'live',get enabled(){return en},set enabled(v){v=!!v;if(v===en)return;en=v;nrSend(k==='audio'?'mute':'cam',{on:k==='audio'?!v:v})},stop(){},addEventListener(){},removeEventListener(){}}};
+ const a=mk('audio'),v=video&&cam?mk('video'):null;return{nat:1,getAudioTracks:()=>[a],getVideoTracks:()=>v?[v]:[],getTracks:()=>v?[a,v]:[a]}}
+/* camera + microphone for the call (native in the app, getUserMedia on the web); onFail runs if they can't open */
+async function callOpenMedia(video,onFail){const c=call;
+ if(NRTC()){c.nat=1;if(video)document.documentElement.classList.add('nrtc');
+  try{const r=await nrtc('open',{video:!!video,face:c.face||'user',ice:await callIce()});if(call!==c){nrSend('close');return false}
+   c.stream=nrStream(!!video,!!r.cam);if(video&&!r.cam)toast('Kamera açılamadı, sesle devam ediliyor');return true}
+  catch(x){if(call===c)onFail();return false}}
+ try{c.stream=await callGetMic(video)}catch(x){if(video){try{c.stream=await callGetMic(false);toast('Kamera açılamadı, sesle devam ediliyor')}catch(y){}}}
+ if(call!==c){try{c.stream&&c.stream.getTracks().forEach(t=>t.stop())}catch(x){}return false}
+ if(!c.stream){onFail();return false}return true}
+/* the partner hung up; the app saw it on the call's own channel (works even while this page slept in the background) */
+function callByeRemote(){if(!call||!call.t0)return;if(call.role==='out')callLog('done',Math.round((Date.now()-call.t0)/1000));callEnd('Arama bitti')}
 async function callStart(video){if(needMe()||call||!db)return;const o=other(me);video=!!video;
  call={id:me+Date.now().toString(36),role:'out',state:'calling',from:me,video,face:'user',reN:0,reSeen:0,rrSeen:0};callSpk=!!video;callShow();callTxt('Hazırlanıyor…');
- try{call.stream=await callGetMic(video)}catch(x){if(video){try{call.stream=await callGetMic(false);toast('Kamera açılamadı, sesle devam ediliyor')}catch(y){}}if(!call||!call.stream){toast(video?'Lütfen uygulamanın kamerayı ve mikrofonu kullanmasına izin ver':'Uygulamanın mikrofonu kullanmasına izin ver');callCleanup();return}}
- if(!call)return;callPreApply();callLocalPrev();callPrepAudio();try{Music.hush(true)}catch(x){}if(CALL_NA())callRoute(callSpk,true);
- try{const pc=call.pc=new RTCPeerConnection({iceServers:await callIce()});callWire(pc);callAddTracks(pc);
+ if(!await callOpenMedia(video,()=>{toast(video?'Lütfen uygulamanın kamerayı ve mikrofonu kullanmasına izin ver':'Uygulamanın mikrofonu kullanmasına izin ver');callCleanup()}))return;
+ if(!call)return;callPreApply();callLocalPrev();if(!call.nat)callPrepAudio();try{Music.hush(true)}catch(x){}if(CALL_NA())callRoute(callSpk,true);
+ try{const pc=call.pc=call.nat?nrPc():new RTCPeerConnection({iceServers:await callIce()});callWire(pc);if(!call.nat)callAddTracks(pc);
   await pc.setLocalDescription(await pc.createOffer());await iceDone(pc);if(!call||call.pc!==pc)return;
   await callDoc().set({cid:call.id,from:me,to:o,state:'ringing',video,cam:{[me]:!!call.stream.getVideoTracks().length&&!call.camOff},offer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp},t:Date.now()});
   call.state='ringing';callTxt('Aranıyor…');ringPlay('back');
@@ -2216,9 +2281,9 @@ async function callStart(video){if(needMe()||call||!db)return;const o=other(me);
   call.to=setTimeout(()=>{if(call&&call.state!=='connected'){callDoc().update({state:'missed'}).catch(()=>{});callLog('missed');callEnd(G[o]==='f'?'Cevap yok':'Cevap yok')}},45000)}
  catch(x){callHang('Arama başarısız, tekrar dene')}}
 async function callAccept(){if(!call||call.role!=='in'||call.state!=='incoming')return;ringStop();call.state='accepting';$('#callv').classList.remove('inc');callTxt('Bağlanıyor…');
- try{call.stream=await callGetMic(call.video)}catch(x){if(call&&call.video){try{call.stream=await callGetMic(false);toast('Kamera açılamadı, sesle devam ediliyor')}catch(y){}}if(!call||!call.stream){toast('Uygulamanın mikrofonu kullanmasına izin ver');callDecline();return}}
- if(!call)return;callPreApply();callLocalPrev();callPrepAudio();try{Music.hush(true)}catch(x){}if(CALL_NA())callRoute(callSpk,true);
- try{const pc=call.pc=new RTCPeerConnection({iceServers:await callIce()});callWire(pc);callAddTracks(pc);
+ if(!await callOpenMedia(call.video,()=>{toast('Uygulamanın mikrofonu kullanmasına izin ver');callDecline()}))return;
+ if(!call)return;callPreApply();callLocalPrev();if(!call.nat)callPrepAudio();try{Music.hush(true)}catch(x){}if(CALL_NA())callRoute(callSpk,true);
+ try{const pc=call.pc=call.nat?nrPc():new RTCPeerConnection({iceServers:await callIce()});callWire(pc);if(!call.nat)callAddTracks(pc);
   await pc.setRemoteDescription(call.offer);await pc.setLocalDescription(await pc.createAnswer());await iceDone(pc);if(!call||call.pc!==pc)return;
   await callDoc().update({state:'accepted',['cam.'+me]:!!call.stream.getVideoTracks().length&&!call.camOff,answer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp},at:Date.now()})}
  catch(x){callHang('Arama başarısız, tekrar dene')}}
@@ -2239,7 +2304,7 @@ function callConnected(){if(!call||call.state==='connected')return;call.state='c
 function callLog(kind,dur){try{const vd=call&&call.video;const txt=kind==='done'?(vd?'📹 Görüntülü arama · ':'📞 Sesli arama · ')+fmtDur(dur||0):(vd?'📹 Cevapsız görüntülü arama':'📞 Cevapsız arama');
  db.collection('chat').add({by:me,text:txt,callLog:kind,t:Date.now(),cid:me[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}).catch(()=>{});
  if(kind!=='done')notifyOther('📞 '+(WHO[me]||''),'Cevapsız arama','chat','chat',{missed:1})}catch(x){}}
-function callCleanup(){const c=call;call=null;try{pipSync()}catch(x){}fxStop();try{document.pictureInPictureElement&&document.exitPictureInPicture().catch(()=>{})}catch(x){}try{$('#callfxs').hidden=true;$('#callfxb').setAttribute('aria-pressed','false');$('#callv').classList.remove('fxo');fxMark('')}catch(x){}try{$('#callsec').hidden=true}catch(x){}try{const na=CALL_NA();na&&na.postMessage({on:false})}catch(x){}if(!c)return;/* stop every camera/mic track the call touched (also the preview copies), so nothing keeps capturing after hang-up */try{['#callrv','#calllv','#callflv'].forEach(q=>{const el=$(q);if(!el)return;const so=el.srcObject;if(so&&so!==c.rStream)so.getTracks().forEach(t=>{try{t.stop()}catch(x){}});el.srcObject=null})}catch(x){}try{c.lStream&&c.lStream.getTracks().forEach(t=>t.stop())}catch(x){}clearInterval(c.sti);callLastId=c.id;clearTimeout(c.to);clearTimeout(c.dc);clearInterval(c.tm);ringStop();
+function callCleanup(){const c=call;call=null;try{pipSync()}catch(x){}try{if(c&&c.hc){c.hc.onclose=c.hc.onmessage=null;if(c.hc.readyState==='open')c.hc.send('bye')}}catch(x){}try{nvReset()}catch(x){}fxStop();try{document.pictureInPictureElement&&document.exitPictureInPicture().catch(()=>{})}catch(x){}try{$('#callfxs').hidden=true;$('#callfxb').setAttribute('aria-pressed','false');$('#callv').classList.remove('fxo');fxMark('')}catch(x){}try{$('#callsec').hidden=true}catch(x){}try{const na=CALL_NA();na&&na.postMessage({on:false})}catch(x){}if(!c)return;/* stop every camera/mic track the call touched (also the preview copies), so nothing keeps capturing after hang-up */try{['#callrv','#calllv','#callflv'].forEach(q=>{const el=$(q);if(!el)return;const so=el.srcObject;if(so&&so!==c.rStream)so.getTracks().forEach(t=>{try{t.stop()}catch(x){}});el.srcObject=null})}catch(x){}try{c.lStream&&c.lStream.getTracks().forEach(t=>t.stop())}catch(x){}clearInterval(c.sti);callLastId=c.id;clearTimeout(c.to);clearTimeout(c.dc);clearInterval(c.tm);ringStop();
  try{c.stream&&c.stream.getTracks().forEach(t=>t.stop())}catch(x){}try{c.pc&&c.pc.close()}catch(x){}try{c.wl&&c.wl.release()}catch(x){}
  if(callAudioEl){try{callAudioEl.srcObject=null}catch(x){}}try{callOut&&callOut.ctx.close()}catch(x){}callOut=null;if(callEarEl){try{callEarEl.pause();callEarEl.srcObject=null}catch(x){}}callRemote=null;if(callAudioEl)callAudioEl.muted=false;try{const S=navigator.audioSession;if(S){S.type='playback';S.type='auto'}}catch(x){}try{Music.hush(!!chOpen)}catch(x){}}
 function callEnd(msg){if(!call)return;const v=$('#callv');v.classList.remove('min');$('#callpill').hidden=true;callFlShow(false);callCleanup();v.classList.remove('inc','conn');v.classList.add('end');callTxt(msg||'Arama bitti');try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}setTimeout(()=>{if(!call){v.classList.remove('on','end');setTimeout(()=>{if(!call)v.hidden=true},300)}},900)}
@@ -2252,9 +2317,9 @@ function callOnDoc(d){if(!d||!d.cid||!me)return;
   else if(['ended','cancelled','missed'].includes(d.state))callEnd(d.state==='ended'?'Arama bitti':'Arama iptal edildi');
   return}
  if(!call&&d.to===me&&d.state==='ringing'&&d.cid!==callLastId&&Date.now()-(d.t||0)<45000){call={id:d.cid,role:'in',state:'incoming',from:d.from,offer:d.offer,video:!!d.video,face:'user',reN:0,reSeen:0,rrSeen:0};callSpk=!!call.video;callShow();callTxt((call.video?'Görüntülü arama · ':'')+'seni arıyor'+'…');ringPlay('in');callDoc().update({rung:Date.now()}).catch(()=>{})}}
-$('#chcall').addEventListener('click',()=>{callCtx();callStart(false)});$('#chvcall').addEventListener('click',()=>{callCtx();callStart(true)});
+$('#chcall').addEventListener('click',()=>{if(!NRTC())callCtx();callStart(false)});$('#chvcall').addEventListener('click',()=>{if(!NRTC())callCtx();callStart(true)});
 $('#callend').addEventListener('click',()=>{if(call&&call.role==='in'&&call.state==='incoming')callDecline();else callHang()});
-$('#callok').addEventListener('click',()=>{callCtx();callAccept()});
+$('#callok').addEventListener('click',()=>{if(!NRTC())callCtx();callAccept()});
 /* call buttons react on finger-up (implicit pointer capture keeps it on the button that was touched), so a tap is never lost
    because the pressed button shrank under the finger or the page was busy; the late native click is then ignored */
 {let sw=0,syn=false;const cv=$('#callv');
@@ -2297,7 +2362,7 @@ function callRoute(spk,quiet){callSpk=spk;$('#callspk').setAttribute('aria-press
 try{navigator.mediaDevices.addEventListener('devicechange',()=>{if(call&&call.state==='connected')callRefreshOuts().then(()=>callRoute(callSpk&&!callOutList.some(isBtDev)?callSpk:false,true))})}catch(x){}
 document.addEventListener('pointerup',()=>{if(callSinkPend!==null&&call&&call.state==='connected'){const v=callSinkPend;callSinkPend=null;callRoute(v,true)}},true);
 /* back from background: iOS stops web mic capture while the app is hidden, so re-acquire it and resume audio */
-async function callResume(){if(!call||!call.pc||call.state!=='connected')return;try{callOut&&callOut.ctx.state!=='running'&&callOut.ctx.resume()}catch(x){}try{callAudioEl&&callAudioEl.play().catch(()=>{})}catch(x){}
+async function callResume(){if(!call||!call.pc||call.state!=='connected'||call.nat)return;try{callOut&&callOut.ctx.state!=='running'&&callOut.ctx.resume()}catch(x){}try{callAudioEl&&callAudioEl.play().catch(()=>{})}catch(x){}
  try{$('#callrv').play().catch(()=>{})}catch(x){}
  const old=call.stream&&call.stream.getAudioTracks()[0];
  if(!(old&&old.readyState==='live'&&!old.muted)){
@@ -2307,7 +2372,7 @@ async function callResume(){if(!call||!call.pc||call.state!=='connected')return;
  if(call&&call.video&&!call.camOff){const ov=call.stream&&call.stream.getVideoTracks()[0];if(!(ov&&ov.readyState==='live'&&!ov.muted))await callSetCam(call.face,true)}
  if(call&&call.pc&&['disconnected','failed'].includes(call.pc.iceConnectionState))callRestart();
  if(call&&call.state==='connected')callDoc().update({['away.'+me]:false}).catch(()=>{})}
-async function callSetCam(face,force){if(!call||!call.video)return;try{const ns=await navigator.mediaDevices.getUserMedia({video:CALL_VC(face)});if(!call){ns.getTracks().forEach(t=>t.stop());return}const nt=ns.getVideoTracks()[0];
+async function callSetCam(face,force){if(!call||!call.video)return;if(call.nat){call.face=face;nrSend('flip',{face});callVids();return}try{const ns=await navigator.mediaDevices.getUserMedia({video:CALL_VC(face)});if(!call){ns.getTracks().forEach(t=>t.stop());return}const nt=ns.getVideoTracks()[0];
   const old=call.stream.getVideoTracks()[0];if(call.vSnd&&!callFx)await call.vSnd.replaceTrack(nt);try{old&&old.stop()}catch(x){}call.face=face;
   call.stream=new MediaStream([...call.stream.getAudioTracks(),nt]);if(callFx)fxSrc(nt);call.camOff=false;$('#callv').classList.remove('camoff');$('#callcam').setAttribute('aria-pressed','false');callLocalPrev();callDoc().update({['cam.'+me]:true}).catch(()=>{})}
  catch(x){if(!force)toast('Kamera açılamadı')}}
@@ -2320,7 +2385,7 @@ function fxMark(id){document.querySelectorAll('#callfxs .cfx').forEach(b=>b.clas
 function fxSrc(tr){const f=callFx;if(!f)return;f.src=tr;f.v.srcObject=tr?new MediaStream([tr]):null;try{f.v.play().catch(()=>{})}catch(x){}}
 function fxKill(f){if(!f)return;f.dead=1;try{cancelAnimationFrame(f.raf)}catch(x){}try{f.tr&&f.tr.stop()}catch(x){}try{f.v.srcObject=null;f.v.remove()}catch(x){}}
 function fxStop(){const f=callFx;callFx=null;fxKill(f)}
-async function callSetFx(id){if(!call||!call.video)return;const cam=call.stream&&call.stream.getVideoTracks()[0];
+async function callSetFx(id){if(!call||!call.video)return;if(call.nat){call.fx=id||'';nrSend('fx',{fx:id||''});return}const cam=call.stream&&call.stream.getVideoTracks()[0];
  if(!id){const old=callFx;callFx=null;call.fx='';try{if(call.vSnd&&cam)await call.vSnd.replaceTrack(cam)}catch(x){}callVids();setTimeout(()=>fxKill(old),400);return}
  if(callFx){callFx.id=id;callFx.t0=performance.now();callFx.parts=[];call.fx=id;return}
  const v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.playsInline=true;v.setAttribute('playsinline','');v.autoplay=true;v.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1';document.body.appendChild(v);
@@ -2360,7 +2425,7 @@ function fxDraw(f){const v=f.v,c=f.c,g=f.g,vw=v.videoWidth,vh=v.videoHeight;cons
    in the system picture-in-picture window as soon as the user swipes out of the app (home screen, gallery, any app). */
 let pipT=null,pipCv=null,pipK=0,pipH=0;
 function pipNA(){try{return window.__NATIVE&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.hkpip||null}catch(x){return null}}
-function pipSync(){const na=pipNA();if(!na)return;const want=!!(call&&call.video&&call.rStream&&call.state==='connected');try{window.webkit.messageHandlers.hkaudio.postMessage({log:'PIP sync want='+want+' running='+!!pipT+' video='+!!(call&&call.video)+' r='+!!(call&&call.rStream)+' st='+(call&&call.state)})}catch(x){}
+function pipSync(){const na=pipNA();if(!na||(call&&call.nat))return;const want=!!(call&&call.video&&call.rStream&&call.state==='connected');try{window.webkit.messageHandlers.hkaudio.postMessage({log:'PIP sync want='+want+' running='+!!pipT+' video='+!!(call&&call.video)+' r='+!!(call&&call.rStream)+' st='+(call&&call.state)})}catch(x){}
  if(want&&!pipT){try{na.postMessage({on:true})}catch(x){}pipCv=pipCv||document.createElement('canvas');pipK=0;pipT=setInterval(pipPump,66)}
  else if(!want&&pipT){clearInterval(pipT);pipT=null;try{na.postMessage({on:false})}catch(x){}}}
 function pipPump(){/* in the app: 3 frames a second keep the window ready; outside the app: 15 a second */if(!document.hidden&&(pipK++%5))return;
@@ -2385,9 +2450,11 @@ function pipPump(){/* in the app: 3 frames a second keep the window ready; outsi
 
 function callFlShow(on){const f=$('#callfl');if(!f)return;
  if(!on||!call||!call.video){if(f.hidden)return;f.classList.remove('on');setTimeout(()=>{if(!f.classList.contains('on')){f.hidden=true;vidSet('#callflv',null);vidSet('#callflm',null)}},260);return}
- const r=call.rStream||null,l=call.lStream||null,big=r||l;const v=vidSet('#callflv',big);v.classList.toggle('mir',!r&&(call.face||'user')==='user');
+ if(call.nat){const r=!!call.rStream,cam=!!(call.stream&&call.stream.getVideoTracks().length),mir=(call.face||'user')==='user',v=$('#callflv'),m=$('#callflm');
+  v._ns=r?'r':(cam?'l':'');v.classList.toggle('mir',!r&&mir);m._ns=r&&cam?'l':'';m.hidden=!m._ns;m.classList.toggle('mir',mir);nvSoon()}
+ else{const r=call.rStream||null,l=call.lStream||null,big=r||l;const v=vidSet('#callflv',big);v.classList.toggle('mir',!r&&(call.face||'user')==='user');
  const sm=r?l:null;const m=vidSet('#callflm',sm);m.hidden=!sm;m.classList.toggle('mir',(call.face||'user')==='user');
- try{v.play().catch(()=>{})}catch(x){}try{sm&&m.play().catch(()=>{})}catch(x){}
+ try{v.play().catch(()=>{})}catch(x){}try{sm&&m.play().catch(()=>{})}catch(x){}}
  const was=f.hidden;f.hidden=false;callFlPlace(null,false);if(was)requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.add('on')));else f.classList.add('on')}
 let callFlC=(()=>{try{return localStorage.getItem('hl-flc')||'bl'}catch(x){return 'bl'}})();
 function callFlBox(){const f=$('#callfl'),vv=window.visualViewport,W=vv?vv.width:innerWidth,H=vv?vv.height:innerHeight,cs=getComputedStyle(document.documentElement);
@@ -2418,8 +2485,8 @@ let callReT=0;async function callRestart(){if(!call||!call.pc||call.state!=='con
  if(call.role==='in'){callDoc().update({rr:Date.now()}).catch(()=>{});return}
  try{const pc=call.pc;if(pc.signalingState!=='stable')return;call.reN=(call.reN||0)+1;call.reDone=0;await pc.setLocalDescription(await pc.createOffer({iceRestart:true}));await iceDone(pc,1500);if(!call||call.pc!==pc)return;
   await callDoc().update({re:{n:call.reN,offer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}}})}catch(x){callDbg('reErr',String(x))}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&call&&call.state==='connected'&&db)callDoc().update({['away.'+me]:true}).catch(()=>{})});
-addEventListener('pagehide',()=>{if(call&&call.state==='connected'&&db)callDoc().update({['away.'+me]:true}).catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&call&&call.state==='connected'&&!call.nat&&db)callDoc().update({['away.'+me]:true}).catch(()=>{})});
+addEventListener('pagehide',()=>{if(call&&call.state==='connected'&&!call.nat&&db)callDoc().update({['away.'+me]:true}).catch(()=>{})});
 $('#callcam').addEventListener('click',e=>{if(call&&call.video&&!call.stream){call.camOff=!call.camOff;$('#callcam').setAttribute('aria-pressed',String(call.camOff));$('#callv').classList.toggle('camoff',call.camOff);return}if(!call||!call.video||!call.stream)return;const off=!call.camOff;
  if(!off){const vt=call.stream.getVideoTracks()[0];if(!vt||vt.readyState!=='live'){callSetCam(call.face||'user');return}}
  if(off&&call.sw){call.sw=false;callVids()}call.camOff=off;const vt=call.stream.getVideoTracks()[0];if(vt)vt.enabled=!off;$('#callcam').setAttribute('aria-pressed',String(off));$('#callv').classList.toggle('camoff',off);callDoc().update({['cam.'+me]:!off}).catch(()=>{});try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}});

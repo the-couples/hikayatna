@@ -3,6 +3,7 @@ import WebKit
 import Capacitor
 import AVFoundation
 import AVKit
+import WebRTC
 
 /// Root view controller (created by SceneDelegate).
 /// The page itself scrolls inside a web container (#hkscr), which gets the
@@ -43,6 +44,9 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkkb")
         wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkaudio")
         wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkpip")
+        // calls run natively (HKCall): the page sends {op: open / offer / answer / remote / views / close ...}
+        wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkrtc")
+        HKCall.shared.webView = wv
         routeObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
         ) { [weak self] note in
@@ -82,6 +86,7 @@ if self?.callOn == true {
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "hkrtc", let body = message.body as? [String: Any] { HKCall.shared.handle(body); return }
         if message.name == "hkpip", let body = message.body as? [String: Any] {
             if let f = body["f"] as? String { pip.frame(f); return }
             if let on = body["on"] as? Bool { if on { pip.start(in: view) } else { pip.stop() } }
@@ -151,6 +156,21 @@ if self?.callOn == true {
         if onlyIfWrong {
             if external { return }
             if callSpk == onSpeaker && s.category == .playAndRecord { return }
+        }
+        // native call (HKCall): its own non-mixable session is already set up; only pick speaker / earpiece
+        if HKCall.shared.active {
+            let r = RTCAudioSession.sharedInstance()
+            r.lockForConfiguration()
+            do {
+                if s.category != .playAndRecord || s.categoryOptions.contains(.mixWithOthers) {
+                    try r.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetooth, .allowBluetoothA2DP])
+                }
+                if !external { try r.overrideOutputAudioPort(callSpk ? .speaker : .none) }
+                if !onlyIfWrong { try r.setActive(true) }
+            } catch { print("hkaudio native route error: \(error)") }
+            r.unlockForConfiguration()
+            Self.logRoute("applied native want=\(callSpk ? "speaker" : "earpiece")")
+            return
         }
         do {
             // mixWithOthers: WebKit runs the call's mic/camera in its own process with its own audio session; without it our
