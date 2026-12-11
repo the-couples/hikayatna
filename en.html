@@ -2214,7 +2214,7 @@ function callVids(){if(!call||!call.video)return;if(call.nat){nvVids();return}co
 function nvVids(){const r=!!call.rStream,sw=!!(call.sw&&r),mir=(call.face||'user')==='user',cam=!!(call.stream&&call.stream.getVideoTracks().length);
  const rv=$('#callrv'),lv=$('#calllv');rv._ns=sw?(cam?'l':''):(r?'r':'');lv._ns=sw?'r':(cam?'l':'');rv.classList.toggle('mir',sw&&mir);lv.classList.toggle('mir',!sw&&mir);$('#callv').classList.toggle('sw',sw);
  if($('#callv').classList.contains('min')&&!$('#callfl').hidden)callFlShow(true);nvSoon()}
-let nvT=0,nvUntil=0,nvLast='';
+let nvT=0,nvUntil=0,nvLast='',nvTs=0;
 function nvList(){const out=[],fl=$('#callfl');
  const op=el=>{let a=1;for(let e=el;e&&e!==document.body;e=e.parentElement){const cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden'||e.hidden)return 0;a*=parseFloat(cs.opacity);if(!(a>0))return 0}return a};
  const q=v=>Math.round(v*10)/10;
@@ -2225,12 +2225,15 @@ function nvList(){const out=[],fl=$('#callfl');
 function nvSync(){if(!NRTC())return;const c=call,on=!!(c&&c.nat&&c.video),v=$('#callv');
  const bg=on&&!v.hidden&&v.classList.contains('vid')&&!v.classList.contains('min');document.documentElement.classList.toggle('nrtcv',bg);
  const msg={bg,bga:bg?Math.round((parseFloat(getComputedStyle(v).opacity)||0)*100)/100:1,list:on?nvList():[]},j=JSON.stringify(msg);if(j===nvLast)return;nvLast=j;nrSend('views',msg)}
-function nvTick(){nvT=0;nvSync();if(performance.now()<nvUntil)nvT=requestAnimationFrame(nvTick)}
-function nvSoon(ms){nvUntil=Math.max(nvUntil,performance.now()+(ms||450));if(!nvT)nvT=requestAnimationFrame(nvTick)}
+function nvTick(){nvT=0;nvSync();if(performance.now()<nvUntil){nvT=requestAnimationFrame(nvTick);nvTs=performance.now()}}
+/* a frame asked for while the app was in the background (call answered on the lock screen) may never come: ask again */
+function nvSoon(ms){const n=performance.now();nvUntil=Math.max(nvUntil,n+(ms||450));if(nvT&&n-nvTs>1000){cancelAnimationFrame(nvT);nvT=0}if(!nvT){nvT=requestAnimationFrame(nvTick);nvTs=n}}
+/* back in the app: place the native videos again right now (the page may have missed it while asleep) */
+function nvKick(){if(!NRTC()||!call||!call.nat||!call.video)return;if(nvT)cancelAnimationFrame(nvT);nvT=0;nvLast='';nvVids();nvSync();nvSoon(800)}
 function nvReset(){document.documentElement.classList.remove('nrtc','nrtcv');['callrv','calllv','callflv','callflm'].forEach(k=>{const el=document.getElementById(k);if(el)el._ns=''});nvLast='';if(NRTC())nrSend('views',{bg:false,list:[]})}
 (function(){if(!NRTC())return;const mo=new MutationObserver(()=>{if(call&&call.nat&&call.video)nvSoon()});
  ['#callv','#callfl'].forEach(q=>{const el=$(q);el&&mo.observe(el,{attributes:true,attributeFilter:['class','style','hidden'],subtree:true})});
- addEventListener('resize',()=>{if(call&&call.nat&&call.video)nvSoon()})})();
+ addEventListener('resize',()=>{if(call&&call.nat&&call.video)nvSoon()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)nvKick()})})();
 function callSwap(){if(!call||!call.video||!call.rStream)return;const v=$('#callv');if(!call.sw&&(v.classList.contains('camoff')||v.classList.contains('rvoff')))return;call.sw=!call.sw;
  const rv=$('#callrv'),lv=$('#calllv');[rv,lv].forEach(el=>{el.classList.remove('swp');void el.offsetWidth;el.classList.add('swp')});callVids();try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}}
 function callAddTracks(pc){/* hang-up channel shared with the iPhone app (it may be asleep in the background otherwise) */try{const hc=call.hc=pc.createDataChannel('hk',{negotiated:true,id:7});hc.onopen=()=>{hc._op=1};hc.onmessage=e=>{if(e.data==='bye'&&call&&call.hc===hc)callByeRemote()};hc.onclose=()=>{if(hc._op&&call&&call.hc===hc)callByeRemote()}}catch(x){}const st=call.stream;const at=st.getAudioTracks()[0],vt=fxTrack();call.aSnd=pc.addTrack(at,st);if(call.video){if(vt)call.vSnd=pc.addTrack(vt,st);else call.vSnd=pc.addTransceiver('video',{direction:'sendrecv'}).sender}}
@@ -2253,6 +2256,7 @@ function nrEv(e){const pc=call&&call.nat&&call.pc;if(!pc)return;
  if(e.t==='state'){pc.connectionState=e.s;pc.onconnectionstatechange&&pc.onconnectionstatechange()}
  else if(e.t==='rv'){pc.ontrack&&pc.ontrack({track:{kind:'video',nat:1}})}
  else if(e.t==='ab')pc.ab=e.b;
+ else if(e.t==='vs')nvKick();
  else if(e.t==='bye')callByeRemote()}
 function nrPc(){const pc={nat:1,connectionState:'new',signalingState:'stable',iceGatheringState:'complete',localDescription:null,ab:0,onconnectionstatechange:null,ontrack:null,
  async createOffer(o){const r=await nrtc('offer',{restart:!!(o&&o.iceRestart)});pc.localDescription={type:r.type,sdp:r.sdp};pc.signalingState='have-local-offer';return pc.localDescription},
@@ -2290,12 +2294,15 @@ function ckEv(e){callNlog('ck '+e.t+' '+(e.cid||''));
  if(e.t==='mute'){const b=$('#callmute');if(call&&call.stream&&b&&(b.getAttribute('aria-pressed')==='true')!==!!e.on)b.click();return}
  if(e.t==='adopt')ckAdopt(e)}
 /* the app answered on the system call screen: show the call here and hand its media events to this page */
-function ckAdopt(e){if(!e.cid||!me||!db)return;if(call&&call.id!==e.cid)return;if(call&&call.nat&&call.pc)return;
+function ckAdopt(e){if(!e.cid||!me||!db)return;if(call&&call.id!==e.cid)return;
+ if(call&&call.nat&&call.pc){if(e.t0&&!call.ckT0)call.ckT0=e.t0;
+  /* the first adopt comes before the app opened the camera: take the camera once it is known */
+  if(call.video&&call.stream&&!!e.cam!==!!call.stream.getVideoTracks().length){call.stream=nrStream(true,!!e.cam);callPreApply();callVids();nvKick()}return}
  if(!call){call={id:e.cid,role:'in',state:'incoming',from:e.from||other(me),video:!!e.video,face:'user',reN:0,reSeen:0,rrSeen:0};callSpk=!!call.video;callShow()}
  call.ck=1;if(e.t0)call.ckT0=e.t0;ringStop();call.state='accepting';$('#callv').classList.remove('inc');callTxt('Connecting…');
  call.nat=1;if(call.video)document.documentElement.classList.add('nrtc');call.stream=nrStream(!!call.video,!!e.cam);
  callPreApply();callLocalPrev();try{Music.hush(true)}catch(x){}if(CALL_NA())callRoute(callSpk,true);
- callWire(call.pc=nrPc());ckSend('sync')}
+ callWire(call.pc=nrPc());ckSend('sync');nvKick()}
 function callByeRemote(){if(!call||!call.t0)return;if(call.role==='out')callLog('done',Math.round((Date.now()-call.t0)/1000));callEnd('Call ended')}
 async function callStart(video){if(needMe()||call||!db)return;const o=other(me);video=!!video;
  call={id:me+Date.now().toString(36),role:'out',state:'calling',from:me,video,face:'user',reN:0,reSeen:0,rrSeen:0};callSpk=!!video;callShow();callTxt('Setting up…');

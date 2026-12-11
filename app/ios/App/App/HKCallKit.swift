@@ -340,6 +340,9 @@ final class HKCallKit: NSObject {
             }
             if let f = d["from"] as? String { c.from = f }
             if let v = d["video"] as? Bool { c.video = v }
+            // the page shows the self-view only for a camera it knows about: say now whether it will run
+            // (camera allowed), the adopt after the answer corrects it if it could not open after all
+            c.cam = c.video && AVCaptureDevice.authorizationStatus(for: .video) == .authorized
             self.sendAdopt(c)
             self.iceServers { ice in
                 guard self.cur === c, !c.ended else { end(); return }

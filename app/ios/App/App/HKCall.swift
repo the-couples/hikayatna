@@ -71,7 +71,10 @@ final class HKCall: NSObject {
         let nc = NotificationCenter.default
         obs.append(nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             HKCall.appActive = true
-            if self?.active == true { CallPip.log("HKRTC active again state=\(self?.state ?? "")") }
+            guard let self = self, self.active else { return }
+            CallPip.log("HKRTC active again state=\(self.state)")
+            // a call answered on the lock screen: the page was asleep and may not have placed the videos yet
+            if self.video { self.event(["t": "vs"]) }
         })
         obs.append(nc.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in HKCall.appActive = false })
         obs.append(nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
