@@ -82,6 +82,10 @@ final class HKCall: NSObject {
             guard let self = self, self.active else { return }
             let s = AVAudioSession.sharedInstance()
             CallPip.log("HKRTC background state=\(self.state) cat=\(s.category.rawValue) mode=\(s.mode.rawValue) opts=\(s.categoryOptions.rawValue) pip=\(self.pip.status)")
+            // pulling down Notification Center also sends the app to the background, but iOS does not open the
+            // floating window by itself then (only when going to the Home Screen), and without it the camera stops:
+            // open it ourselves so the video keeps going both ways
+            if self.video { self.pip.startIfNeeded() }
         })
     }
 
@@ -812,6 +816,13 @@ final class HKCallPip: NSObject, AVPictureInPictureControllerDelegate {
             c.stopPictureInPicture()
         }
         CallPip.log("HKRTC pip ready possible=\(c.isPictureInPicturePossible)")
+    }
+
+    /// Open the floating window now (the app just went to the background without iOS opening it).
+    func startIfNeeded() {
+        guard let c = ctl, !c.isPictureInPictureActive else { return }
+        CallPip.log("HKRTC pip start by app possible=\(c.isPictureInPicturePossible)")
+        if c.isPictureInPicturePossible { c.startPictureInPicture() }
     }
 
     func disable() {

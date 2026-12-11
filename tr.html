@@ -930,6 +930,7 @@ html.hk-lock #chBtn::before{top:-2px;inset-inline-end:calc(50% - 26px)}
 #callaway[hidden]{display:none}
 #callsec{border:0;font:inherit;font-size:13px;font-weight:600;opacity:.85;padding:5px 12px;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);color:inherit;-webkit-user-select:none;user-select:none}
 .callv.vid #callsec{background:rgba(0,0,0,.45);color:#fff}.callv.vid.rv #callsec{flex-basis:100%;max-width:300px;margin:2px auto 0}
+.callv.vid.rv>.top{row-gap:5px}.callv.vid.rv #callst{min-width:46px;text-align:start}.callv.vid.rv>.top::after{content:'';flex-basis:100%;height:0;order:1}.callv.vid.rv #callsec,.callv.vid.rv #callaway{order:2}
 #callsec[hidden]{display:none}
 .callv.vid.rvoff #callrv{opacity:0}
 /* iPhone app: the call videos are drawn by the app itself (HKCall.swift), under the page (big video) and over it
@@ -2237,7 +2238,7 @@ function nvReset(){document.documentElement.classList.remove('nrtc','nrtcv');['c
 function callSwap(){if(!call||!call.video||!call.rStream)return;const v=$('#callv');if(!call.sw&&(v.classList.contains('camoff')||v.classList.contains('rvoff')))return;call.sw=!call.sw;
  const rv=$('#callrv'),lv=$('#calllv');[rv,lv].forEach(el=>{el.classList.remove('swp');void el.offsetWidth;el.classList.add('swp')});callVids();try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}}
 function callAddTracks(pc){/* hang-up channel shared with the iPhone app (it may be asleep in the background otherwise) */try{const hc=call.hc=pc.createDataChannel('hk',{negotiated:true,id:7});hc.onopen=()=>{hc._op=1};hc.onmessage=e=>{if(e.data==='bye'&&call&&call.hc===hc)callByeRemote()};hc.onclose=()=>{if(hc._op&&call&&call.hc===hc)callByeRemote()}}catch(x){}const st=call.stream;const at=st.getAudioTracks()[0],vt=fxTrack();call.aSnd=pc.addTrack(at,st);if(call.video){if(vt)call.vSnd=pc.addTrack(vt,st);else call.vSnd=pc.addTransceiver('video',{direction:'sendrecv'}).sender}}
-function callWire(pc){pc.ontrack=e=>{if(e.track.kind==='video'){if(e.track.nat)call.rStream={nat:1};else{e.track.addEventListener('unmute',()=>vidRenewSoon());call.rStream=new MediaStream([e.track])}$('#callv').classList.add('rv');callVids();try{callPipRestore()}catch(x){}return}if(!callAudioEl)callPrepAudio();callSetStream(e.track)};
+function callWire(pc){pc.ontrack=e=>{if(e.track.kind==='video'){if(e.track.nat)call.rStream={nat:1};else{e.track.addEventListener('unmute',()=>vidRenewSoon());call.rStream=new MediaStream([e.track])}$('#callv').classList.add('rv');callVids();try{callHudShow()}catch(x){}try{callPipRestore()}catch(x){}return}if(!callAudioEl)callPrepAudio();callSetStream(e.track)};
  pc.onconnectionstatechange=()=>{if(!call||call.pc!==pc)return;const s=pc.connectionState;
   if(s==='connected'){clearTimeout(call.dc);call.dc=0;if(call.state==='connected')callAway(false);callConnected()}
   else if((s==='failed'||s==='disconnected')&&call.state==='connected'){callAway(true);if(!call.dc)call.dc=setTimeout(()=>{if(call&&call.pc===pc&&pc.connectionState!=='connected')callHang('Bağlantı koptu')},120000);if(s==='failed'&&!document.hidden)callRestart()}
@@ -2506,7 +2507,13 @@ function callFlPlace(c,anim){const f=$('#callfl'),b=callFlBox();c=c||callFlC;con
  f.addEventListener('pointerup',up);f.addEventListener('pointercancel',up);
  addEventListener('resize',()=>{if(!f.hidden)callFlPlace(null,false)})})();
 (function(){const h=document.getElementById('hero');if(!h||!window.IntersectionObserver)return;new IntersectionObserver(es=>{h.classList.toggle('offv',!es[0].isIntersecting)},{threshold:0}).observe(h)})();
-$('#callv').addEventListener('click',e=>{const v=$('#callv');if(!v.classList.contains('vid')||!v.classList.contains('rv')||v.classList.contains('end')||v.classList.contains('min'))return;if(e.target.closest('button,#calllv,#callaway'))return;v.classList.toggle('hid')});
+/* video call: the name, buttons and labels show for 3 s (when the video starts, after a tap or a button), then
+   hide by themselves; a tap on the video shows them again (and a tap while they show hides them) */
+let callHudT=0;
+function callHudOk(){const v=$('#callv');return !!call&&v.classList.contains('vid')&&v.classList.contains('rv')&&!v.classList.contains('end')&&!v.classList.contains('min')}
+function callHudAuto(){clearTimeout(callHudT);if(!callHudOk())return;const fx=$('#callfxs');if((fx&&!fx.hidden)||document.querySelector('#calllv.drag')){callHudT=setTimeout(callHudAuto,3000);return}$('#callv').classList.add('hid')}
+function callHudShow(){clearTimeout(callHudT);$('#callv').classList.remove('hid');callHudT=setTimeout(callHudAuto,3000)}
+$('#callv').addEventListener('click',e=>{const v=$('#callv');if(!callHudOk())return;if(e.target.closest('button,#calllv,#callaway,#callfxs')){callHudShow();return}if(v.classList.contains('hid'))callHudShow();else{clearTimeout(callHudT);v.classList.add('hid')}});
 function callCapVideo(){try{const snd=call&&call.vSnd;if(!snd||!snd.getParameters)return;const pr=snd.getParameters();if(!pr.encodings||!pr.encodings.length)pr.encodings=[{}];pr.encodings.forEach(e=>{e.maxBitrate=900000;e.maxFramerate=24});snd.setParameters(pr).catch(()=>{})}catch(x){}}
 function callAway(on,who){const el=$('#callaway');if(!el)return;if(!on){el.hidden=true;return}const o=who||other(me);el.textContent=o===me?'Zayıf bağlantı… yeniden bağlanılıyor':((WHO[o]||'')+' '+(G[o]==='f'?'uygulamadan çıktı, döndüğünde ses geri gelecek':'uygulamadan çıktı, döndüğünde ses geri gelecek'));el.hidden=false}
 function callOnExtra(d){const o=other(me);call.remMute=!!(d.mute&&d.mute[o]);
