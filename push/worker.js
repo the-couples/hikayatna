@@ -129,7 +129,10 @@ async function sendFcm(token, msg, open, env) {
       android: { priority: 'high', notification: { tag: msg.tag, sound: 'default' } },
       // calls ring on iPhone for ~30 s with the app's own ringtone (ring.caf in the app bundle), even through Focus
       apns: { headers: Object.assign({ 'apns-priority': '10' }, msg.tag ? { 'apns-collapse-id': String(msg.tag).slice(0, 64) } : {}), payload: { aps: open === 'call' ? { sound: 'ring.caf', 'interruption-level': 'time-sensitive' } : { sound: 'default' } } } } }) });
-  return r.status;
+  // FCM's answer goes back to the phone that sent it (logged there), so a missing notification can be traced
+  let err = '';
+  if (r.status !== 200) { try { const j = await r.json(); const e = j && j.error || {}; err = String(((e.details || []).find(d => d.errorCode) || {}).errorCode || e.status || '') + ' ' + String(e.message || '').slice(0, 80); } catch (e) { } }
+  return { st: r.status, err };
 }
 
 
@@ -199,18 +202,26 @@ export default {
     const subs = Array.isArray(d.subs) ? d.subs.slice(0, 6) : [];
     const msg = { title: String(d.title || '').slice(0, 80), body: String(d.body || '').slice(0, 200), tag: String(d.tag || 'hk').slice(0, 30), url: String(d.url || './').slice(0, 200) };
     const payload = JSON.stringify(msg);
-    const gone = [];
+    const gone = [], res = [];
     await Promise.all(subs.map(async s => {
       try {
         if (!s || !s.endpoint || !s.keys || !/^https:\/\//.test(s.endpoint)) return;
         const st = await sendPush(s, payload, env);
+        res.push('web ' + st);
         if (st === 404 || st === 410) gone.push(s.endpoint);
-      } catch (e) { }
+      } catch (e) { res.push('web error ' + String(e && e.message || e).slice(0, 60)); }
     }));
     const fcm = Array.isArray(d.fcm) ? d.fcm.slice(0, 6) : [];
+    if (fcm.length && !env.FCM_SA) res.push('fcm: no FCM_SA');
     if (fcm.length && env.FCM_SA) await Promise.all(fcm.map(async t => {
-      try { if (typeof t !== 'string' || t.length > 400) return; const st = await sendFcm(t, msg, d.open, env); if (st === 404 || st === 400) gone.push(t); } catch (e) { }
+      try {
+        if (typeof t !== 'string' || t.length > 400) return;
+        const r = await sendFcm(t, msg, d.open, env);
+        res.push('fcm ' + r.st + (r.err ? ' ' + r.err : ''));
+        // only a dead address is removed (404 UNREGISTERED, or 400 saying the token itself is invalid), never on other errors
+        if (r.st === 404 || (r.st === 400 && /registration token|INVALID_ARGUMENT.*token/i.test(r.err))) gone.push(t);
+      } catch (e) { res.push('fcm error ' + String(e && e.message || e).slice(0, 60)); }
     }));
-    return json(req, { ok: true, sent: subs.length + fcm.length - gone.length, gone });
+    return json(req, { ok: true, sent: subs.length + fcm.length - gone.length, gone, res });
   },
 };

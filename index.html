@@ -3083,15 +3083,18 @@ function pushBanner(){const b=$('#chpush');if(!b)return;if(pushOffLocal()){b.hid
  if(!pushOK()&&!window.__nativePush)$('#chpusht').textContent='لتصلك الإشعارات، افتح التطبيق من أيقونته على الشاشة الرئيسية';}
 $('#chpushb').onclick=enablePush;$('#chpushx').onclick=()=>{try{localStorage.setItem('hl-push-later',Date.now())}catch(x){}$('#chpush').hidden=true};
 function fgPing(on){if(!db||!me)return;const v={fg:on?Date.now():0,ver:document.querySelector('meta[name=app-ver]').content},d=db.doc('chatmeta/'+me);try{Promise.resolve(d.update(v)).catch(()=>d.set({...(chMeta[me]||{}),...v}))}catch(x){try{d.set({...(chMeta[me]||{}),...v})}catch(y){}}}
-setInterval(()=>{if(!document.hidden)fgPing(true)},60000);setTimeout(()=>fgPing(!document.hidden),2500);
+setInterval(()=>{if(!document.hidden&&window.__hkAppActive!==false)fgPing(true)},60000);setTimeout(()=>fgPing(!document.hidden),2500);
 document.addEventListener('visibilitychange',()=>fgPing(!document.hidden));addEventListener('pagehide',()=>fgPing(false));
 const gNot={};function notifyGame(g,name){const n=Date.now();if(gNot[g]&&n-gNot[g]<600000)return;gNot[g]=n;const f=G[me]==='f';notifyOther('🎮 '+(WHO[me]||''),(f?'دخلت':'دخل')+' إلى لعبة «'+name+'»، '+(f?'تعال والعب معها':'تعالي والعبي معه'),'game-'+g,g,{game:g})}
-function notifyOther(title,body,tag,target,kind){(async()=>{try{const o=other(me),ps=pushSubs[o];if(!ps||(!ps.sub&&!ps.fcm)||!PUSH_URL.startsWith('https'))return;/* a call always goes out (the partner may have closed the app a moment ago) */if(!(kind&&kind.call)){const om=chMeta[o]||{},n=Date.now();if((om.fg&&n-om.fg<75000)||(om.seen&&n-om.seen<20000&&om.fg!==0))return}
+/* last notification attempts (this phone): chatmeta/pn<me> + localStorage, so a missing notification can be traced */
+function pnLog(s){try{let a=[];try{a=JSON.parse(localStorage.getItem('hl-pnlog')||'[]')}catch(x){}const d=new Date();a.push(d.toISOString().slice(5,16).replace('T',' ')+' '+s);a=a.slice(-15);try{localStorage.setItem('hl-pnlog',JSON.stringify(a))}catch(x){}
+ if(db&&me)db.doc('chatmeta/pn'+me).set({t:Date.now(),ver:(document.querySelector('meta[name=app-ver]')||{}).content||'',nat:!!window.__nativePush,log:a.join(' | ')}).catch(()=>{})}catch(x){}}
+function notifyOther(title,body,tag,target,kind){const K=kind&&kind.call?'call':(tag||'chat');(async()=>{try{const o=other(me),ps=pushSubs[o];if(!ps||(!ps.sub&&!ps.fcm)||!PUSH_URL.startsWith('https')){pnLog(K+' no address for '+o);return}/* a call always goes out (the partner may have closed the app a moment ago) */if(!(kind&&kind.call)){const om=chMeta[o]||{},n=Date.now();if((om.fg&&n-om.fg<75000)||(om.seen&&n-om.seen<20000&&om.fg!==0)){pnLog(K+' skip: '+o+' in app '+Math.round((n-Math.max(om.fg||0,om.seen||0))/1000)+'s ago');return}}
  const en=ps.lang==='tr'?'tr':ps.lang==='en',nm=WHO[me]||'';const P=window.__pushText;if(P&&kind){const t=P(kind,en,nm,G[me]==='f',G[o]==='f');if(t){title=t[0];body=t[1]}}
  const tok=await window.__idToken();
  const r=await fetch(PUSH_URL+'/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({subs:ps.sub?[ps.sub]:[],fcm:ps.fcm?[ps.fcm]:[],open:target||'chat',title,body,tag:tag||'chat',url:(en==='tr'?'./tr.html':en?'./en.html':'./')+'?open='+encodeURIComponent(target||'chat')}),keepalive:true});
- const j=await r.json().catch(()=>({}));if(j&&j.gone&&j.gone.length)db.doc('push/'+o).delete().catch(()=>{})}catch(x){}})()}
-function onPushDocs(docs){pushSubs={};docs.forEach(d=>pushSubs[d.id]=d);pushRefresh()}
+ const j=await r.json().catch(()=>({}));pnLog(K+' -> '+o+' http '+r.status+' '+JSON.stringify(j).slice(0,220));if(j&&j.gone&&j.gone.length)db.doc('push/'+o).delete().catch(()=>{})}catch(x){pnLog(K+' error '+String(x&&x.message||x).slice(0,120))}})()}
+function onPushDocs(docs){pushSubs={};docs.forEach(d=>pushSubs[d.id]=d);pushRefresh();if(me&&!pushSubs[me]&&window.__hkPushHeal)window.__hkPushHeal()}
 {const om=location.search.match(/[?&]open=([a-z:0-9_-]+)/i);if(om){const tg=decodeURIComponent(om[1]),t0=Date.now(),iv=setInterval(()=>{if(me&&db&&(window.__spDone||me==='hassan')){clearInterval(iv);setTimeout(()=>goTarget(tg),tg==='chat'?0:900);try{history.replaceState(null,'',location.pathname)}catch(x){}}else if(Date.now()-t0>15000)clearInterval(iv)},400)}}
 
 /* draw together */

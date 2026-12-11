@@ -18,6 +18,15 @@
   function isOpen(el){return el&&el.offsetParent!==null}
 
   /* Android back button: close whatever is on top, else go home, else minimize */
+  /* leaving / coming back to the app: tell the partner's phone right away (their messages then come as notifications),
+     and check that this phone's notification address is still saved */
+  if(App&&App.addListener){
+    App.addListener('appStateChange',function(s){
+      var on=!!(s&&s.isActive);window.__hkAppActive=on;
+      try{if(typeof fgPing==='function')fgPing(on)}catch(e){}
+      if(on&&window.__hkPushHeal)setTimeout(window.__hkPushHeal,1500);
+    });
+  }
   if(App&&App.addListener){
     App.addListener('backButton',function(){
       try{
@@ -43,6 +52,8 @@
         var off=false;try{off=localStorage.getItem('hl-push-off')==='1'}catch(e){}
         if(off){clearInterval(iv);return}
         if(me&&db&&db.base){clearInterval(iv);
+          /* already saved (same address, recent): nothing to write */
+          try{var cur=typeof pushSubs!=='undefined'&&pushSubs[me];if(cur&&cur.fcm===tok&&Date.now()-(cur.t||0)<3*864e5)return}catch(e){}
           db.doc('push/'+me).set({fcm:tok,t:Date.now(),lang:lang,platform:C.getPlatform()}).catch(function(){});
         }else if(Date.now()-t0>60000)clearInterval(iv);
       },1000);
@@ -59,5 +70,13 @@
     };
     // register silently if already allowed
     Push.checkPermissions().then(function(p){if(p.receive==='granted'){window.__NATPUSH=true;Push.register()}});
+    /* the address can be erased (a refused notification deletes it on the partner's side): ask iOS/Android for it
+       again, which saves it back (at most once every 20 s) */
+    var healT=0;
+    window.__hkPushHeal=function(){
+      var off=false;try{off=localStorage.getItem('hl-push-off')==='1'}catch(e){}
+      if(off||Date.now()-healT<20000)return;healT=Date.now();
+      Push.checkPermissions().then(function(p){if(p.receive==='granted'){window.__NATPUSH=true;Push.register()}}).catch(function(){});
+    };
   }
 })();

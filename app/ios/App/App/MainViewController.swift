@@ -19,6 +19,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     private var pinDoc = false
     private var kbHeight: CGFloat = -1
     private var kbObserver: NSObjectProtocol?
+    private var bgFlushObserver: NSObjectProtocol?
     private var offsetObserver: NSKeyValueObservation?
     // calls: earpiece / speaker (message "hkaudio" {on, spk})
     private var callOn = false
@@ -65,6 +66,19 @@ if self?.callOn == true {
             let t = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) ?? 9
             Self.logRoute("interruption type=\(t)")
             if t == 0 { self?.keepRingback() }
+        }
+        // leaving the app: give the page a few seconds to save "left the app" (so the partner's messages come as
+        // notifications right away) before iOS freezes it
+        bgFlushObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+        ) { _ in
+            var task = UIBackgroundTaskIdentifier.invalid
+            task = UIApplication.shared.beginBackgroundTask(withName: "hk.flush") {
+                UIApplication.shared.endBackgroundTask(task); task = .invalid
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
+                if task != .invalid { UIApplication.shared.endBackgroundTask(task); task = .invalid }
+            }
         }
         hideKeyboardAccessoryBar(wv)
         kbObserver = NotificationCenter.default.addObserver(
