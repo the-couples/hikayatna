@@ -596,6 +596,11 @@ textarea.in{min-height:84px;resize:vertical}
 .cau .sp{flex:none;min-width:40px;height:26px;padding:0 7px;border-radius:99px;background:rgba(255,255,255,.2);color:inherit;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;transition:background .2s}
 .cm.cot .cau .sp{background:var(--soft)}
 .cau .sp.on,.cm.cot .cau .sp.on{background:var(--gold);color:#2a1f05}
+.cau .aus{flex:none;width:40px;display:grid;align-items:center;justify-items:start}
+.cau .aus>*{grid-area:1/1}.cau .aus .aum{margin:0}
+.cau .sp{opacity:0;visibility:hidden;transform:scale(.7);transition:background .2s,opacity .18s,transform .18s,visibility 0s .18s}
+.cau.act .sp{opacity:1;visibility:visible;transform:none;transition:background .2s,opacity .18s,transform .26s cubic-bezier(.3,1.4,.5,1),visibility 0s}
+.cau.act .aum{visibility:hidden}
 .cau .du{font-size:12.5px;font-weight:700;opacity:.85;min-width:30px;font-variant-numeric:tabular-nums}
 .swr{position:absolute;top:50%;width:30px;height:30px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:15px;opacity:0;pointer-events:none}
 .cm{touch-action:pan-y}
@@ -2888,7 +2893,10 @@ let auRate=1;try{auRate=+localStorage.getItem('hl-au-rate')||1;if(auRate>2.5)auR
 const chFull={},chAud={};let recMR=null,recChunks=[],recT0=0,recTick=0,recStream=null,recAn=null,recCancel=false,auEl=null,auId='';
 const fmtDur=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function audBars(id){let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;const o=[];for(let i=0;i<28;i++){h=(h*1103515245+12345)>>>0;o.push(25+((h>>16)%75))}return o}
-function audHtml(m){return '<div class="cau" data-aud="'+esc(m.id)+'"><button class="pl" aria-label="Play">'+IC_PLAY+'</button><span class="wv">'+audBars(m.id).map(v=>'<i style="height:'+v+'%"></i>').join('')+'</span><span class="du">'+fmtDur(m.dur||0)+'</span><span class="aum'+(m.played?' on':m.by!==me?' nw':'')+'"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><button class="sp'+(auRate!==1?' on':'')+'" aria-label="Playback speed">'+spTxt(auRate)+'</button></div>'}
+function audHtml(m){return '<div class="cau'+(auEl&&auId===m.id?' act':'')+'" data-aud="'+esc(m.id)+'"><button class="pl" aria-label="Play">'+IC_PLAY+'</button><span class="wv">'+audBars(m.id).map(v=>'<i style="height:'+v+'%"></i>').join('')+'</span><span class="du">'+fmtDur(m.dur||0)+'</span><span class="aus"><span class="aum'+(m.played?' on':m.by!==me?' nw':'')+'"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><button class="sp'+(auRate!==1?' on':'')+'" aria-label="Playback speed">'+spTxt(auRate)+'</button></span></div>'}
+/* only the voice message being listened to (playing or paused half-way) shows the speed chip, like WhatsApp;
+   the chosen speed is remembered and used for the next message played */
+function auAct(id){chl.querySelectorAll('.cau.act').forEach(x=>{if(x.dataset.aud!==id)x.classList.remove('act')});if(!id)return;const w=chl.querySelector('[data-aud="'+CSS.escape(id)+'"]');if(!w)return;const s=w.querySelector('.sp');if(s){s.textContent=spTxt(auRate);s.classList.toggle('on',auRate!==1)}w.classList.add('act')}
 function spTxt(r){return '\u2066'+(r===1?'1':r)+'×\u2069'}
 let recRaf=0,recLv=0,recBars=[],recLastPush=0,recSec=-1,recUI=false;
 function recShow(on){const rec=$('#chrec'),row=document.querySelector('.chrow'),q=$('#chq');if(on===recUI)return;recUI=on;
@@ -2951,7 +2959,7 @@ async function finishRec(){if(!recMR)return;const dict=recDict;recDict=false;if(
 chl.addEventListener('click',e=>{const b=e.target.closest('.cau .sp');if(!b)return;e.stopPropagation();
  auRate=AU_RATES[(AU_RATES.indexOf(auRate)+1)%AU_RATES.length];try{localStorage.setItem('hl-au-rate',auRate)}catch(x){}
  if(auEl){auEl.playbackRate=auRate;auEl.defaultPlaybackRate=auRate}
- chl.querySelectorAll('.cau .sp').forEach(x=>{x.textContent=spTxt(auRate);x.classList.toggle('on',auRate!==1)});
+ b.textContent=spTxt(auRate);b.classList.toggle('on',auRate!==1);
  b.animate([{transform:'scale(.8)'},{transform:'scale(1.12)'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.3,1.5,.5,1)'});try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}},true);
 $('#chmic').onclick=startRec;$('#chrecx').onclick=()=>{if(recMR)stopRec(true);else recShow(false)};$('#chrecs').onclick=()=>stopRec(false);
 function auUI(id,playing,p){const w=chl.querySelector('[data-aud="'+CSS.escape(id)+'"]');if(!w)return;w.querySelector('.pl').innerHTML=playing?IC_PAUSE:IC_PLAY;w.classList.toggle('playing',!!playing);const bars=w.querySelectorAll('.wv i');const n=Math.round((p||0)*bars.length);bars.forEach((b,i)=>b.classList.toggle('on',i<n));
@@ -2963,9 +2971,9 @@ async function playAud(id,frac,toggle){const w=chl.querySelector('[data-aud="'+C
  let d=chAud[m.aud];const HM=window.__hkMedia;if(!d&&HM&&(HM.has(HM.audK(m))||HM.audLoc(m))){b.innerHTML=IC_LOAD;try{d=await HM.fullUrl(m,'a',me)}catch(y){d=''}if(!d){b.innerHTML=IC_PLAY;return}}
  if(!d){b.innerHTML=IC_LOAD;try{const n=m.parts||1,ps=await Promise.all([...Array(n)].map((_,i)=>db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).get()));if(ps.every(x=>x.exists)){d=ps.map(x=>x.data().data).join('');chAud[m.aud]=d}}catch(y){}}
  if(!d){b.innerHTML=IC_PLAY;toast('Could not load audio');return}
- auEl=playAud._reuse||new Audio();playAud._reuse=null;auEl.src=d;auId=id;auEl.preservesPitch=true;auEl.webkitPreservesPitch=true;auEl.playbackRate=auRate;auEl.defaultPlaybackRate=auRate;auEl.onplay=()=>auUI(id,true,auEl.currentTime/(auEl.duration||m.dur||1));auEl.onpause=()=>auUI(id,false,auEl.currentTime/(auEl.duration||m.dur||1));
+ auEl=playAud._reuse||new Audio();playAud._reuse=null;auEl.src=d;auId=id;auAct(id);auEl.preservesPitch=true;auEl.webkitPreservesPitch=true;auEl.playbackRate=auRate;auEl.defaultPlaybackRate=auRate;auEl.onplay=()=>auUI(id,true,auEl.currentTime/(auEl.duration||m.dur||1));auEl.onpause=()=>auUI(id,false,auEl.currentTime/(auEl.duration||m.dur||1));
  auEl.ontimeupdate=()=>{const D=isFinite(auEl.duration)?auEl.duration:(m.dur||1);auUI(id,!auEl.paused,auEl.currentTime/D)};
- auEl.onended=()=>{auUI(id,false,0);const du=chl.querySelector('[data-aud="'+CSS.escape(id)+'"] .du');if(du)du.textContent=fmtDur(m.dur);const el=auEl;auEl=null;auId='';
+ auEl.onended=()=>{auUI(id,false,0);const du=chl.querySelector('[data-aud="'+CSS.escape(id)+'"] .du');if(du)du.textContent=fmtDur(m.dur);const el=auEl;auEl=null;auId='';auAct('');
   const i=chat.findIndex(x=>x.id===id),nx=i>=0?chat[i+1]:null;if(nx&&nx.aud&&!nx.del&&chOpen){playAud._reuse=el;const nw=chl.querySelector('[data-aud="'+CSS.escape(nx.id)+'"]');if(nw)nw.scrollIntoView({block:'nearest',behavior:'smooth'});playAud(nx.id)}};
  if(frac!=null){const go=()=>{const D=isFinite(auEl.duration)&&auEl.duration>0?auEl.duration:(m.dur||1);auEl.currentTime=Math.min(D-.05,frac*D)};if(auEl.readyState>=1)go();else auEl.addEventListener('loadedmetadata',go,{once:true})}
  auEl.play().catch(()=>toast('Could not play audio'))}
