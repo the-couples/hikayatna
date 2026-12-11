@@ -2181,10 +2181,16 @@ function callLocalPrev(){callVids()}
 /* iOS 27 (WebKit bug 330932): a <video> that already showed one camera stream paints the next one at ~56% size
    in the middle of the screen. So a video element is used for one stream only: before giving it another
    stream we swap in a fresh copy (same id, classes, inline style and drag position). */
+function vidFreshEl(el){const n=document.createElement('video');n.id=el.id;n.className=el.className;const css=el.getAttribute('style');if(css)n.setAttribute('style',css);
+ n.setAttribute('playsinline','');n.playsInline=true;n.autoplay=true;n.muted=true;n.defaultMuted=true;n._x=el._x;n._y=el._y;try{el.srcObject=null}catch(x){}el.replaceWith(n);return n}
 function vidSet(sel,st){let el=$(sel);if(!el||el.srcObject===st)return el;
- if(st&&el._used&&document.pictureInPictureElement!==el&&el.webkitPresentationMode!=='picture-in-picture'){const n=document.createElement('video');n.id=el.id;n.className=el.className;const css=el.getAttribute('style');if(css)n.setAttribute('style',css);
-  n.setAttribute('playsinline','');n.playsInline=true;n.autoplay=true;n.muted=true;n.defaultMuted=true;n._x=el._x;n._y=el._y;try{el.srcObject=null}catch(x){}el.replaceWith(n);el=n}
+ if(st&&el._used&&document.pictureInPictureElement!==el&&el.webkitPresentationMode!=='picture-in-picture')el=vidFreshEl(el);
  el.srcObject=st;if(st)el._used=true;return el}
+/* the same WebKit bug hits when a video stops and starts again (the camera pauses while the app is in the background,
+   or the partner's video pauses): the picture comes back small inside a black frame. Fresh elements paint it full size again. */
+function vidRenew(){if(!call||!call.video||document.hidden)return;['#callrv','#calllv','#callflv','#callflm'].forEach(q=>{const el=$(q);if(!el||!el.srcObject||document.pictureInPictureElement===el||el.webkitPresentationMode==='picture-in-picture')return;
+ const st=el.srcObject,n=vidFreshEl(el);n.srcObject=st;n._used=true;try{n.play().catch(()=>{})}catch(x){}})}
+let vidRenT=0;function vidRenewSoon(ms){clearTimeout(vidRenT);vidRenT=setTimeout(vidRenew,ms||250)}
 function callVids(){if(!call||!call.video)return;const vt=fxTrack();try{pipSync()}catch(x){}
  if(!call.lStream||call.lStream.getVideoTracks()[0]!==vt)call.lStream=vt?new MediaStream([vt]):null;
  const sw=!!(call.sw&&call.rStream);const big=sw?call.lStream:(call.rStream||null),small=sw?call.rStream:call.lStream,mir=(call.face||'user')==='user';
@@ -2193,7 +2199,7 @@ function callVids(){if(!call||!call.video)return;const vt=fxTrack();try{pipSync(
 function callSwap(){if(!call||!call.video||!call.rStream)return;const v=$('#callv');if(!call.sw&&(v.classList.contains('camoff')||v.classList.contains('rvoff')))return;call.sw=!call.sw;
  const rv=$('#callrv'),lv=$('#calllv');[rv,lv].forEach(el=>{el.classList.remove('swp');void el.offsetWidth;el.classList.add('swp')});callVids();try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}}
 function callAddTracks(pc){const st=call.stream;const at=st.getAudioTracks()[0],vt=fxTrack();call.aSnd=pc.addTrack(at,st);if(call.video){if(vt)call.vSnd=pc.addTrack(vt,st);else call.vSnd=pc.addTransceiver('video',{direction:'sendrecv'}).sender}}
-function callWire(pc){pc.ontrack=e=>{if(e.track.kind==='video'){call.rStream=new MediaStream([e.track]);$('#callv').classList.add('rv');callVids();try{callPipRestore()}catch(x){}return}if(!callAudioEl)callPrepAudio();callSetStream(e.track)};
+function callWire(pc){pc.ontrack=e=>{if(e.track.kind==='video'){e.track.addEventListener('unmute',()=>vidRenewSoon());call.rStream=new MediaStream([e.track]);$('#callv').classList.add('rv');callVids();try{callPipRestore()}catch(x){}return}if(!callAudioEl)callPrepAudio();callSetStream(e.track)};
  pc.onconnectionstatechange=()=>{if(!call||call.pc!==pc)return;const s=pc.connectionState;
   if(s==='connected'){clearTimeout(call.dc);call.dc=0;if(call.state==='connected')callAway(false);callConnected()}
   else if((s==='failed'||s==='disconnected')&&call.state==='connected'){callAway(true);if(!call.dc)call.dc=setTimeout(()=>{if(call&&call.pc===pc&&pc.connectionState!=='connected')callHang('انقطع الاتصال')},120000);if(s==='failed'&&!document.hidden)callRestart()}
@@ -2217,7 +2223,7 @@ async function callAccept(){if(!call||call.role!=='in'||call.state!=='incoming')
   await callDoc().update({state:'accepted',['cam.'+me]:!!call.stream.getVideoTracks().length&&!call.camOff,answer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp},at:Date.now()})}
  catch(x){callHang('لم ينجح الاتصال، حاول مرة أخرى')}}
 /* mute / camera pressed while the call was still getting ready: apply them once the mic and camera are open */
-function callPreApply(){if(!call||!call.stream)return;const m=$('#callmute').getAttribute('aria-pressed')==='true',a=call.stream.getAudioTracks()[0],v=call.stream.getVideoTracks()[0];if(a&&m)a.enabled=false;if(v&&call.camOff)v.enabled=false;call.stream.getTracks().forEach(t=>{t.addEventListener('mute',()=>callNlog('track mute '+t.kind));t.addEventListener('unmute',()=>callNlog('track unmute '+t.kind));t.addEventListener('ended',()=>callNlog('track ended '+t.kind))})}
+function callPreApply(){if(!call||!call.stream)return;const m=$('#callmute').getAttribute('aria-pressed')==='true',a=call.stream.getAudioTracks()[0],v=call.stream.getVideoTracks()[0];if(a&&m)a.enabled=false;if(v&&call.camOff)v.enabled=false;call.stream.getTracks().forEach(t=>{t.addEventListener('mute',()=>callNlog('track mute '+t.kind));t.addEventListener('unmute',()=>{callNlog('track unmute '+t.kind);if(t.kind==='video')vidRenewSoon()});t.addEventListener('ended',()=>callNlog('track ended '+t.kind))})}
 function callDecline(){if(!call)return;callDoc().update({state:'declined'}).catch(()=>{});callEnd('رُفضت المكالمة')}
 function callHang(msg){if(!call)return;const dur=call.t0?Math.round((Date.now()-call.t0)/1000):0;
  callDoc().update({state:call.t0?'ended':(call.role==='out'?'cancelled':'declined'),dur}).catch(()=>{});
@@ -2418,7 +2424,7 @@ $('#callcam').addEventListener('click',e=>{if(call&&call.video&&!call.stream){ca
  if(!off){const vt=call.stream.getVideoTracks()[0];if(!vt||vt.readyState!=='live'){callSetCam(call.face||'user');return}}
  if(off&&call.sw){call.sw=false;callVids()}call.camOff=off;const vt=call.stream.getVideoTracks()[0];if(vt)vt.enabled=!off;$('#callcam').setAttribute('aria-pressed',String(off));$('#callv').classList.toggle('camoff',off);callDoc().update({['cam.'+me]:!off}).catch(()=>{});try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}});
 $('#callflip').addEventListener('click',()=>{if(!call||!call.video)return;callSetCam((call.face||'user')==='user'?'environment':'user');try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(callResume,300)});addEventListener('pageshow',()=>setTimeout(callResume,300));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){setTimeout(callResume,300);if(call&&call.video){vidRenewSoon(400);setTimeout(()=>vidRenewSoon(),1600)}}});addEventListener('pageshow',()=>setTimeout(callResume,300));
 $('#callspk').addEventListener('click',()=>{callRoute(!callSpk);callRefreshOuts();try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}});
 $('#callmute').addEventListener('click',e=>{const btn=e.currentTarget,m=btn.getAttribute('aria-pressed')!=='true';btn.setAttribute('aria-pressed',String(m));try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}
  if(!call||!call.stream)return;const tr=call.stream.getAudioTracks()[0];if(tr)tr.enabled=!m;
