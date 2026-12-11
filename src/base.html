@@ -2967,7 +2967,12 @@ function notifyOther(title,body,tag,target,kind){const K=kind&&kind.call?'call':
  const r=await fetch(PUSH_URL+'/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({subs:[ps.sub],title,body,tag:tag||'chat',url:(en?'./en.html':'./')+'?open='+encodeURIComponent(target||'chat')}),keepalive:true});
  const j=await r.json().catch(()=>({}));pnLog(K+' -> '+o+' http '+r.status+' '+JSON.stringify(j).slice(0,220));if(j&&j.gone&&j.gone.length)db.doc('push/'+o).delete().catch(()=>{})}catch(x){pnLog(K+' error '+String(x&&x.message||x).slice(0,120))}})()}
 function onPushDocs(docs){pushSubs={};docs.forEach(d=>pushSubs[d.id]=d);window.__hkPushSubs=pushSubs;pushRefresh();if(me&&!pushSubs[me]&&window.__hkPushHeal)window.__hkPushHeal()}
-{const om=location.search.match(/[?&]open=([a-z:0-9_-]+)/i);if(om){const tg=decodeURIComponent(om[1]),t0=Date.now(),iv=setInterval(()=>{if(me&&db&&(window.__spDone||me==='hassan')){clearInterval(iv);setTimeout(()=>goTarget(tg),tg==='chat'?0:900);try{history.replaceState(null,'',location.pathname)}catch(x){}}else if(Date.now()-t0>15000)clearInterval(iv)},400)}}
+/* open a section from a notification / link as soon as the app is ready. The iPhone app calls window.__hkGo when a
+   notification is tapped, so the page opens it in place: reloading the whole page there (while iOS brings the app
+   back) left the page without its safe-area margins (header under the clock, typing bar under the bottom menu) */
+function hkOpenWhenReady(tg){const ok=()=>me&&db&&(window.__spDone||me==='hassan');if(ok()){goTarget(tg);return}const t0=Date.now(),iv=setInterval(()=>{if(ok()){clearInterval(iv);setTimeout(()=>goTarget(tg),tg==='chat'?0:900)}else if(Date.now()-t0>15000)clearInterval(iv)},400)}
+window.__hkGo=tg=>{if(tg)hkOpenWhenReady(String(tg))};
+{const om=location.search.match(/[?&]open=([a-z:0-9_-]+)/i);if(om){hkOpenWhenReady(decodeURIComponent(om[1]));try{history.replaceState(null,'',location.pathname)}catch(x){}}}
 
 /* draw together */
 const DCOL=['#1d1b2e','#e0336a','#ff8a5c','#f5c542','#2bb39a','#3a8dde','#8b5cf6','#8a5a3c'],DSZ=[.006,.013,.026];
@@ -3904,7 +3909,9 @@ function goTarget(t){t=String(t||'');const i=t.indexOf(':'),a=i<0?t:t.slice(0,i)
   case 'event':goTab('cal');return;
   case 'call':try{if(chMeta.call)callOnDoc(chMeta.call)}catch(x){}return;
   default:if(PG[a])goTab(a)}}
-function bnSize(){const b=$('#bnav');if(b&&b.offsetHeight)document.documentElement.style.setProperty('--bnh',b.offsetHeight+'px')}
+function bnSize(){const b=$('#bnav');if(b&&b.offsetHeight){const v=b.offsetHeight+'px';if(document.documentElement.style.getPropertyValue('--bnh')!==v)document.documentElement.style.setProperty('--bnh',v)}}
+/* border-box: the iPhone's bottom safe-area margin is padding, which the default (content-box) would not report */
+try{new ResizeObserver(()=>bnSize()).observe($('#bnav'),{box:'border-box'})}catch(x){}
 addEventListener('resize',bnSize);setTimeout(bnSize,0);
 function navGo(g){if(chOpen){closeChat();if(g===tab)return}if(g==='more')return openMore();if(g===tab){window.scrollTo({top:0,behavior:'smooth'});return}goTab(g)}
 $('#bnav').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
