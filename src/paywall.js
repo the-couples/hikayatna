@@ -13,7 +13,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const native=()=>!!window.__NATIVE;
 const isIOS=()=>{try{return !!(window.Capacitor&&Capacitor.getPlatform&&Capacitor.getPlatform()==='ios')}catch(x){return false}};
 const P=()=>{const C=window.Capacitor;return C&&C.Plugins&&C.Plugins.Purchases};
-let couple=null,rcReady=false,pkgs=null,shown=false,busy=false;
+let couple=null,rcReady=false,pkgs=null,pkgsTried=false,shown=false,busy=false;
 
 const premiumOn=c=>!!(c&&c.premium&&c.premium.until>Date.now());
 // التجربة تبدأ من أول مرة تفتح فيها المساحة نسخة مدفوعة (trialFrom)، فاللي سجّلوا وقت الإطلاق المجاني ياخدوا 7 أيام كاملة
@@ -80,7 +80,7 @@ async function restore(){
 
 /* ---------- الواجهة ---------- */
 let el=null,blocking=false,why='';
-function priceOf(which){const p=pkgs&&pkgs[which];return p&&p.product&&p.product.priceString||(which==='y'?'599.99 TL':'79.99 TL')}
+function priceOf(which){const p=pkgs&&pkgs[which];return p&&p.product&&p.product.priceString||''}
 function paint(){
   if(!el)return;
   const canBuy=native()&&!!RC_KEY;
@@ -92,10 +92,13 @@ function paint(){
   else if(why==='kiss'){title='انتهت قبلاتك المجانية لهذا اليوم';sub='في النسخة المجانية يمكنك إرسال '+FREE_KISSES+' قبلات يوميًا. اشتركا لترسلا القبلات بلا حدود.'}
   const dis=busy?' disabled':'';
   let plansHtml='';
-  if(!on){
+  if(!on&&native()&&!(pkgs&&(pkgs.y||pkgs.m))){
+    /* store prices not here (yet): no plan buttons and no made-up prices */
+    plansHtml='<p class="pw-note">'+(pkgsTried?'تعذّر تحميل الاشتراكات من المتجر الآن، تأكّدا من الاتصال وحاولا مرة ثانية.':'جارٍ تحميل الاشتراكات…')+'</p>'+(pkgsTried?'<button class="pw-rest" data-a="retry">إعادة المحاولة</button>':'')+'<button class="pw-rest" data-a="r">'+'استعادة اشتراك سابق'+'</button>';
+  }else if(!on){
     plansHtml='<div class="pw-plans"><button class="pw-plan best" data-a="y"'+dis+'><span class="pw-tag">'+'الأوفر'+'</span><b>'+'سنوي'+'</b><i>'+esc(priceOf('y'))+'</i><small>'+'تقريبًا 50 TL شهريًا'+'</small></button>'
      +'<button class="pw-plan" data-a="m"'+dis+'><b>'+'شهري'+'</b><i>'+esc(priceOf('m'))+'</i><small>'+'يتجدد كل شهر'+'</small></button></div>';
-    if(!canBuy)plansHtml+='<p class="pw-note">'+(native()?'الاشتراك سيتوفر قريبًا.':'للاشتراك حمّلا تطبيق حكايتنا من Google Play.')+'</p>';
+    if(!canBuy)plansHtml+='<p class="pw-note">للاشتراك حمّلا تطبيق حكايتنا.</p>';
     plansHtml+='<button class="pw-rest" data-a="r">'+'استعادة اشتراك سابق'+'</button>';
   }
   const accHtml=blocking?'<div class="pw-acc"><button data-a="out">'+'تسجيل الخروج'+'</button><button data-a="del">'+'حذف الحساب'+'</button></div>':'';
@@ -110,6 +113,7 @@ function paint(){
    <p class="pw-legal">يتجدد الاشتراك تلقائيًا ويمكن إلغاؤه في أي وقت من إعدادات Google Play. <a href="https://the-couples.github.io/hikayatna/legal/terms.html" target="_blank" rel="noopener">الشروط</a> · <a href="https://the-couples.github.io/hikayatna/legal/privacy.html" target="_blank" rel="noopener">الخصوصية</a></p>
    ${accHtml}
   </div>`;
+  if(native())el.querySelectorAll('.pw-plan[data-a]').forEach(b=>{if(!priceOf(b.dataset.a))b.remove()});
   if(isIOS())el.querySelectorAll('.pw-legal,.pw-note').forEach(n=>{n.innerHTML=n.innerHTML.replace(/Google Play/g,'App Store')});
   /* the "≈ 50 TL / month" hint only makes sense when the store price is in lira */
   const yp=pkgs&&pkgs.y&&pkgs.y.product;if(yp&&yp.currencyCode&&yp.currencyCode!=='TRY'){const sm=el.querySelector('.pw-plan.best small');if(sm)sm.hidden=true}
@@ -120,13 +124,14 @@ function show(block,w){
     el.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target===el&&!blocking)hide();return}
       const a=b.dataset.a;
       if(a==='x')hide();
-      else if(a==='m'||a==='y'){if(!native()||!RC_KEY){A().toast(native()?'الاشتراك سيتوفر قريبًا':'للاشتراك حمّلا التطبيق من Google Play');return}buy(a)}
+      else if(a==='m'||a==='y'){if(!native()||!RC_KEY){A().toast('للاشتراك حمّلا تطبيق حكايتنا');return}buy(a)}
+      else if(a==='retry'){pkgsTried=false;paint();loadPkgs().then(()=>{pkgsTried=true;paint()})}
       else if(a==='r')restore();
       else if(a==='out')window.__logout&&window.__logout();
       else if(a==='del'){if(confirm('حذف حسابك نهائيًا؟ لا يمكن التراجع.'))window.__deleteAccount&&window.__deleteAccount()}
     });}
   shown=true;el.hidden=false;document.documentElement.classList.add('pw-on');paint();
-  if(native()&&RC_KEY)loadPkgs().then(paint);
+  if(native()&&RC_KEY)loadPkgs().then(()=>{pkgsTried=true;paint()});
 }
 function hide(){if(!el)return;el.hidden=true;shown=false;blocking=false;document.documentElement.classList.remove('pw-on')}
 
@@ -141,6 +146,7 @@ function evaluate(){
 function trialApplies(c){return !FREE_LAUNCH&&!!c&&!premiumOn(c)&&!FREE_PLANS.includes(c.plan)&&(native()||c.plan==='store')}
 let ldT=0;
 function lastDay(){
+  return; /* no trial any more: never talk about one */
   const c=couple,a=A();if(!trialApplies(c)||!a||!a.me||shown)return;
   const ms=trialEnd(c)-Date.now();if(ms<=0||ms>DAY)return;
   const k='hk-trial-rem-'+(a.cid||'')+'-'+new Date().toDateString();
@@ -168,7 +174,7 @@ function addSettingsRow(){
   const del=document.getElementById('delacc');if(!del||document.getElementById('subrow'))return;
   const b=document.createElement('button');b.id='subrow';b.type='button';b.className=del.className||'btn ghost';
   const on=premiumOn(couple),left=daysLeft(couple),free=couple&&FREE_PLANS.includes(couple.plan);
-  b.textContent='💎 الاشتراك'+(on?' · فعّال':free?' · مجاني (من الأوائل)':'');
+  b.textContent='💎 الاشتراك'+(on?' · فعّال':free&&!isIOS()?' · مجاني (من الأوائل)':'');
   b.onclick=()=>{try{A().close()}catch(x){}show(false)};
   del.parentNode.insertBefore(b,del);
 }

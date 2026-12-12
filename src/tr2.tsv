@@ -1,5 +1,5 @@
 420	=	New weight
-421	=	Plan
+421	=	Goal
 422	أنجزتما	You completed
 423	=	Appointment
 424	=	Thank-you note
@@ -42,7 +42,7 @@
 461	ماذا نحب أن نفعل	What we love doing
 462	من يسجّل أكثر	Who logs more
 463	وأنجزتما	and you completed
-464	من خططكما	of your plans
+464	من خططكما	of your bucket list
 465	أجمل اللحظات	Best moments
 466	=	Running
 467	نادٍ وحديد	Gym & weights
@@ -264,7 +264,7 @@
 683	أضفها	Add it
 684	حُفظ التعديل	Changes saved
 685	أُضيفت لحظة جديدة	New moment added
-686	عدّل الخطة	Edit plan
+686	عدّل الخطة	Edit goal
 687	شيء نريد فعله	Something we want to do
 688	ما هو؟	What is it?
 689	<input class="in" id="p-t" required maxlength="120" placeholder="مثلًا: نجرّب المطعم الياباني" value="	<input class="in" id="p-t" required maxlength="120" placeholder="e.g. Try the Japanese restaurant" value="
