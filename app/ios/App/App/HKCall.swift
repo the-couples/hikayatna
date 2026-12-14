@@ -280,6 +280,8 @@ final class HKCall: NSObject {
                     if ck { DispatchQueue.main.async { if !self.active { s.isAudioEnabled = false; s.useManualAudio = false } } }
                     #endif
                 }
+                // the call is over: back to sounds that mix with the user's music
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { if !self.active { HKAudioMode.apply() } }
             }
         }
         aTrack = nil; vTrack = nil; vSource = nil; remoteVideo = nil; fx.source = nil

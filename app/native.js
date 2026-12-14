@@ -53,15 +53,20 @@
       var t0=Date.now(),iv=setInterval(function(){
         var a=window.__app,me=a&&a.me,db=a&&a.db;
         var off=false;try{off=localStorage.getItem('hl-push-off')==='1'}catch(e){}
-        if(off){clearInterval(iv);return}
+        /* the Xcode simulator: never save (it would take over the account's real iPhone: MainViewController __hkSim) */
+        if(off||window.__hkSim){clearInterval(iv);return}
         /* wait for the saved addresses to load (a few s at most) so a save never wipes the other address */
         if(me&&db&&db.base&&(window.__hkPushSubs||Date.now()-t0>8000)){clearInterval(iv);
+          /* partner blocked: no address, so nothing (notification or call) can reach this phone from them */
+          try{if(window.__hkBlocked&&window.__hkBlocked())return}catch(e){}
           var cur=null;try{cur=window.__hkPushSubs&&window.__hkPushSubs[me]}catch(e){}
           var f=fcmTok||(cur&&cur.fcm)||'',v=vTok||(cur&&cur.voip)||'',ve=v?(vEnv||(cur&&cur.venv)||'prod'):'';
           if(!f&&!v)return;
           /* already saved (same addresses, recent): nothing to write */
-          if(cur&&(cur.fcm||'')===f&&(cur.voip||'')===v&&(cur.venv||'')===ve&&Date.now()-(cur.t||0)<3*864e5)return;
-          var d={t:Date.now(),lang:lang,platform:C.getPlatform()};if(f)d.fcm=f;if(v){d.voip=v;d.venv=ve}
+          if(cur&&(cur.fcm||'')===f&&(cur.voip||'')===v&&(cur.venv||'')===ve&&cur.fgq&&Date.now()-(cur.t||0)<3*864e5)return;
+          /* fgq: this app shows no notification while it is open (capacitor.config presentationOptions []), so the partner
+             sends every notification instead of guessing whether we are in the app */
+          var d={t:Date.now(),lang:lang,platform:C.getPlatform(),fgq:1};if(f)d.fcm=f;if(v){d.voip=v;d.venv=ve}
           db.doc('push/'+me).set(d).catch(function(){});
         }else if(Date.now()-t0>60000)clearInterval(iv);
       },1000);
@@ -89,9 +94,9 @@
     /* the address can be erased (a refused notification deletes it on the partner's side): ask iOS/Android for it
        again, which saves it back (at most once every 20 s) */
     var healT=0;
-    window.__hkPushHeal=function(){
+    window.__hkPushHeal=function(force){
       var off=false;try{off=localStorage.getItem('hl-push-off')==='1'}catch(e){}
-      if(off||Date.now()-healT<20000)return;healT=Date.now();
+      if(off||(!force&&Date.now()-healT<20000))return;healT=Date.now();
       askVoip();
       Push.checkPermissions().then(function(p){if(p.receive==='granted'){window.__NATPUSH=true;Push.register()}}).catch(function(){});
     };

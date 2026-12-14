@@ -246,7 +246,7 @@ const cid=()=>{try{return A().cid||''}catch(x){return ''}};
 const K=n=>'hk-'+n+'-'+cid();
 const getSet=n=>{try{return new Set(JSON.parse(localStorage.getItem(K(n))||'[]'))}catch(x){return new Set()}};
 const putSet=(n,s)=>{try{localStorage.setItem(K(n),JSON.stringify([...s].slice(-500)))}catch(x){}};
-const isBlocked=()=>{try{return localStorage.getItem(K('blocked'))==='1'}catch(x){return false}};
+const isBlocked=()=>{try{return localStorage.getItem(K('blocked'))==='1'}catch(x){return false}};window.__hkBlocked=isBlocked;
 let hidden=null,hidCid='';
 window.__hkHide=m=>{const c=cid();if(hidCid!==c){hidCid=c;hidden=getSet('hidden')}
  if(m&&m.id&&hidden.has(m.id))return true;
@@ -282,6 +282,9 @@ window.__hkReport=m=>{if(!m)return;
 
 function setBlocked(on){try{on?localStorage.setItem(K('blocked'),'1'):localStorage.removeItem(K('blocked'))}catch(x){}
  try{const u=window.__fb.auth.currentUser;if(u&&window.__rootDoc)window.__rootDoc('users/'+u.uid).update({['blocked.'+cid()]:on?Date.now():0}).catch(()=>{})}catch(x){}
+ /* blocking also stops the partner's notifications and calls: our notification address is removed (their app then has
+    nowhere to send them) and is not saved again until we unblock */
+ try{const a=A();if(a&&a.db&&a.me){if(on)a.db.doc('push/'+a.me).delete().catch(()=>{});else{window.__hkPushHeal&&window.__hkPushHeal(1);window.__hkPushRefresh&&window.__hkPushRefresh()}}}catch(x){}
  try{window.__hkRender&&window.__hkRender()}catch(x){};note()}
 function askBlock(){sheet('<h2>'+T('btitle')+'</h2><p class="small">'+T('bsub')+'</p><button type="button" class="btn pri hkb">'+T('bok')+'</button><button type="button" class="btn ghost hkc">'+T('cancel')+'</button>',r=>{
  r.querySelector('.hkc').onclick=()=>A().close();

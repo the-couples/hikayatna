@@ -2,6 +2,7 @@ import UIKit
 import Capacitor
 import FirebaseCore
 import FirebaseMessaging
+import AVFoundation
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -9,6 +10,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        // our sounds mix with the user's music instead of stopping it (see HKAudioMode); calls set their own session
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [])
         FirebaseApp.configure()
         // incoming calls on the system call screen (VoIP pushes are delivered only once this has run)
         HKCallKit.shared.start()

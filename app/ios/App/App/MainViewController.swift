@@ -49,6 +49,12 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkrtc")
         // incoming calls on the system call screen (HKCallKit): VoIP address, sign-in for answering, call state
         wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkck")
+        #if targetEnvironment(simulator)
+        // a simulator must never save its notification / call addresses: it would replace the account's real iPhone,
+        // whose calls and notifications would then go to the simulator (native.js save() checks this flag)
+        wv.configuration.userContentController.addUserScript(
+            WKUserScript(source: "window.__hkSim=true;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        #endif
         HKCall.shared.webView = wv
         routeObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
@@ -111,6 +117,7 @@ if self?.callOn == true {
         }
         if message.name == "hkaudio", let body = message.body as? [String: Any] {
             if let line = body["log"] as? String { CallPip.log("HKLOG \(line)"); return }
+            if let t = body["as"] as? String { HKAudioMode.set(t, api: body["api"] as? Bool ?? false); return }
             if let ring = body["ring"] as? Bool {
                 ringWanted = ring
                 if ring {
@@ -136,6 +143,8 @@ if self?.callOn == true {
                 ringWanted = false
                 stopRingback()
                 try? AVAudioSession.sharedInstance().overrideOutputAudioPort(.none)
+                // the call is over: back to sounds that mix with the user's music
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { HKAudioMode.apply() }
             }
             return
         }
@@ -281,6 +290,35 @@ if self?.callOn == true {
             cls = made
         }
         if let cls = cls { object_setClass(content, cls) }
+    }
+}
+
+/// The app's audio session outside calls. Our own little sounds (chat, kisses, games) must MIX with the user's music
+/// (YouTube, Spotify, Apple Music...) and never stop it: .ambient. A voice message / video the user plays gets .playback
+/// (the music pauses, like WhatsApp) and .ambient comes back when it stops. The page says which one it needs
+/// (message "hkaudio" {as: "ambient" | "playback" | "auto"}); "auto" = the microphone is in use (voice note, web call):
+/// WebKit sets the session up itself then. Calls (HKCall / CallKit) own the session while they run.
+/// Without this the app kept iOS's default (solo ambient), which stops other apps' audio as soon as a sound starts.
+enum HKAudioMode {
+    private(set) static var want = "ambient"
+    static func set(_ t: String, api: Bool = false) {
+        want = t
+        apply()
+        let s = AVAudioSession.sharedInstance()
+        CallPip.log("HKAS \(t) api=\(api) cat=\(s.category.rawValue) otherAudio=\(s.isOtherAudioPlaying)")
+    }
+    static func apply() {
+        if HKCall.shared.active || HKCallKit.shared.managesAudio { return }
+        let s = AVAudioSession.sharedInstance()
+        do {
+            switch want {
+            case "playback":
+                if s.category != .playback || s.mode != .default || !s.categoryOptions.isEmpty { try s.setCategory(.playback, mode: .default, options: []) }
+            case "ambient":
+                if s.category != .ambient || s.mode != .default { try s.setCategory(.ambient, mode: .default, options: []) }
+            default: break
+            }
+        } catch { CallPip.log("HKAS error \(error)") }
     }
 }
 

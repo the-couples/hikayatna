@@ -12,11 +12,7 @@
       "initialViewportFitValueHint": "cover"
     },
     "PushNotifications": {
-      "presentationOptions": [
-        "badge",
-        "sound",
-        "alert"
-      ]
+      "presentationOptions": []
     },
     "FirebaseAuthentication": {
       "skipNativeAuth": true,

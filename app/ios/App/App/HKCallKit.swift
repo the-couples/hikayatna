@@ -618,5 +618,6 @@ extension HKCallKit: CXProviderDelegate {
         r.audioSessionDidDeactivate(audioSession)
         r.isAudioEnabled = false
         #endif
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { HKAudioMode.apply() }
     }
 }
