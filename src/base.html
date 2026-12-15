@@ -3902,7 +3902,11 @@ function openSettings(){
  '<div class="srow"><div><b>🔔 الإشعارات</b></div><button type="button" class="swt" id="s-push" aria-label="الإشعارات" aria-pressed="'+(typeof pushIsOn==='function'&&pushIsOn())+'"></button></div>'+
  '<p class="small" style="opacity:.6">نسخة التطبيق: '+APP_VER+(me&&(chMeta[other(me)]||{}).ver?' · نسخة '+WHO[other(me)]+': '+'<bdi dir="ltr">'+chMeta[other(me)].ver+'</bdi>':'')+'</p>'+(me?'':'<p class="small">لسّا ما اخترت مين إنت.</p>')+'<div class="acts"><button class="btn pri" type="submit">احفظ</button></div><div class="acts" style="margin-top:10px"><button type="button" class="btn" id="bk">تنزيل كل بياناتنا</button><button type="button" class="btn del" id="lo">طلوع من الحساب</button></div>'+(COUPLE&&!COUPLE.legacy?'<div class="acts" style="margin-top:10px"><button type="button" class="btn del" id="delacc" style="opacity:.8">احذف حسابي</button></div>':'')+'</form>');
  $('#cust').onclick=openCustomize;
- {const d=$('#delacc');if(d)d.onclick=()=>{close();toast('أكيد بدك تحذف حسابك؟ ما في رجعة','احذف',()=>window.__deleteAccount&&window.__deleteAccount())}}
+ {const d=$('#delacc');if(d)d.onclick=()=>{close();
+  /* a clear confirm box, not a toast that disappears after a few seconds (App Review must see account deletion work) */
+  setTimeout(()=>{open('<div class="hksafe"><h2>'+'حذف الحساب'+'</h2><p class="small">'+'حذف حسابك نهائيًا؟ لا يمكن التراجع.'+'</p><button type="button" class="btn pri" id="delok">'+'احذف حسابي'+'</button><button type="button" class="btn ghost" id="delno">'+'إلغاء'+'</button></div>');
+   $('#delno').onclick=()=>close();
+   $('#delok').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='…';try{window.__deleteAccount&&await window.__deleteAccount()}finally{close()}}},320)}}
  $('#bk').onclick=()=>{close();backup()};try{avRender()}catch(x){}
  $('#s-push').onclick=()=>togglePush();
  $('#lo').onclick=()=>window.__logout&&window.__logout();

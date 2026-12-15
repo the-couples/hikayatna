@@ -1295,6 +1295,8 @@ html.skyoff .sky,html.skyoff .sky *{animation-play-state:paused!important}
 .pw{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,6,24,.72);backdrop-filter:blur(8px);padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .pw[hidden]{display:none}
 html.pw-on body{overflow:hidden}
+/* messages from the subscription screen (restore result, payment errors) must show ABOVE it, at the top so they don't cover its buttons (App Review 2026-12-15) */
+html.pw-on .toast{z-index:9100!important;top:calc(14px + env(safe-area-inset-top))!important;bottom:auto!important}
 .pw-card{position:relative;width:100%;max-width:440px;max-height:calc(100vh - 24px);overflow:auto;background:var(--bg,#151a45);color:var(--ink,#fff);border:1px solid var(--line,rgba(255,255,255,.14));border-radius:28px;padding:26px 20px 18px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.5)}
 .pw-x{position:absolute;top:12px;inset-inline-start:12px;border:0;background:var(--soft,rgba(255,255,255,.08));color:inherit;width:36px;height:36px;border-radius:50%;font-size:15px}
 .pw-ic{font-size:52px;line-height:1}
@@ -4061,7 +4063,11 @@ function openSettings(){
  '<div class="srow"><div><b>🔔 الإشعارات</b></div><button type="button" class="swt" id="s-push" aria-label="الإشعارات" aria-pressed="'+(typeof pushIsOn==='function'&&pushIsOn())+'"></button></div>'+
  '<p class="small"><button type="button" class="chip" onclick="__setLang(\'en\')">🌐 English</button> <button type="button" class="chip" onclick="__setLang(\'tr\')">🌐 Türkçe</button></p><p class="small" style="opacity:.6">إصدار التطبيق: '+'<bdi dir="ltr">'+APP_VER+'</bdi>'+(me&&(chMeta[other(me)]||{}).ver?' · إصدار '+WHO[other(me)]+': '+'<bdi dir="ltr">'+chMeta[other(me)].ver+'</bdi>':'')+'</p>'+(me?'':'<p class="small">لم تختر من أنت بعد.</p>')+'<div class="acts"><button class="btn pri" type="submit">احفظ</button></div><div class="acts" style="margin-top:10px"><button type="button" class="btn" id="bk">تنزيل جميع بياناتنا</button><button type="button" class="btn del" id="lo">تسجيل الخروج</button></div>'+(COUPLE&&!COUPLE.legacy?'<div class="acts" style="margin-top:10px"><button type="button" class="btn del" id="delacc" style="opacity:.8">احذف حسابي</button></div>':'')+'</form>');
  $('#cust').onclick=openCustomize;
- {const d=$('#delacc');if(d)d.onclick=()=>{close();toast('هل أنت متأكد من حذف حسابك؟ لا يمكن التراجع','احذف',()=>window.__deleteAccount&&window.__deleteAccount())}}
+ {const d=$('#delacc');if(d)d.onclick=()=>{close();
+  /* a clear confirm box, not a toast that disappears after a few seconds (App Review must see account deletion work) */
+  setTimeout(()=>{open('<div class="hksafe"><h2>'+'حذف الحساب'+'</h2><p class="small">'+'حذف حسابك نهائيًا؟ لا يمكن التراجع.'+'</p><button type="button" class="btn pri" id="delok">'+'احذف حسابي'+'</button><button type="button" class="btn ghost" id="delno">'+'إلغاء'+'</button></div>');
+   $('#delno').onclick=()=>close();
+   $('#delok').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='…';try{window.__deleteAccount&&await window.__deleteAccount()}finally{close()}}},320)}}
  $('#bk').onclick=()=>{close();backup()};try{avRender()}catch(x){}
  $('#s-push').onclick=()=>togglePush();
  $('#lo').onclick=()=>window.__logout&&window.__logout();
@@ -4714,8 +4720,8 @@ function paint(){
   </div>`;
   if(native())el.querySelectorAll('.pw-plan[data-a]').forEach(b=>{if(!priceOf(b.dataset.a))b.remove()});
   if(isIOS())el.querySelectorAll('.pw-legal,.pw-note').forEach(n=>{n.innerHTML=n.innerHTML.replace(/Google Play/g,'App Store')});
-  /* the "≈ 50 TL / month" hint only makes sense when the store price is in lira */
-  const yp=pkgs&&pkgs.y&&pkgs.y.product;if(yp&&yp.currencyCode&&yp.currencyCode!=='TRY'){const sm=el.querySelector('.pw-plan.best small');if(sm)sm.hidden=true}
+  /* the "≈ 50 TL / month" hint only makes sense when the store price is in lira; otherwise say how often it renews, like the monthly card */
+  const yp=pkgs&&pkgs.y&&pkgs.y.product;if(yp&&yp.currencyCode&&yp.currencyCode!=='TRY'){const sm=el.querySelector('.pw-plan.best small');if(sm)sm.textContent='يتجدد كل سنة'}
 }
 function show(block,w){
   blocking=!!block;why=w||'';

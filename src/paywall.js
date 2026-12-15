@@ -154,8 +154,8 @@ function paint(){
   </div>`;
   if(native())el.querySelectorAll('.pw-plan[data-a]').forEach(b=>{if(!priceOf(b.dataset.a))b.remove()});
   if(isIOS())el.querySelectorAll('.pw-legal,.pw-note').forEach(n=>{n.innerHTML=n.innerHTML.replace(/Google Play/g,'App Store')});
-  /* the "≈ 50 TL / month" hint only makes sense when the store price is in lira */
-  const yp=pkgs&&pkgs.y&&pkgs.y.product;if(yp&&yp.currencyCode&&yp.currencyCode!=='TRY'){const sm=el.querySelector('.pw-plan.best small');if(sm)sm.hidden=true}
+  /* the "≈ 50 TL / month" hint only makes sense when the store price is in lira; otherwise say how often it renews, like the monthly card */
+  const yp=pkgs&&pkgs.y&&pkgs.y.product;if(yp&&yp.currencyCode&&yp.currencyCode!=='TRY'){const sm=el.querySelector('.pw-plan.best small');if(sm)sm.textContent='يتجدد كل سنة'}
 }
 function show(block,w){
   blocking=!!block;why=w||'';
