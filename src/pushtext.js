@@ -14,6 +14,7 @@ window.__pushText=(kind,en,nm,fem,ofem)=>{
    const t=e==='won'?(b==='uno'?nm+' UNO elini kazandı! 😏':nm+(b==='chess'?' seni şah matla yendi! 😏':' seni damada yendi! 😏')):e==='draw'?'Oyun berabere bitti 🤝':e==='resign'?nm+' '+N+' oyununda pes etti, kazandın! 🏆':e==='caught'?nm+' seni yakaladı! UNO demeyi unuttun, +2':e==='d2'||e==='d4'?nm+' sana '+(e==='d2'?'+2':'+4')+' çektirdi 😈':e==='played'?nm+' oynadı':b==='chess'&&kind.san?nm+' '+kind.san+' oynadı — sıra sende':kind.caps?nm+' '+kind.caps+' taş aldı — sıra sende':'Sıra sende';
    return [(e==='caught'?'🙊 ':I)+nm,t]}
   if(kind.missed)return ['📞 '+nm,'Cevapsız arama'];
+  if(kind.wheel)return ['🎡 '+nm,nm+' çarkı çevirdi: '+(kind.you?'sıra sende 😄':'sıra onda')+(kind.q?' · '+String(kind.q).slice(0,60):'')];
   return null}
  if(kind==='kiss')return en?['💋 '+nm,nm+' sent you a big kiss 😘']:['💋 '+nm,(fem?'أرسلت':'أرسل')+' لك قبلة قوية 😘'];
  if(!kind)return null;
@@ -37,4 +38,5 @@ window.__pushText=(kind,en,nm,fem,ofem)=>{
   const F=(f,m)=>fem?f:m,k=kind.caps,t=e==='won'?(b==='uno'?F('فازت','فاز')+' بجولة أونو! 😏':F('فازت','فاز')+(b==='chess'?' عليك بكش مات! 😏':' عليك في الداما! 😏')):e==='draw'?'انتهت اللعبة بالتعادل 🤝':e==='resign'?F('استسلمت','استسلم')+(b==='dama'?' في الداما':'')+'، لقد فزت! 🏆':e==='caught'?F('أمسكت','أمسك')+' بك! نسيت أن تقول أونو، +2':e==='d2'||e==='d4'?F('جعلتك','جعلك')+' تسحب '+(e==='d2'?'+2':'+4')+' 😈':e==='played'?F('لعبت','لعب'):b==='chess'&&kind.san?F('لعبت ','لعب ')+kind.san+' — حان دورك':k?F('أكلت ','أكل ')+(k===1?'حجرًا':k===2?'حجرين':k+(k<=10?' أحجار':' حجرًا'))+' — حان دورك':'حان دورك';
   return [ti,t]}
  if(kind.missed)return en?['📞 '+nm,'Missed call']:['📞 '+nm,'مكالمة فائتة'];
+ if(kind.wheel){const q=kind.q?' · '+String(kind.q).slice(0,60):'';return en?['🎡 '+nm,nm+' spun the wheel: '+(kind.you?'it’s your turn 😄':'it’s '+(fem?'her':'his')+' turn')+q]:['🎡 '+nm,(fem?'أدارت':'أدار')+' عجلة الدور: '+(kind.you?'الدور عليك 😄':(fem?'الدور عليها':'الدور عليه'))+q]}
  return null};
