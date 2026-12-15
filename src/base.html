@@ -4051,8 +4051,13 @@ function skySvg(ph){
   '<path d="'+heartPath(ph==='evening'?320:120,ph==='day'?60:70,9)+'" fill="#fff" opacity="'+(ph==='day'?.5:.3)+'"/><path d="'+heartPath(ph==='evening'?350:155,ph==='day'?42:52,5)+'" fill="#fff" opacity="'+(ph==='day'?.4:.22)+'"/></g>'}
  if(ph==='morning'||ph==='evening'||ph==='day'){const bc=ph==='day'?'#ffffff':'#2a1a3a',bird=(x,y,sc)=>'<path d="M'+(x-6*sc)+' '+y+'q'+(3*sc)+' '+(-3*sc)+' '+(6*sc)+' 0q'+(3*sc)+' '+(-3*sc)+' '+(6*sc)+' 0" fill="none" stroke="'+bc+'" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>';o+='<g class="sk-bird">'+bird(0,62,1.3)+bird(18,71,1)+bird(30,57,.8)+'</g><g class="sk-bird b2">'+bird(0,92,1)+bird(14,100,.8)+'</g>'}
  if(ph!=='night')o+='<rect width="'+W+'" height="'+H+'" fill="url(#ov)"/><defs><linearGradient id="ov" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#0b0e30" stop-opacity="0"/><stop offset="1" stop-color="#0b0e30" stop-opacity="'+(ph==='day'?.45:.35)+'"/></linearGradient></defs>';
- return o+'</svg>';
+ return skyIds(o+'</svg>');
 }
+/* every sky drawing gets its own ids: url(#id) points at the FIRST element with that id in the page, so two skies
+   (splash, the fading old/new layers, the stretch copy) with the same ids would borrow each other's colours */
+let skyN=0;
+function skyIds(s){const u='_'+(++skyN);return s.replace(/ id="([\w-]+)"/g,' id="$1'+u+'"').replace(/url\(#([\w-]+?)(_\d+)?\)/g,'url(#$1'+u+')')}
+window.__skyIds=s=>skyIds(s.replace(/ id="([\w-]+?)_\d+"/g,' id="$1"'));
 let cur='';const sky=$('#sky'),hero=$('#hero');
 function paintSky(force){const ph=window.__skyForce||phaseOf(new Date().getHours());if(ph===cur&&!force)return;cur=ph;hero.dataset.phase=ph;try{Music.setPhase(ph)}catch(x){}document.documentElement.dataset.phase=ph;{const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content={morning:'#3d3a8c',day:'#2d4a9e',evening:'#1d1b52',night:'#05081c'}[ph]}
  const l=document.createElement('div');l.style.opacity='0';l.innerHTML=skySvg(ph);sky.appendChild(l);

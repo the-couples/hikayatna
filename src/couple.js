@@ -354,16 +354,24 @@ const hero=()=>document.getElementById('hero');
 let U=null,uh=1,uOn=false,uRaf=0;const UB=60;/* الطبقة الممدودة بتخلص 60px فوق آخر الهيدر: الهيدر الأصلي بيغطي آخر 90px، فبيضل هامش 30px لفوق ولتحت لتأخير iOS */
 function syncU(){const h=hero();if(!h)return null;
  if(!U){U=document.createElement('div');U.id='hkunder';U.setAttribute('aria-hidden','true');document.body.insertBefore(U,document.body.firstChild)}
- sizeU();if(h.classList.contains('hkst'))return U;const cs=getComputedStyle(h);U.style.backgroundImage=cs.backgroundImage;U.style.backgroundColor=cs.backgroundColor;h.style.setProperty('--hkbg',cs.backgroundImage);h.style.setProperty('--hkbgc',cs.backgroundColor);
- const sk=h.querySelector(':scope>.sky');const old=U.querySelector('.sky');if(old)old.remove();if(sk){const c=sk.cloneNode(true);c.removeAttribute('id');c.style.bottom='auto';c.style.height=uh+'px';U.appendChild(c)}
+ sizeU();if(h.classList.contains('hkst')){uDirty=true;return U}uDirty=false;const cs=getComputedStyle(h);U.style.backgroundImage=cs.backgroundImage;U.style.backgroundColor=cs.backgroundColor;h.style.setProperty('--hkbg',cs.backgroundImage);h.style.setProperty('--hkbgc',cs.backgroundColor);
+ const sk=h.querySelector(':scope>.sky');const old=U.querySelector('.sky');if(old)old.remove();
+ /* بس آخر طبقة سما (الجديدة)، ظاهرة كاملة: لما يتغيّر الوقت (صبح ← نهار) الطبقة القديمة بتضل شوي فوق الجديدة وهي عم تختفي،
+    وإذا نسخناها معها كانت الصورة الممدودة تضل على السما القديمة */
+ if(sk){const c=sk.cloneNode(true);c.removeAttribute('id');while(c.children.length>1)c.firstElementChild.remove();
+  const ly=c.firstElementChild;if(ly){ly.style.transition='none';ly.style.opacity='1';if(window.__skyIds)ly.innerHTML=window.__skyIds(ly.innerHTML)}
+  c.style.bottom='auto';c.style.height=uh+'px';U.appendChild(c)}
  return U}
+/* أي تغيير بالسما (طبقة جديدة أو انشالت القديمة) → منعيد نسخ الطبقة الممدودة، بس مش وقت السحب */
+let uDirty=false,uT=0;
+function resyncU(){clearTimeout(uT);uT=setTimeout(()=>{if(!U)return;const h=hero();if(h&&h.classList.contains('hkst')){resyncU();return}syncU();paintU()},250)}
 function paintU(){uRaf=0;const y=window.scrollY;
  if(!U&&!syncU())return;
  const h=hero();const show=y<=0&&h&&h.offsetParent!==null&&!document.body.classList.contains('chat-open');
  if(show!==uOn){U.style.visibility=show?'visible':'hidden';uOn=show}
  const over=show&&y<0;
  /* وقت الارتداد: خلفية الهيدر الأصلية بتختفي وبتضل وحدة بس (الممدودة)، فما بيبيّن في صورتين فوق بعض */
- if(over!==hOver){hOver=over;if(over)syncAnims();h&&h.classList.toggle('hkst',over)}
+ if(over!==hOver){hOver=over;if(over)syncAnims();h&&h.classList.toggle('hkst',over);if(!over&&uDirty)resyncU()}
  const t=over?'translate3d(0,0,0) scale('+(1-y/(uh-UB)).toFixed(4)+')':'translate3d(0,0,0)';
  if(t!==U.__t){U.style.transform=t;U.__t=t}}
 let hOver=false;
@@ -380,7 +388,8 @@ addEventListener('resize',()=>{if(U)syncU()});
 function sizeU(){const h=hero();if(!U||!h)return;const top=h.offsetParent===window.__hkScroller?h.offsetTop:0;const H=Math.max(top+h.offsetHeight,UB+1);if(H!==uh){uh=H;U.style.height=(H-UB)+'px';U.style.backgroundSize='100% '+H+'px';U.style.backgroundPosition='top';U.style.backgroundRepeat='no-repeat';const c=U.querySelector('.sky');if(c)c.style.height=H+'px';h.style.setProperty('--hkh',h.offsetHeight+'px');U.__t=''}}
 if(window.ResizeObserver){let ro=null;(function w(){const h=hero();if(!h){setTimeout(w,300);return}ro=new ResizeObserver(()=>{if(U){sizeU();if(uOn)paintU()}});ro.observe(h)})()}
 /* لون الطور (صبح/مسا) بيتغيّر: منحدّث الطبقة لما يتغير */
-new MutationObserver(()=>{if(U)syncU()}).observe(R,{attributes:true,attributeFilter:['data-phase']});
+new MutationObserver(resyncU).observe(R,{attributes:true,attributeFilter:['data-phase']});
+(function w(){const k=document.getElementById('sky');if(k)new MutationObserver(resyncU).observe(k,{childList:true});else setTimeout(w,500)})();
 
 /* 2) المحادثة */
 const L=document.getElementById('chlist');if(!L)return;
