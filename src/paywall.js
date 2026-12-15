@@ -37,20 +37,56 @@ function gated(c){
 }
 window.__sub={get couple(){return couple},gated:()=>gated(couple),locked:()=>locked(couple),freeKisses:FREE_KISSES,daysLeft:()=>daysLeft(couple),premium:()=>premiumOn(couple),open:w=>show(false,w)};
 
-/* ---------- RevenueCat (داخل تطبيق الأندرويد فقط) ---------- */
-async function rcInit(){
-  if(rcReady||!native()||!RC_KEY||!P()||!A()||!A().cid)return rcReady;
-  try{await P().configure({apiKey:RC_KEY,appUserID:A().cid});rcReady=true;
-    const r=await P().getCustomerInfo();await syncInfo(r&&r.customerInfo);
-  }catch(e){console.warn('rc',e)}
-  return rcReady;
+/* ---------- RevenueCat (داخل تطبيق الموبايل) ---------- */
+/* App Review 2.1(b), 2026-12-15: on a brand-new space the couple doc fires several times and every
+   callback called configure() again while the first one was still running, so the store fetch could
+   fail, and one failed fetch showed "could not load" for good. Now: one configure only, several tries,
+   and a direct store fallback (getProducts) when the offering can't be read. */
+const PROD={y:'hikayatna_yearly',m:'hikayatna_monthly'};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const within=(p,ms)=>Promise.race([p,sleep(ms).then(()=>{throw new Error('timeout')})]);
+let rcP=null,pkP=null;
+function rcInit(){
+  if(rcReady)return Promise.resolve(true);
+  if(!native()||!RC_KEY||!P()||!A()||!A().cid)return Promise.resolve(false);
+  if(rcP)return rcP;
+  rcP=(async()=>{
+    try{await P().configure({apiKey:RC_KEY,appUserID:A().cid});rcReady=true}
+    catch(e){console.warn('rc',e);rcP=null;return false}
+    try{const r=await P().getCustomerInfo();await syncInfo(r&&r.customerInfo)}catch(e){console.warn('rc info',e)}
+    return true;
+  })();
+  return rcP;
 }
-async function loadPkgs(){
-  if(pkgs)return pkgs;if(!(await rcInit()))return null;
-  try{const o=await P().getOfferings();const cur=o&&o.current;
-    if(cur)pkgs={m:(cur.availablePackages||[]).find(p=>p.packageType==='MONTHLY'),y:(cur.availablePackages||[]).find(p=>p.packageType==='ANNUAL')};
-  }catch(e){console.warn('rc offers',e)}
-  return pkgs;
+async function fetchPkgs(){
+  for(let i=0;i<3;i++){
+    if(i)await sleep(i*2000);
+    try{const o=await within(P().getOfferings(),20000);
+      const cur=o&&(o.current||(o.all&&o.all.default));const ap=(cur&&cur.availablePackages)||[];
+      const id=p=>p&&p.product&&p.product.identifier;
+      const m=ap.find(p=>p.packageType==='MONTHLY'||id(p)===PROD.m),y=ap.find(p=>p.packageType==='ANNUAL'||id(p)===PROD.y);
+      if(m||y)return {m,y};
+    }catch(e){console.warn('rc offers',e)}
+  }
+  for(let i=0;i<2;i++){
+    if(i)await sleep(3000);
+    try{const r=await within(P().getProducts({productIdentifiers:[PROD.y,PROD.m],type:'SUBSCRIPTION'}),20000);const ps=(r&&r.products)||[];
+      const f=k=>{const p=ps.find(x=>x&&x.identifier===k);return p?{product:p,direct:true}:undefined};
+      const m=f(PROD.m),y=f(PROD.y);if(m||y)return {m,y};
+    }catch(e){console.warn('rc products',e)}
+  }
+  return null;
+}
+function loadPkgs(){
+  if(pkgs)return Promise.resolve(pkgs);
+  if(pkP)return pkP;
+  pkP=(async()=>{
+    try{for(let i=0;i<20&&!(A()&&A().cid);i++)await sleep(500);
+      if(!(await rcInit()))return null;
+      const r=await fetchPkgs();if(r)pkgs=r;return pkgs;
+    }finally{pkP=null}
+  })();
+  return pkP;
 }
 async function syncInfo(info){
   const e=info&&info.entitlements&&info.entitlements.active&&info.entitlements.active[ENT];
@@ -65,8 +101,10 @@ async function buy(which){
   if(busy)return;busy=true;paint();
   try{const p=await loadPkgs();const pk=p&&p[which];
     if(!pk){A().toast('الاشتراك غير متاح الآن، حاولا لاحقًا');return}
-    const r=await P().purchasePackage({aPackage:pk});
-    if(await syncInfo(r&&r.customerInfo)){A().toast('تم الاشتراك 💞 شكرًا لكما');hide()}
+    const r=pk.direct?await P().purchaseStoreProduct({product:pk.product}):await P().purchasePackage({aPackage:pk});
+    let ok=await syncInfo(r&&r.customerInfo);
+    if(!ok){await sleep(2000);try{const ci=await P().getCustomerInfo();ok=await syncInfo(ci&&ci.customerInfo)}catch(x){}}
+    if(ok){A().toast('تم الاشتراك 💞 شكرًا لكما');hide()}
   }catch(e){if(!(e&&(e.userCancelled||e.code==='1')))A().toast('لم يكتمل الدفع، حاولا مجددًا')}
   finally{busy=false;paint()}
 }
@@ -94,7 +132,8 @@ function paint(){
   let plansHtml='';
   if(!on&&native()&&!(pkgs&&(pkgs.y||pkgs.m))){
     /* store prices not here (yet): no plan buttons and no made-up prices */
-    plansHtml='<p class="pw-note">'+(pkgsTried?'تعذّر تحميل الاشتراكات من المتجر الآن، تأكّدا من الاتصال وحاولا مرة ثانية.':'جارٍ تحميل الاشتراكات…')+'</p>'+(pkgsTried?'<button class="pw-rest" data-a="retry">إعادة المحاولة</button>':'')+'<button class="pw-rest" data-a="r">'+'استعادة اشتراك سابق'+'</button>';
+    const failed=pkgsTried&&!pkP;
+    plansHtml='<p class="pw-note">'+(failed?'تعذّر تحميل الاشتراكات من المتجر الآن، تأكّدا من الاتصال وحاولا مرة ثانية.':'جارٍ تحميل الاشتراكات…')+'</p>'+(failed?'<button class="pw-rest" data-a="retry">إعادة المحاولة</button>':'')+'<button class="pw-rest" data-a="r">'+'استعادة اشتراك سابق'+'</button>';
   }else if(!on){
     plansHtml='<div class="pw-plans"><button class="pw-plan best" data-a="y"'+dis+'><span class="pw-tag">'+'الأوفر'+'</span><b>'+'سنوي'+'</b><i>'+esc(priceOf('y'))+'</i><small>'+'تقريبًا 50 TL شهريًا'+'</small></button>'
      +'<button class="pw-plan" data-a="m"'+dis+'><b>'+'شهري'+'</b><i>'+esc(priceOf('m'))+'</i><small>'+'يتجدد كل شهر'+'</small></button></div>';
@@ -125,13 +164,20 @@ function show(block,w){
       const a=b.dataset.a;
       if(a==='x')hide();
       else if(a==='m'||a==='y'){if(!native()||!RC_KEY){A().toast('للاشتراك حمّلا تطبيق حكايتنا');return}buy(a)}
-      else if(a==='retry'){pkgsTried=false;paint();loadPkgs().then(()=>{pkgsTried=true;paint()})}
+      else if(a==='retry'){autoN=0;tryLoad()}
       else if(a==='r')restore();
       else if(a==='out')window.__logout&&window.__logout();
       else if(a==='del'){if(confirm('حذف حسابك نهائيًا؟ لا يمكن التراجع.'))window.__deleteAccount&&window.__deleteAccount()}
     });}
   shown=true;el.hidden=false;document.documentElement.classList.add('pw-on');paint();
-  if(native()&&RC_KEY)loadPkgs().then(()=>{pkgsTried=true;paint()});
+  if(native()&&RC_KEY){autoN=0;tryLoad()}
+}
+/* load the store prices; while the screen stays open and they are missing, try again by itself */
+let autoN=0;
+function tryLoad(){
+  loadPkgs().then(()=>{pkgsTried=true;paint();
+    if(!pkgs&&shown&&autoN++<5)setTimeout(()=>{if(shown&&!pkgs&&!pkP)tryLoad()},8000)});
+  paint();
 }
 function hide(){if(!el)return;el.hidden=true;shown=false;blocking=false;document.documentElement.classList.remove('pw-on')}
 
@@ -185,7 +231,7 @@ let unwatch=null,lastCid='';
 setInterval(()=>{
   const a=A();if(!a||!a.cid||!a.coupleWatch)return;
   if(a.cid!==lastCid){lastCid=a.cid;if(unwatch)try{unwatch()}catch(x){}
-    unwatch=a.coupleWatch(c=>{couple=c||null;stampTrial(couple);evaluate();if(native()&&!FREE_LAUNCH)rcInit()});}
+    unwatch=a.coupleWatch(c=>{couple=c||null;stampTrial(couple);evaluate();if(native()&&!FREE_LAUNCH)rcInit().then(ok=>{if(ok&&!pkgs&&locked(couple))loadPkgs()})});}
   else evaluate();
 },2000);
 })();
