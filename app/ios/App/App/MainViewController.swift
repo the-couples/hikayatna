@@ -49,6 +49,16 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkrtc")
         // incoming calls on the system call screen (HKCallKit): VoIP address, sign-in for answering, call state
         wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkck")
+        // subscription prices / purchases straight from StoreKit when RevenueCat can't give them (HKStore.swift)
+        wv.configuration.userContentController.addScriptMessageHandler(HKStore.shared, contentWorld: .page, name: "hkstore")
+        // voice notes recorded natively, so AirPods don't make the recording start ~3 s late (HKRec.swift)
+        wv.configuration.userContentController.addScriptMessageHandler(HKRec.shared, contentWorld: .page, name: "hkrec")
+        HKRec.shared.webView = wv
+        // location in the chat: send where I am / share it live, Apple Maps pictures (HKLoc.swift)
+        wv.configuration.userContentController.addScriptMessageHandler(HKLoc.shared, contentWorld: .page, name: "hkloc")
+        // photos/videos shared to حكايتنا from other apps' share sheet (HKShareIn.swift, HKShare extension)
+        wv.configuration.userContentController.addScriptMessageHandler(HKShareIn.shared, contentWorld: .page, name: "hkshare")
+        HKShareIn.shared.webView = wv
         #if targetEnvironment(simulator)
         // a simulator must never save its notification / call addresses: it would replace the account's real iPhone,
         // whose calls and notifications would then go to the simulator (native.js save() checks this flag)
@@ -308,7 +318,7 @@ enum HKAudioMode {
         CallPip.log("HKAS \(t) api=\(api) cat=\(s.category.rawValue) otherAudio=\(s.isOtherAudioPlaying)")
     }
     static func apply() {
-        if HKCall.shared.active || HKCallKit.shared.managesAudio { return }
+        if HKCall.shared.active || HKCallKit.shared.managesAudio || HKRec.shared.active { return }
         let s = AVAudioSession.sharedInstance()
         do {
             switch want {

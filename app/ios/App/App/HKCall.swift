@@ -331,13 +331,14 @@ final class HKCall: NSObject {
         var bestD = Int.max
         for f in RTCCameraVideoCapturer.supportedFormats(for: dev) {
             let d = CMVideoFormatDescriptionGetDimensions(f.formatDescription)
-            var diff = abs(Int(d.width) * Int(d.height) - 960 * 540)
+            // 720p (was 540p: the partner saw a soft picture, more so full screen on a big phone)
+            var diff = abs(Int(d.width) * Int(d.height) - 1280 * 720)
             if CMFormatDescriptionGetMediaSubType(f.formatDescription) != want { diff += 1 }
             if diff < bestD { bestD = diff; best = f }
         }
         guard let fmt = best else { return }
         let maxFps = fmt.videoSupportedFrameRateRanges.map { $0.maxFrameRate }.max() ?? 24
-        cap.startCapture(with: dev, format: fmt, fps: Int(min(24, maxFps))) { err in
+        cap.startCapture(with: dev, format: fmt, fps: Int(min(30, maxFps))) { err in
             if let e = err { CallPip.log("HKRTC camera error \(e)") }
         }
     }
@@ -410,14 +411,17 @@ final class HKCall: NSObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + timeout, execute: run)
     }
 
-    /// same limits as the web version: 900 kbps, 24 fps
+    /// same limits as the web version: up to 2.5 Mbps, 30 fps (was 900 kbps / 24 fps, which kept 720p blurry).
+    /// The estimate also starts at 1 Mbps instead of WebRTC's ~300 kbps, so the picture is sharp from the first
+    /// seconds; on a weak network WebRTC still lowers it by itself.
     private func capVideo(_ pc: RTCPeerConnection) {
         q.async {
             for s in pc.senders where s.track?.kind == kRTCMediaStreamTrackKindVideo {
                 let p = s.parameters
-                for e in p.encodings { e.maxBitrateBps = 900_000; e.maxFramerate = 24 }
+                for e in p.encodings { e.maxBitrateBps = 2_500_000; e.maxFramerate = 30 }
                 s.parameters = p
             }
+            if self.video { _ = pc.setBweMinBitrateBps(nil, currentBitrateBps: 1_000_000, maxBitrateBps: 3_000_000) }
         }
     }
 

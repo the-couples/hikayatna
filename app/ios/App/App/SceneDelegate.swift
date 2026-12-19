@@ -1,4 +1,5 @@
 import UIKit
+import UserNotifications
 import Capacitor
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
@@ -16,7 +17,18 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
     }
 
+    /// The app is on screen: the notifications it already showed are read, so take them off the lock screen /
+    /// Notification Center (opening one by tapping it left it, and the others, sitting there) and clear the badge.
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        let nc = UNUserNotificationCenter.current()
+        nc.removeAllDeliveredNotifications()
+        if #available(iOS 16.0, *) { nc.setBadgeCount(0) } else { UIApplication.shared.applicationIconBadgeNumber = 0 }
+        // photos/videos shared to حكايتنا from the share sheet (HKShare extension → HKShareIn.swift)
+        HKShareIn.shared.check()
+    }
+
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        if URLContexts.contains(where: { $0.url.scheme == "hikayatna" }) { HKShareIn.shared.check(); return }
         SceneDelegateProxy.shared.scene(scene, openURLContexts: URLContexts)
     }
 

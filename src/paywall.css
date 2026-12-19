@@ -17,6 +17,7 @@ html.pw-on .toast{z-index:9100!important;top:calc(14px + env(safe-area-inset-top
 .pw-plan[disabled]{opacity:.6}
 .pw-tag{position:absolute;top:-10px;background:var(--rose,#f06292);color:#fff;font-size:11.5px;font-weight:800;padding:2px 10px;border-radius:99px}
 .pw-note{font-size:13px;color:var(--gold,#f1cf83);margin:10px 0 0}
+.pw-diag{font-size:10.5px;opacity:.45;margin:6px 0 0;word-break:break-word;font-family:ui-monospace,Menlo,monospace}
 .pw-rest{margin-top:10px;border:0;background:none;color:var(--mute,#cfc8e6);text-decoration:underline;font-size:13.5px}
 .pw-legal{font-size:11.5px;color:var(--mute,#cfc8e6);opacity:.85;margin:10px 0 0;line-height:1.6}.pw-legal a{color:inherit}
 .pw-acc{display:flex;justify-content:center;gap:14px;margin-top:10px}.pw-acc button{border:0;background:none;color:var(--mute,#cfc8e6);font-size:13px;text-decoration:underline}

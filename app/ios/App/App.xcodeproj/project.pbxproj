@@ -25,7 +25,37 @@
 		7A1C0D2E2F00000100000012 /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = 7A1C0D2E2F00000100000011 /* WebRTC */; };
 		7A1C0D2E2F00000100000014 /* HKCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0D2E2F00000100000013 /* HKCall.swift */; };
 		7A1C0D2E2F00000100000016 /* HKCallKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0D2E2F00000100000015 /* HKCallKit.swift */; };
+		7A1C0D2E2F00000100000018 /* HKStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0D2E2F00000100000017 /* HKStore.swift */; };
+		7A1C0D2E2F0000010000001A /* HKRec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0D2E2F00000100000019 /* HKRec.swift */; };
+		7A1C0D2E2F0000010000001C /* HKLoc.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0D2E2F0000010000001B /* HKLoc.swift */; };
+		7A1C0D2E2F00000100000021 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0D2E2F00000100000020 /* ShareViewController.swift */; };
+		7A1C0D2E2F00000100000025 /* HKShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7A1C0D2E2F00000100000024 /* HKShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		7A1C0D2E2F00000100000032 /* HKShareIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0D2E2F00000100000031 /* HKShareIn.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7A1C0D2E2F0000010000002C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7A1C0D2E2F0000010000002A;
+			remoteInfo = HKShare;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		7A1C0D2E2F0000010000002B /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				7A1C0D2E2F00000100000025 /* HKShare.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
@@ -35,6 +65,9 @@
 		7A1C0D2E2F00000100000001 /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
 		7A1C0D2E2F00000100000013 /* HKCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HKCall.swift; sourceTree = "<group>"; };
 		7A1C0D2E2F00000100000015 /* HKCallKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HKCallKit.swift; sourceTree = "<group>"; };
+		7A1C0D2E2F00000100000017 /* HKStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HKStore.swift; sourceTree = "<group>"; };
+		7A1C0D2E2F00000100000019 /* HKRec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HKRec.swift; sourceTree = "<group>"; };
+		7A1C0D2E2F0000010000001B /* HKLoc.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HKLoc.swift; sourceTree = "<group>"; };
 		504EC30C1FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		504EC30E1FED79650016851F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		504EC3111FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
@@ -45,6 +78,11 @@
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		A1F0C0012FF0000100A1B2C3 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		7A1C0D2E2F00000100000020 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		7A1C0D2E2F00000100000022 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		7A1C0D2E2F00000100000023 /* HKShare.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HKShare.entitlements; sourceTree = "<group>"; };
+		7A1C0D2E2F00000100000024 /* HKShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HKShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A1C0D2E2F00000100000031 /* HKShareIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HKShareIn.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -59,6 +97,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7A1C0D2E2F00000100000028 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -67,6 +112,7 @@
 			children = (
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
+				7A1C0D2E2F00000100000026 /* HKShare */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -75,6 +121,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				7A1C0D2E2F00000100000024 /* HKShare.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -88,6 +135,10 @@
 				7A1C0D2E2F00000100000001 /* MainViewController.swift */,
 				7A1C0D2E2F00000100000013 /* HKCall.swift */,
 				7A1C0D2E2F00000100000015 /* HKCallKit.swift */,
+				7A1C0D2E2F00000100000017 /* HKStore.swift */,
+				7A1C0D2E2F00000100000019 /* HKRec.swift */,
+				7A1C0D2E2F0000010000001B /* HKLoc.swift */,
+				7A1C0D2E2F00000100000031 /* HKShareIn.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -101,6 +152,16 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		7A1C0D2E2F00000100000026 /* HKShare */ = {
+			isa = PBXGroup;
+			children = (
+				7A1C0D2E2F00000100000020 /* ShareViewController.swift */,
+				7A1C0D2E2F00000100000022 /* Info.plist */,
+				7A1C0D2E2F00000100000023 /* HKShare.entitlements */,
+			);
+			path = HKShare;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -111,10 +172,12 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				7A1C0D2E2F0000010000002B /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				7A1C0D2E2F0000010000002D /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -126,6 +189,23 @@
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		7A1C0D2E2F0000010000002A /* HKShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A1C0D2E2F00000100000030 /* Build configuration list for PBXNativeTarget "HKShare" */;
+			buildPhases = (
+				7A1C0D2E2F00000100000027 /* Sources */,
+				7A1C0D2E2F00000100000028 /* Frameworks */,
+				7A1C0D2E2F00000100000029 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HKShare;
+			productName = HKShare;
+			productReference = 7A1C0D2E2F00000100000024 /* HKShare.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -139,6 +219,10 @@
 					504EC3031FED79650016851F = {
 						CreatedOnToolsVersion = 9.2;
 						LastSwiftMigration = 1100;
+						ProvisioningStyle = Automatic;
+					};
+					7A1C0D2E2F0000010000002A = {
+						CreatedOnToolsVersion = 16.0;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -162,6 +246,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				7A1C0D2E2F0000010000002A /* HKShare */,
 			);
 		};
 /* End PBXProject section */
@@ -183,6 +268,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7A1C0D2E2F00000100000029 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -194,11 +286,31 @@
 				7A1C0D2E2F00000100000002 /* MainViewController.swift in Sources */,
 				7A1C0D2E2F00000100000014 /* HKCall.swift in Sources */,
 				7A1C0D2E2F00000100000016 /* HKCallKit.swift in Sources */,
+				7A1C0D2E2F00000100000018 /* HKStore.swift in Sources */,
+				7A1C0D2E2F0000010000001A /* HKRec.swift in Sources */,
+				7A1C0D2E2F0000010000001C /* HKLoc.swift in Sources */,
+				7A1C0D2E2F00000100000032 /* HKShareIn.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7A1C0D2E2F00000100000027 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7A1C0D2E2F00000100000021 /* ShareViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7A1C0D2E2F0000010000002D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7A1C0D2E2F0000010000002A /* HKShare */;
+			targetProxy = 7A1C0D2E2F0000010000002C /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		504EC30B1FED79650016851F /* Main.storyboard */ = {
@@ -337,7 +449,7 @@
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = DJFY48L36Y;
-				CURRENT_PROJECT_VERSION = 13;
+				CURRENT_PROJECT_VERSION = 14;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -361,7 +473,7 @@
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = DJFY48L36Y;
-				CURRENT_PROJECT_VERSION = 13;
+				CURRENT_PROJECT_VERSION = 14;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -371,6 +483,58 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.hikayatna.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		7A1C0D2E2F0000010000002E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = HKShare/HKShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 14;
+				DEVELOPMENT_TEAM = DJFY48L36Y;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = HKShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hikayatna.app.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		7A1C0D2E2F0000010000002F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = HKShare/HKShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 14;
+				DEVELOPMENT_TEAM = DJFY48L36Y;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = HKShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.hikayatna.app.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -394,6 +558,15 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7A1C0D2E2F00000100000030 /* Build configuration list for PBXNativeTarget "HKShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A1C0D2E2F0000010000002E /* Debug */,
+				7A1C0D2E2F0000010000002F /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

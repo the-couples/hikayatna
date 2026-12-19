@@ -53,6 +53,10 @@
 	</array>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>يحتاج حكايتنا إلى الميكروفون للرسائل الصوتية والمكالمات مع شريكك.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>يستخدم حكايتنا موقعك فقط عندما ترسله لشريكك في المحادثة أو تشاركه معه مباشرة.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>يستخدم حكايتنا موقعك فقط عندما ترسله لشريكك في المحادثة أو تشاركه معه مباشرة.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>يحتاج حكايتنا إلى الكاميرا لالتقاط الصور ومكالمات الفيديو.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
@@ -62,6 +66,7 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
+		<string>location</string>
 		<string>voip</string>
 		<string>remote-notification</string>
 	</array>
@@ -73,6 +78,14 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>com.googleusercontent.apps.687234874601-seotvr90rik4qmvv1i1c0on79bje6fj6</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.hikayatna.app.share</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>hikayatna</string>
 			</array>
 		</dict>
 	</array>

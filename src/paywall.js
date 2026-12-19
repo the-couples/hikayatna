@@ -41,24 +41,57 @@ window.__sub={get couple(){return couple},gated:()=>gated(couple),locked:()=>loc
 /* App Review 2.1(b), 2026-12-15: on a brand-new space the couple doc fires several times and every
    callback called configure() again while the first one was still running, so the store fetch could
    fail, and one failed fetch showed "could not load" for good. Now: one configure only, several tries,
-   and a direct store fallback (getProducts) when the offering can't be read. */
+   and a direct store fallback (getProducts) when the offering can't be read.
+   App Review 2.1(b) again, 2026-12-17 (build 13): the reviewer's iPad never even reached RevenueCat. So now
+   1) RevenueCat starts as soon as the app opens (anonymous until the space is known, then logIn(space id)),
+      and the prices are fetched in the background right away, never waiting for Firebase;
+   2) the prices also come straight from StoreKit (native HKStore.swift), shown at once if RevenueCat is slow
+      or fails, and a purchase can go through StoreKit directly;
+   3) every failure is noted (dg) and saved on the couple doc (pwlog) and shown in small print on the screen. */
 const PROD={y:'hikayatna_yearly',m:'hikayatna_monthly'};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const within=(p,ms)=>Promise.race([p,sleep(ms).then(()=>{throw new Error('timeout')})]);
-let rcP=null,pkP=null;
+const within=(p,ms)=>Promise.race([p,sleep(ms).then(()=>{throw new Error('timeout '+ms)})]);
+const dg=[];let sf='';
+function diag(step,e){const m=e==null?'':(e.code!=null?e.code+' ':'')+(e.message||e.errorMessage||e.readableErrorCode||e);const s=step+(m?': '+String(m).slice(0,160):'');dg.push(s);if(dg.length>10)dg.shift();console.warn('pw',s)}
+/* StoreKit 2 straight from the app (iOS only): window.webkit.messageHandlers.hkstore returns a Promise */
+const SK=()=>{try{const h=isIOS()&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.hkstore;return h||null}catch(x){return null}};
+const skCall=(op,d)=>SK().postMessage(Object.assign({op},d||{}));
+async function skPkgs(){
+  if(!SK())return null;
+  for(let i=0;i<3;i++){
+    if(i)await sleep(i*2500);
+    try{const r=await within(skCall('products',{ids:[PROD.y,PROD.m]}),20000);if(r&&r.sf)sf=r.sf;const ps=(r&&r.products)||[];
+      const f=k=>{const p=ps.find(x=>x&&x.identifier===k);return p?{product:p,sk:true}:undefined};
+      const m=f(PROD.m),y=f(PROD.y);if(m||y)return {m,y,sk:true};
+      diag('storekit','no products (sf '+((r&&r.sf)||'?')+')');
+    }catch(e){diag('storekit',e)}
+  }
+  return null;
+}
+let rcP=null,rcUser=null,liP=null,pkP=null;
 function rcInit(){
-  if(rcReady)return Promise.resolve(true);
-  if(!native()||!RC_KEY||!P()||!A()||!A().cid)return Promise.resolve(false);
+  if(!native()||!RC_KEY||!P())return Promise.resolve(false);
+  const cid=(A()&&A().cid)||'';
+  if(rcReady){
+    /* the space became known (or changed after switching accounts): buy / restore for that space */
+    if(cid&&cid!==rcUser){
+      if(!liP)liP=(async()=>{try{const r=await within(P().logIn({appUserID:cid}),20000);rcUser=cid;await syncInfo(r&&r.customerInfo)}catch(e){diag('rc login',e)}finally{liP=null}return rcUser===cid})();
+      return liP;
+    }
+    return Promise.resolve(true);
+  }
   if(rcP)return rcP;
   rcP=(async()=>{
-    try{await P().configure({apiKey:RC_KEY,appUserID:A().cid});rcReady=true}
-    catch(e){console.warn('rc',e);rcP=null;return false}
-    try{const r=await P().getCustomerInfo();await syncInfo(r&&r.customerInfo)}catch(e){console.warn('rc info',e)}
+    try{await within(P().configure(cid?{apiKey:RC_KEY,appUserID:cid}:{apiKey:RC_KEY}),20000);rcReady=true;rcUser=cid}
+    catch(e){diag('rc configure',e);rcP=null;return false}
+    if(cid){try{const r=await within(P().getCustomerInfo(),20000);await syncInfo(r&&r.customerInfo)}catch(e){diag('rc info',e)}}
+    else{const c=(A()&&A().cid)||'';if(c)return rcInit()}
     return true;
   })();
   return rcP;
 }
-async function fetchPkgs(){
+async function rcPkgs(){
+  if(!(await rcInit()))return null;
   for(let i=0;i<3;i++){
     if(i)await sleep(i*2000);
     try{const o=await within(P().getOfferings(),20000);
@@ -66,24 +99,31 @@ async function fetchPkgs(){
       const id=p=>p&&p.product&&p.product.identifier;
       const m=ap.find(p=>p.packageType==='MONTHLY'||id(p)===PROD.m),y=ap.find(p=>p.packageType==='ANNUAL'||id(p)===PROD.y);
       if(m||y)return {m,y};
-    }catch(e){console.warn('rc offers',e)}
+      diag('rc offerings','empty');
+    }catch(e){diag('rc offerings',e)}
   }
+  /* iOS: when RevenueCat's own server fails, the StoreKit bridge (hkstore) gives the products and does the purchase */
+  if(SK())return null;
   for(let i=0;i<2;i++){
     if(i)await sleep(3000);
     try{const r=await within(P().getProducts({productIdentifiers:[PROD.y,PROD.m],type:'SUBSCRIPTION'}),20000);const ps=(r&&r.products)||[];
       const f=k=>{const p=ps.find(x=>x&&x.identifier===k);return p?{product:p,direct:true}:undefined};
       const m=f(PROD.m),y=f(PROD.y);if(m||y)return {m,y};
-    }catch(e){console.warn('rc products',e)}
+      diag('rc products','empty');
+    }catch(e){diag('rc products',e)}
   }
   return null;
 }
+/* RevenueCat's packages win (purchases tracked there); StoreKit's prices show first if they come first */
 function loadPkgs(){
-  if(pkgs)return Promise.resolve(pkgs);
+  if(pkgs&&!pkgs.sk)return Promise.resolve(pkgs);
   if(pkP)return pkP;
   pkP=(async()=>{
-    try{for(let i=0;i<20&&!(A()&&A().cid);i++)await sleep(500);
-      if(!(await rcInit()))return null;
-      const r=await fetchPkgs();if(r)pkgs=r;return pkgs;
+    try{
+      const skP=skPkgs().then(r=>{if(r&&!pkgs){pkgs=r;if(shown)paint()}return r}).catch(e=>{diag('storekit',e);return null});
+      const rc=await rcPkgs().catch(e=>{diag('rc',e);return null});
+      if(rc){pkgs=rc;console.info('pw prices from revenuecat');return pkgs}
+      await skP;console.info('pw prices '+(pkgs?'from storekit':'missing')+' '+dg.slice(-3).join(' | '));return pkgs;
     }finally{pkP=null}
   })();
   return pkP;
@@ -92,28 +132,59 @@ async function syncInfo(info){
   const e=info&&info.entitlements&&info.entitlements.active&&info.entitlements.active[ENT];
   if(!e)return false;
   const until=Date.parse(e.expirationDate||'')||Date.now()+35*DAY;
+  return setPremium(until,e.productIdentifier||'');
+}
+async function setPremium(until,product,via){
+  if(!(A()&&A().cid))return false;
   if(!couple||!couple.premium||Math.abs((couple.premium.until||0)-until)>6e4){
-    try{await A().coupleSet({premium:{until,product:e.productIdentifier||'',store:isIOS()?'apple':'google',by:A().me||'',t:Date.now()}})}catch(x){}
+    try{await A().coupleSet({premium:Object.assign({until,product:product||'',store:isIOS()?'apple':'google',by:A().me||'',t:Date.now()},via?{via}:{})})}catch(x){}
   }
   return true;
+}
+/* a purchase / restore made straight through StoreKit: unlock the space, then let RevenueCat know too */
+async function skDone(r){
+  if(!(r&&r.ok))return false;
+  const until=r.exp||Date.now()+35*DAY;if(until<=Date.now())return false;
+  const ok=await setPremium(until,r.id,'storekit');
+  if(rcReady)try{await within(P().syncPurchases(),20000)}catch(e){diag('rc sync',e)}
+  return ok;
 }
 async function buy(which){
   if(busy)return;busy=true;paint();
   try{const p=await loadPkgs();const pk=p&&p[which];
     if(!pk){A().toast('الاشتراك غير متاح الآن، حاولا لاحقًا');return}
+    if(pk.sk){
+      const r=await skCall('buy',{id:pk.product.identifier});
+      if(await skDone(r)){A().toast('تم الاشتراك 💞 شكرًا لكما');hide()}
+      else if(r&&r.pending)A().toast('الدفع بانتظار الموافقة، ستُفتح المزايا بعدها');
+      else if(!(r&&r.cancelled)){diag('storekit buy',r&&r.err);A().toast('لم يكتمل الدفع، حاولا مجددًا')}
+      return;
+    }
+    await rcInit();
     const r=pk.direct?await P().purchaseStoreProduct({product:pk.product}):await P().purchasePackage({aPackage:pk});
     let ok=await syncInfo(r&&r.customerInfo);
     if(!ok){await sleep(2000);try{const ci=await P().getCustomerInfo();ok=await syncInfo(ci&&ci.customerInfo)}catch(x){}}
     if(ok){A().toast('تم الاشتراك 💞 شكرًا لكما');hide()}
-  }catch(e){if(!(e&&(e.userCancelled||e.code==='1')))A().toast('لم يكتمل الدفع، حاولا مجددًا')}
+  }catch(e){if(!(e&&(e.userCancelled||e.code==='1'))){diag('buy',e);A().toast('لم يكتمل الدفع، حاولا مجددًا')}}
   finally{busy=false;paint()}
 }
 async function restore(){
   if(busy)return;busy=true;paint();
-  try{if(!(await rcInit())){A().toast('الاستعادة متاحة من تطبيق الهاتف');return}
-    const r=await P().restorePurchases();
-    if(await syncInfo(r&&r.customerInfo)){A().toast('تمت استعادة الاشتراك');hide()}else A().toast('لم نجد اشتراكًا سابقًا')
+  try{
+    let ok=false;
+    if(await rcInit()){try{const r=await P().restorePurchases();ok=await syncInfo(r&&r.customerInfo)}catch(e){diag('rc restore',e)}}
+    if(!ok&&SK()){try{ok=await skDone(await skCall('restore'))}catch(e){diag('storekit restore',e)}}
+    if(ok){A().toast('تمت استعادة الاشتراك');hide()}
+    else if(!native())A().toast('الاستعادة متاحة من تطبيق الهاتف');
+    else A().toast('لم نجد اشتراكًا سابقًا');
   }catch(e){A().toast('تعذّرت الاستعادة')}finally{busy=false;paint()}
+}
+/* what the subscription screen showed, kept on the space (only while the screen is open), so a failure can be looked into */
+let logged=0;
+function pwLog(){
+  if(!shown||logged||!(A()&&A().cid)||!native())return;logged=1;
+  const src=pkgs?(pkgs.sk?'storekit':'revenuecat'):'';
+  try{A().coupleSet({pwlog:{t:Date.now(),ok:!!pkgs,src,sf,rc:rcReady?(rcUser?'space':'anon'):'no',sk:!!SK(),d:dg.slice(-6),rev:2,lang:(document.documentElement.lang||'')}})}catch(x){}
 }
 
 /* ---------- الواجهة ---------- */
@@ -133,7 +204,7 @@ function paint(){
   if(!on&&native()&&!(pkgs&&(pkgs.y||pkgs.m))){
     /* store prices not here (yet): no plan buttons and no made-up prices */
     const failed=pkgsTried&&!pkP;
-    plansHtml='<p class="pw-note">'+(failed?'تعذّر تحميل الاشتراكات من المتجر الآن، تأكّدا من الاتصال وحاولا مرة ثانية.':'جارٍ تحميل الاشتراكات…')+'</p>'+(failed?'<button class="pw-rest" data-a="retry">إعادة المحاولة</button>':'')+'<button class="pw-rest" data-a="r">'+'استعادة اشتراك سابق'+'</button>';
+    plansHtml='<p class="pw-note">'+(failed?'تعذّر تحميل الاشتراكات من المتجر الآن، تأكّدا من الاتصال وحاولا مرة ثانية.':'جارٍ تحميل الاشتراكات…')+'</p>'+(failed&&dg.length?'<p class="pw-diag" dir="ltr">'+esc(dg[dg.length-1])+'</p>':'')+(failed?'<button class="pw-rest" data-a="retry">إعادة المحاولة</button>':'')+'<button class="pw-rest" data-a="r">'+'استعادة اشتراك سابق'+'</button>';
   }else if(!on){
     plansHtml='<div class="pw-plans"><button class="pw-plan best" data-a="y"'+dis+'><span class="pw-tag">'+'الأوفر'+'</span><b>'+'سنوي'+'</b><i>'+esc(priceOf('y'))+'</i><small>'+'تقريبًا 50 TL شهريًا'+'</small></button>'
      +'<button class="pw-plan" data-a="m"'+dis+'><b>'+'شهري'+'</b><i>'+esc(priceOf('m'))+'</i><small>'+'يتجدد كل شهر'+'</small></button></div>';
@@ -169,13 +240,13 @@ function show(block,w){
       else if(a==='out')window.__logout&&window.__logout();
       else if(a==='del'){if(confirm('حذف حسابك نهائيًا؟ لا يمكن التراجع.'))window.__deleteAccount&&window.__deleteAccount()}
     });}
-  shown=true;el.hidden=false;document.documentElement.classList.add('pw-on');paint();
+  shown=true;logged=0;el.hidden=false;document.documentElement.classList.add('pw-on');paint();
   if(native()&&RC_KEY){autoN=0;tryLoad()}
 }
 /* load the store prices; while the screen stays open and they are missing, try again by itself */
 let autoN=0;
 function tryLoad(){
-  loadPkgs().then(()=>{pkgsTried=true;paint();
+  loadPkgs().then(()=>{pkgsTried=true;paint();pwLog();
     if(!pkgs&&shown&&autoN++<5)setTimeout(()=>{if(shown&&!pkgs&&!pkP)tryLoad()},8000)});
   paint();
 }
@@ -226,12 +297,15 @@ function addSettingsRow(){
 }
 new MutationObserver(addSettingsRow).observe(document.documentElement,{childList:true,subtree:true});
 
+/* الأسعار من أول ما ينفتح التطبيق، بلا ما نستنى المساحة أو Firebase */
+if(native()&&!FREE_LAUNCH)setTimeout(()=>{loadPkgs().then(()=>{if(shown){pkgsTried=true;paint()}})},1500);
+
 /* ربط مع وثيقة الزوجين */
 let unwatch=null,lastCid='';
 setInterval(()=>{
   const a=A();if(!a||!a.cid||!a.coupleWatch)return;
   if(a.cid!==lastCid){lastCid=a.cid;if(unwatch)try{unwatch()}catch(x){}
-    unwatch=a.coupleWatch(c=>{couple=c||null;stampTrial(couple);evaluate();if(native()&&!FREE_LAUNCH)rcInit().then(ok=>{if(ok&&!pkgs&&locked(couple))loadPkgs()})});}
+    unwatch=a.coupleWatch(c=>{couple=c||null;stampTrial(couple);evaluate();if(native()&&!FREE_LAUNCH)rcInit().then(ok=>{if(ok&&(!pkgs||pkgs.sk)&&locked(couple))loadPkgs()})});}
   else evaluate();
 },2000);
 })();
