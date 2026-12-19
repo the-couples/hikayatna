@@ -18,7 +18,7 @@ rep("['home','moments','album','fit','cal','us','games','plans','stats'].forEach
 rep("$('#fab').onclick=()=>tab==='album'","$('#fab').onclick=()=>window.__extFab&&window.__extFab[tab]?window.__extFab[tab]():tab==='album'")
 rep("function render(){renderHead();","function render(){try{window.__extRender&&window.__extRender()}catch(x){}renderHead();")
 rep("window.__resizeLogo=resizeLogo;","window.__resizeLogo=resizeLogo;\nwindow.__app={open,close,toast,write,goTab,get db(){return db},get cid(){return db&&db.base&&db.base.startsWith('couples/')?db.base.split('/')[1]:''},coupleWatch:cb=>window.__coupleApi.watch(cb),coupleSet:d=>window.__coupleApi.set(d),get me(){return me},get COUPLE(){return COUPLE},get settings(){return settings},get WHO(){return WHO},get G(){return G},get partnerSeen(){try{return !!(me&&chMeta&&chMeta[other(me)])}catch(x){return false}}};")
-rep("const app=initializeApp(firebaseConfig),auth=getAuth(app);","const app=initializeApp(firebaseConfig),auth=getAuth(app);window.__idToken=()=>auth.currentUser?auth.currentUser.getIdToken():Promise.reject(new Error('no user'));")
+rep("const app=initializeApp(firebaseConfig),auth=getAuth(app);","const app=initializeApp(firebaseConfig),auth=getAuth(app);window.__idToken=()=>(window.__hkAuthed||Promise.resolve()).then(()=>auth.currentUser?auth.currentUser.getIdToken():Promise.reject(new Error('no user')));")
 # home tiles / more menu for new sections, respect enabled sections
 rep("const PG={moments:['لحظاتنا','💞'],album:['ألبومنا','📸'],fit:['رياضتنا','💪'],cal:['تقويمنا','📅'],us:['بيناتنا','💌'],games:['ألعابنا','🎮'],plans:['خططنا','🚩'],stats:['أرقامنا','📊']};\nconst MORE=['fit','cal','us','games','plans','stats'];",
     "const PG={moments:['لحظاتنا','💞'],album:['ألبومنا','📸'],house:['بيتنا','🏠'],wish:['أمنياتنا','🎁'],fit:['رياضتنا','💪'],cal:['تقويمنا','📅'],us:['بيناتنا','💌'],games:['ألعابنا','🎮'],plans:['خططنا','🚩'],stats:['أرقامنا','📊']};\nconst MORE_ALL=['house','wish','fit','cal','us','games','plans','stats'];\nconst secOn=t=>!(COUPLE&&Array.isArray(COUPLE.sections)&&COUPLE.sections.length)||COUPLE.sections.includes(t);\nconst MORE_L=()=>MORE_ALL.filter(secOn);let MORE=MORE_ALL;")
@@ -59,7 +59,7 @@ s=s.replace(_old,_new,1)
 # ---- subscription support: couple doc access + plan for app-created couples
 _q="const db={uid:null,base:'',collection:p=>mkCol(collection(fs,db.base+p)),doc:p=>mkDoc(doc(fs,db.base+p))};"
 assert _q in s
-s=s.replace(_q,_q+"\nwindow.__coupleApi={watch:cb=>onSnapshot(doc(fs,'couples',db.base.split('/')[1]),x=>cb(x.data()),()=>{}),set:d=>updateDoc(doc(fs,'couples',db.base.split('/')[1]),d)};",1)
+s=s.replace(_q,_q+"\nwindow.__coupleApi={watch:cb=>onSnapshot(doc(fs,'couples',db.base.split('/')[1]),x=>cb(x.data()),()=>{}),set:d=>authed.then(()=>updateDoc(doc(fs,'couples',db.base.split('/')[1]),d))};",1)
 rep("plan:'beta',founding:true","plan:window.__NATIVE?'store':'beta',founding:!window.__NATIVE")
 # ---- relationship-aware onboarding: planned dates + sections by relationship
 rep("<option value=\"dating\">مرتبطين</option></select>'+\n '<div class=\"row\"><div><label class=\"lb\">تاريخكن المميز</label>",
@@ -161,7 +161,7 @@ rep('<input type="file" id="chcamf" accept="image/*,video/*"','<input type="file
 rep("deleteUser,signOut}","deleteUser,signOut,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,GoogleAuthProvider,OAuthProvider,signInWithCredential,signInWithPopup,reauthenticateWithCredential,reauthenticateWithPopup,revokeAccessToken}")
 rep("const app=initializeApp(firebaseConfig),auth=getAuth(app);","const app=initializeApp(firebaseConfig),auth=(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())?initializeAuth(app,{persistence:[browserLocalPersistence,indexedDBLocalPersistence]}):getAuth(app);window.__fb={auth,GoogleAuthProvider,OAuthProvider,signInWithCredential,signInWithPopup,reauthenticateWithCredential,reauthenticateWithPopup,revokeAccessToken};")
 rep("window.__logout=()=>signOut(auth)","window.__logout=()=>Promise.resolve(window.__socialSignOut&&window.__socialSignOut()).then(()=>signOut(auth))")
-rep("window.__deleteAccount=async()=>{const u=auth.currentUser;if(!u)return;try{","window.__deleteAccount=async()=>{const u=auth.currentUser;if(!u)return;try{if(window.__socialReauth)await window.__socialReauth(u);")
+rep("window.__deleteAccount=async()=>{const u=auth.currentUser;if(!u)return;try{","window.__deleteAccount=async()=>{await authed;const u=auth.currentUser;if(!u)return;try{if(window.__socialReauth)await window.__socialReauth(u);")
 rep("}catch(x){alert(x&&x.code==='auth/requires-recent-login'","}catch(x){if(x&&x.code==='reauth'){if(x.m)alert(x.m);return}alert(x&&x.code==='auth/requires-recent-login'")
 # ---- auto-save received media (store app): hand the partner's fresh messages to autosave.js
 rep("if(fresh.length){try{CSnd.recv()}catch(x){}","if(fresh.length){try{window.__autoSave&&window.__autoSave(fresh,db)}catch(x){}try{CSnd.recv()}catch(x){}")

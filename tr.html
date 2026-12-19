@@ -37,7 +37,16 @@ body.chat-open .toast{bottom:calc(98px + env(safe-area-inset-bottom))}
 <meta name="theme-color" content="#1a2052">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<script>window.__dbReady=new Promise(r=>window.__setDb=r);window.claude={use:n=>n==='db'?window.__dbReady:Promise.resolve(null)};</script>
+<script>window.__dbReady=new Promise(r=>window.__setDb=r);window.claude={use:n=>n==='db'?window.__dbReady:Promise.resolve(null)};
+/* the time-of-day colours from the first frame (same rule as phaseOf/paintSky below): without this the page starts in the
+   light default and flashes white before the night/evening colours arrive */
+(function(){try{var h=new Date().getHours();document.documentElement.dataset.phase=h>=20||h<5?'night':h<10?'morning':h<16?'day':'evening'}catch(x){}})();
+/* fast start: before Firebase lets anything load (even this phone's own copy of the data) it checks the saved sign-in with
+   Google's server, about a second on every launch. On a phone that already has this account's space (hk-last), that first
+   check is answered "no network", which Firebase treats as "keep the saved sign-in"; the same check runs again a few
+   seconds later in the background (__hkRecheck in the module below) and signs out a deleted or disabled account. */
+(function(){var f=window.fetch,on=false;try{on=!!localStorage.getItem('hk-last')}catch(x){}if(!on||!f)return;var t0=Date.now(),used=false;
+ window.fetch=function(u){var s=typeof u==='string'?u:(u&&u.url)||'';if(!used&&Date.now()-t0<15000&&s.indexOf('identitytoolkit.googleapis.com/v1/accounts:lookup')>=0){used=true;window.__hkRecheck=1;return Promise.reject(new TypeError('Load failed'))}return f.apply(window,arguments)}})();</script>
 <style>
 @font-face{font-family:"Tajawal";font-style:normal;font-weight:500;font-display:swap;src:url(data:font/woff2;base64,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) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10EC4,U+10EFC-10EFF,U+1EE00-1EE03,U+1EE05-1EE1F,U+1EE21-1EE22,U+1EE24,U+1EE27,U+1EE29-1EE32,U+1EE34-1EE37,U+1EE39,U+1EE3B,U+1EE42,U+1EE47,U+1EE49,U+1EE4B,U+1EE4D-1EE4F,U+1EE51-1EE52,U+1EE54,U+1EE57,U+1EE59,U+1EE5B,U+1EE5D,U+1EE5F,U+1EE61-1EE62,U+1EE64,U+1EE67-1EE6A,U+1EE6C-1EE72,U+1EE74-1EE77,U+1EE79-1EE7C,U+1EE7E,U+1EE80-1EE89,U+1EE8B-1EE9B,U+1EEA1-1EEA3,U+1EEA5-1EEA9,U+1EEAB-1EEBB,U+1EEF0-1EEF1}
 @font-face{font-family:"Tajawal";font-style:normal;font-weight:500;font-display:swap;src:url(data:font/woff2;base64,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) format("woff2");unicode-range:U+0000-00FF,U+0131,U+011E-011F,U+0130,U+015E-015F,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -539,6 +548,11 @@ textarea.in{min-height:84px;resize:vertical}
 .ch{position:fixed;left:0;right:0;top:0;bottom:0;height:auto;z-index:72;overscroll-behavior:none;touch-action:pan-y;display:none;flex-direction:column;background:radial-gradient(120% 60% at 50% 0%,color-mix(in srgb,var(--rose) 10%,transparent),transparent 70%),radial-gradient(90% 50% at 100% 100%,color-mix(in srgb,var(--gold) 12%,transparent),transparent 70%),var(--bg);color:var(--ink);transition:background .8s;will-change:transform}
 .ch.on{display:flex;animation:chin .34s cubic-bezier(.2,.85,.25,1) both;box-shadow:0 0 40px rgba(0,0,0,.35)}
 @keyframes chin{from{transform:translateX(-100%)}to{transform:none}}
+/* closed, the chat stays laid out (hidden and off-screen): opening it only starts the slide. Building it from display:none
+   took one long frame on every open, so the chat appeared late after the tap */
+.ch:not(.on){display:flex;visibility:hidden;pointer-events:none;transform:translateX(-100%)}
+/* ...with the same size as when it is open, or opening it would lay it all out again */
+.ch:not(.on){bottom:env(safe-area-inset-bottom,0px)}.ch:not(.on) .chbar{padding-bottom:6px}
 .chtop{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 12px 10px;background:var(--card);border-bottom:1px solid var(--line)}
 .chtop .x{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--soft)}
 .chav{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:18px;color:var(--on);background:linear-gradient(135deg,var(--rose),color-mix(in srgb,var(--rose) 50%,var(--gold)))}
@@ -696,7 +710,7 @@ textarea.in{min-height:84px;resize:vertical}
 @keyframes msgIn{from{opacity:0;transform:translateY(14px) scale(.92)}to{opacity:1;transform:none}}
 .chread.hkin{animation:kfade .4s ease both}
 .chday{position:sticky;top:6px;z-index:3;pointer-events:none}
-.chday span{box-shadow:0 2px 10px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);background:color-mix(in srgb,var(--soft) 85%,transparent)}
+.chday span{box-shadow:0 2px 10px rgba(0,0,0,.18);background:color-mix(in srgb,var(--soft) 85%,transparent)}
 .chunread{text-align:center;margin:12px -10px;padding:6px 0;background:color-mix(in srgb,var(--rose) 14%,transparent)}
 .chunread span{font-size:13px;font-weight:800;color:var(--rose)}
 .chmenu .inf{background:var(--card);border-radius:14px;padding:10px 16px;margin:0;min-width:220px;box-sizing:border-box;font-size:13.5px;display:grid;gap:5px;box-shadow:0 10px 30px -12px rgba(0,0,0,.4)}
@@ -970,7 +984,7 @@ html.nrtc .callv.vid:not(.rv) #calllv{opacity:.8}
 @keyframes cpin{from{opacity:0;transform:translate(-50%,-14px)}}
 .fi.go{cursor:pointer;transition:transform .15s,background .2s}.fi.go:active{transform:scale(.98);background:var(--soft)}
 .gflash{animation:gflash 1.6s ease}@keyframes gflash{0%,100%{box-shadow:0 0 0 0 transparent}20%,60%{box-shadow:0 0 0 3px var(--rose),0 0 22px color-mix(in srgb,var(--rose) 45%,transparent)}}
-body.chat-open #sky,body.chat-open #sky *,#sky.off,#sky.off *{animation-play-state:paused!important}
+body.chat-still #sky,body.chat-still #sky *,#sky.off,#sky.off *{animation-play-state:paused!important}
 .chmenu,.ch,.bnav{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.ch input,.ch textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .aum{display:inline-grid;place-items:center;width:18px;height:18px;margin-inline-start:4px;opacity:.55;flex:none}
 .aum svg{width:15px;height:15px}
@@ -1009,11 +1023,15 @@ mark.srm{background:#ffd54a;color:#1a1300;border-radius:4px;padding:0 1px}
 .tyb.recb svg{width:18px;height:18px;flex:none;animation:actp 1.2s ease-in-out infinite}
 .tyb.recb i{width:6px!important;height:6px!important}
 #chst.rec::before{content:'🎤 '}
-body.chat-open .bnav{z-index:73;background:var(--card)}
+body.chat-open .bnav{z-index:73;background:var(--card);transform:translateY(120%);pointer-events:none}
 @media (display-mode: standalone){html:not(.ipad){min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}}
-html:has(body.chat-open),body.chat-open{overscroll-behavior:none}
+html.chat-open,body.chat-open{overscroll-behavior:none}
 .bnav{touch-action:none;overscroll-behavior:none}
-body.chat-open:not(.kbopen) #ch{bottom:var(--bnh,64px)}
+body.chat-open:not(.kbopen) #ch{bottom:env(safe-area-inset-bottom,0px)}
+/* everything under the writing bar has the bar's colour: the home indicator area and the whole space behind the keyboard
+   (the iPhone keyboard is see-through, so the home page showed blurred behind it; Hassan wants a plain colour, as in WhatsApp) */
+#ch .chbar::after{content:'';position:absolute;left:0;right:0;top:100%;height:100vh;background:var(--card);pointer-events:none}
+body.chat-open .attp{bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}
 body.chat-open:not(.kbopen) .chbar{padding-bottom:6px}
 body.chat-open.kbopen main,body.chat-open.kbopen header,body.chat-open.kbopen .fab{visibility:hidden}
 html.kbn body.chat-open .chbar{padding-bottom:6px}
@@ -1429,8 +1447,10 @@ html.novid #attov [data-att=vid],html.novid #attov [data-att=aud]{display:none!i
 <body>
 <svg width="0" height="0" style="position:absolute"><defs><symbol id="lips" viewBox="0 0 120 80"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b8b"/><stop offset="1" stop-color="#d6154f"/></linearGradient><linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8235a"/><stop offset="1" stop-color="#a50e3c"/></linearGradient></defs><path d="M8 40C22 21 38 12 51 20C55 23 57 25 60 25C63 25 65 23 69 20C82 12 98 21 112 40C93 41 76 43 60 45C44 43 27 41 8 40Z" fill="url(#lg1)"/><path d="M8 40C27 43 44 47 60 47C76 47 93 43 112 40C100 61 81 73 60 73C39 73 20 61 8 40Z" fill="url(#lg2)"/><path d="M8 40C28 43 44 46 60 46C76 46 92 43 112 40" fill="none" stroke="#7a0a2c" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="42" cy="58" rx="11" ry="4" fill="#fff" opacity=".35" transform="rotate(-8 42 58)"/><ellipse cx="74" cy="56" rx="7" ry="2.6" fill="#fff" opacity=".28"/><ellipse cx="40" cy="29" rx="8" ry="2.6" fill="#fff" opacity=".3" transform="rotate(-25 40 29)"/></symbol><symbol id="h" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.2 0 3.8 1.2 5.3 3 1.5-1.8 3.1-3 5.3-3 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></symbol></defs></svg>
 
-<!-- until the couple's data arrives, keep the data-driven parts hidden so the empty placeholders ("مين أنا؟", 0 days, invite hints) don't flash at startup -->
-<style>html.hkwait #meBtn,html.hkwait #days,html.hkwait #signs,html.hkwait main{visibility:hidden}</style>
+<!-- until the couple's data arrives the page shows only its background colour, then everything appears at once (Hassan,
+     2026-12-19: the header used to show alone for a second, then the rest). Sign-in, onboarding and other overlays are
+     not hidden. Fallback: shown anyway after 6 s -->
+<style>html.hkwait #hero,html.hkwait nav.tabs,html.hkwait main,html.hkwait #bnav,html.hkwait #hkunder,html.hkwait #fab{visibility:hidden!important}</style>
 <script>(function(){var h=document.documentElement;h.classList.add('hkwait');window.__hkReady=function(){h.classList.remove('hkwait')};setTimeout(window.__hkReady,6000)})()</script>
 <header class="hero" id="hero">
  <div class="sky" id="sky" aria-hidden="true"></div>
@@ -1656,8 +1676,10 @@ const HKAS=(()=>{const S=navigator.audioSession,media=new Set(),live=new Set();l
     return og(c).then(st=>{pend--;st.getAudioTracks().forEach(t=>{live.add(t);t.addEventListener('ended',()=>setTimeout(upd,0));
       const os=t.stop;t.stop=function(){const r=os.apply(this,arguments);setTimeout(upd,0);return r}});upd();return st},
      e=>{pend--;upd();throw e})}}}
- /* the app's own recorder (HKRec) has the microphone: keep the type as it is until it lets go */
- function mic(on){if(on){pend++;set('auto')}else{pend=Math.max(0,pend-1);upd()}}
+ /* the app's own recorder (HKRec) has the microphone: leave the type exactly as it is until it lets go.
+    Changing it here (it used to switch to 'auto') made WebKit re-set the app's audio session a moment after HKRec had
+    put it in play-and-record, and some voice notes recorded nothing but silence. */
+ function mic(on){if(on)pend++;else{pend=Math.max(0,pend-1);upd()}}
  return{upd,set,mic,on:!!(S||NA)}})();
 
 /* ---------- kisses ---------- */
@@ -2158,9 +2180,14 @@ const chl=$('#chlist'),chin=$('#chin');
 $('#chq').innerHTML=CQUICK.map(e=>'<button data-qe="'+e+'">'+e+'</button>').join('');
 $('#chemo').innerHTML=CEMO.map(([t,a])=>'<h4>'+t+'</h4>'+a.map(e=>'<button data-ee="'+e+'">'+e+'</button>').join('')).join('');
 const isBigEmo=t=>t&&t.length<=12&&/^(\p{Extended_Pictographic}|\p{Emoji_Component}|‍|️|\s)+$/u.test(t)&&[...t.replace(/\s/g,'')].filter(c=>/\p{Extended_Pictographic}/u.test(c)).length<=3;
-const hm=t=>new Date(t).toLocaleTimeString(L,{hour:'numeric',minute:'2-digit'});
-function dayLbl(t){const d=new Date(t),n=new Date();const a=new Date(d.getFullYear(),d.getMonth(),d.getDate()),b=new Date(n.getFullYear(),n.getMonth(),n.getDate());const k=Math.round((b-a)/864e5);
- return k===0?'Bugün':k===1?'Dün':k<7?d.toLocaleDateString(L,{weekday:'long'}):d.toLocaleDateString(L,{day:'numeric',month:'long',year:a.getFullYear()===b.getFullYear()?undefined:'numeric'})}
+/* time and day labels: each formatter is made once (making a new one for every message on every render was the
+   slowest part of drawing the chat), and a day's label is remembered until the date changes */
+const FHM=new Intl.DateTimeFormat(L,{hour:'numeric',minute:'2-digit'}),FWD=new Intl.DateTimeFormat(L,{weekday:'long'}),FDM=new Intl.DateTimeFormat(L,{day:'numeric',month:'long'}),FDMY=new Intl.DateTimeFormat(L,{day:'numeric',month:'long',year:'numeric'});
+const hm=t=>FHM.format(new Date(t));
+let dlToday=0;const dlMemo=new Map();
+function dayLbl(t){const d=new Date(t),n=new Date();const a=new Date(d.getFullYear(),d.getMonth(),d.getDate()),b=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+ if(+b!==dlToday){dlToday=+b;dlMemo.clear()}const ak=+a,c=dlMemo.get(ak);if(c)return c;const k=Math.round((b-a)/864e5);
+ const r=k===0?'Bugün':k===1?'Dün':k<7?FWD.format(d):(a.getFullYear()===b.getFullYear()?FDM:FDMY).format(d);dlMemo.set(ak,r);return r}
 
 const linkify=t=>t.replace(/(https?:\/\/[^\s<]+[^\s<.,!?؟،)])/g,u=>'<a href="'+u+'" target="_blank" rel="noopener">'+u+'</a>');
 const chTh=m=>{const H=window.__hkMedia;try{return H?H.thumb(m):m.img||''}catch(x){return m.img||''}};
@@ -2206,15 +2233,17 @@ function chPatch(items,anim){
 /* ---- chat sounds (soft, cute) ---- */
 const CSnd=(()=>{let c=null,out=null,last={};
  function C(){try{if(!c){const A=window.AudioContext||window.webkitAudioContext;c=new A();const comp=c.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;out=c.createGain();out.gain.value=.9;out.connect(comp);comp.connect(c.destination)}if(c.state!=='running')c.resume().catch(()=>{})}catch(x){c=null}return c}
- addEventListener('pointerdown',()=>{if(!c)C();else if(c.state!=='running')c.resume().catch(()=>{})},{passive:true,capture:true});
+ addEventListener('pointerdown',e=>{if(window.__hkRecOn||(e.target&&e.target.closest&&e.target.closest('#chmic,#chdict,#chrec')))return;if(!c)C();else if(c.state!=='running')c.resume().catch(()=>{})},{passive:true,capture:true});
  function tone(f0,f1,t0,dur,vol,type,har){const a=c.createOscillator(),g=c.createGain();a.type=type||'sine';a.frequency.setValueAtTime(f0,t0);if(f1)a.frequency.exponentialRampToValueAtTime(f1,t0+dur*.6);
   g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.006);g.gain.exponentialRampToValueAtTime(.0005,t0+dur);a.connect(g);g.connect(out);a.start(t0);a.stop(t0+dur+.02);
   if(har){const b=c.createOscillator(),h=c.createGain();b.frequency.setValueAtTime(f0*2,t0);if(f1)b.frequency.exponentialRampToValueAtTime(f1*2,t0+dur*.6);h.gain.setValueAtTime(0,t0);h.gain.linearRampToValueAtTime(vol*har,t0+.004);h.gain.exponentialRampToValueAtTime(.0005,t0+dur*.6);b.connect(h);h.connect(out);b.start(t0);b.stop(t0+dur)}}
  function air(t0,dur,vol,f0,f1){const n=Math.floor(c.sampleRate*dur),buf=c.createBuffer(1,n,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1);
   const src=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain();src.buffer=buf;bp.type='bandpass';bp.Q.value=1.4;bp.frequency.setValueAtTime(f0,t0);bp.frequency.exponentialRampToValueAtTime(f1,t0+dur);
   g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+dur*.35);g.gain.exponentialRampToValueAtTime(.0005,t0+dur);src.connect(bp);bp.connect(g);g.connect(out);src.start(t0)}
- function go(k,fn,gap){const now=Date.now();if(now-(last[k]||0)<(gap||70))return;last[k]=now;if(!C())return;try{fn(c.currentTime+.01)}catch(x){}}
+ function go(k,fn,gap){if(window.__hkRecOn)return;const now=Date.now();if(now-(last[k]||0)<(gap||70))return;last[k]=now;if(!C())return;try{fn(c.currentTime+.01)}catch(x){}}
  return{
+  /* voice note recording: the app's own sounds stay quiet so nothing touches the microphone's audio session */
+  idle:()=>{try{return c&&c.state==='running'?c.suspend():null}catch(x){return null}},
   send:()=>go('send',t=>{air(t,.13,.05,900,3200);tone(560,1040,t+.03,.16,.2,'sine',.25)}),
   recv:()=>go('recv',t=>{tone(988,0,t,.2,.16,'sine',.35);tone(1480,0,t+.085,.28,.14,'sine',.3)},400),
   react:()=>go('react',t=>{[1568,2093,2637].forEach((f,i)=>tone(f,0,t+i*.055,.3,.075,'triangle'))}),
@@ -2731,8 +2760,8 @@ window.__hkKb=function(h,dur){h=Math.max(0,Math.round(+h||0));kbH=h;const open=h
  const ms=Math.max(120,Math.min(700,Math.round((+dur||.25)*1000)));document.documentElement.style.setProperty('--kbd',ms+'ms');
  const c=$('#ch');
  if(!chOpen||!c){document.body.classList.toggle('kbopen',open);if(c)c.style.bottom='';return}
- const bar=c.querySelector('.chbar'),bnh=parseFloat(document.documentElement.style.getPropertyValue('--bnh'))||64;
- const b0=parseFloat(getComputedStyle(c).bottom)||0,b1=open?h:bnh,d=b1-b0,st0=chl.scrollTop,stick=chStick;
+ const bar=c.querySelector('.chbar');
+ const b0=parseFloat(getComputedStyle(c).bottom)||0,b1=open?h:safeB(),d=b1-b0,st0=chl.scrollTop,stick=chStick;
  const fixB=()=>{c.style.bottom=open?h+'px':''};
  const O={duration:ms,easing:KBE};
  if(Math.abs(d)<1){document.body.classList.toggle('kbopen',open);fixB();return}
@@ -2751,6 +2780,9 @@ window.__hkKb=function(h,dur){h=Math.max(0,Math.round(+h||0));kbH=h;const open=h
   const a2=sh?chl.animate([{transform:'translateY('+(-sh)+'px)'},{transform:'none'}],O):null;
   let done=false;const fin=()=>{if(done)return;done=true;if(kbEnd===fin)kbEnd=null;a1.cancel();a2&&a2.cancel();try{jumpUI()}catch(x){}};
   a1.onfinish=fin;kbEnd=fin}};
+/* the iPhone's bottom safe area (home indicator) in px, measured once */
+let safeBv=-1;function safeB(){if(safeBv<0){const d=document.createElement('div');d.style.cssText='position:fixed;left:0;bottom:0;width:1px;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none';document.body.appendChild(d);safeBv=d.offsetHeight||0;d.remove()}return safeBv}
+addEventListener('orientationchange',()=>{safeBv=-1});
 const PBTN={chemo:'chemob',chstk:'chstkb'};
 function stickDuring(ms){if(!chStick)return;const end=performance.now()+ms;const f=()=>{chl.scrollTop=chl.scrollHeight;if(performance.now()<end)requestAnimationFrame(f)};requestAnimationFrame(f)}
 function pOpen(el){return !!el&&!el.hidden&&!el.dataset.closing}
@@ -2787,22 +2819,29 @@ function chLock(on){const b=document.body;if(on){chLockY=window.scrollY;b.style.
   e.preventDefault();const now=performance.now();vx=(t.clientX-lastX)/Math.max(1,now-lastT);lastX=t.clientX;lastT=now;C.style.transform='translateX('+Math.min(0,dx)+'px)'},{passive:false});
  C.addEventListener('touchend',()=>{if(!edg||!drag){edg=false;return}edg=false;drag=false;const cur=new DOMMatrix(getComputedStyle(C).transform).m41;
   if(cur<-innerWidth*.33||vx<-.5)closeChat();else{const an=C.animate([{transform:'translateX('+cur+'px)'},{transform:'translateX(0)'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'});C.style.transform='';}},{passive:true})}
-function openChat(){if(needMe())return;if(chOpen)return;if(proLock('chat'))return;bnSize();document.body.classList.add('chat-open');document.querySelectorAll('#bnav .bn').forEach(b=>b===$('#chBtn')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));{const r=(chMeta[me]||{}).read||0,o=other(me),f=chat.find(m=>m.by===o&&!m.del&&(m.t||0)>r);chUnreadKey=f?kOf(f):''}
- {const c0=$('#ch');c0.getAnimations().forEach(a=>a.cancel());c0.style.transform=''}chOpen=true;try{kbPin(true)}catch(x){}pushBanner();pushUI();try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(x){}fitH=-1;fitT=-1;setTimeout(healViewport,50);chFirst=true;chShow=CH_WIN;chStick=true;chNew=0;try{const d=localStorage.getItem('hl-chat-draft');if(d&&!chin.value){chin.value=d;setTimeout(chGrow,0)}}catch(x){}const c=$('#ch');c.classList.add('on');c.setAttribute('aria-hidden','false');chLock(true);fitCh();renderChat();chBadge();
+let chStillT=0;
+function openChat(){if(needMe())return;if(chOpen)return;if(proLock('chat'))return;bnSize();document.body.classList.add('chat-open');document.documentElement.classList.add('chat-open');document.querySelectorAll('#bnav .bn').forEach(b=>b===$('#chBtn')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));{const r=(chMeta[me]||{}).read||0,o=other(me),f=chat.find(m=>m.by===o&&!m.del&&(m.t||0)>r);chUnreadKey=f?kOf(f):''}
+ {const c0=$('#ch');c0.getAnimations().forEach(a=>a.cancel());c0.style.transform=''}chOpen=true;try{kbPin(true)}catch(x){}pushBanner();pushUI();try{navigator.clearAppBadge&&navigator.clearAppBadge()}catch(x){}fitH=-1;fitT=-1;setTimeout(healViewport,50);chFirst=true;chShow=CH_WIN;chStick=true;chNew=0;try{const d=localStorage.getItem('hl-chat-draft');if(d&&!chin.value){chin.value=d;setTimeout(chGrow,0)}}catch(x){}const c=$('#ch');c.classList.add('on');c.setAttribute('aria-hidden','false');clearTimeout(chStillT);chStillT=setTimeout(()=>{if(chOpen)document.body.classList.add('chat-still')},500);if(!recWarm)setTimeout(()=>{try{recWarmUp()}catch(x){}},1200);chLock(true);fitCh();renderChat();chBadge();
  if(db)db.doc('chatmeta/'+me).set({...(chMeta[me]||{}),seen:Date.now()}).catch(()=>{});try{Music.hush(true)}catch(x){}}
-function closeChat(){if(!chOpen)return;chSelEnd();try{kbPin(false)}catch(x){}document.body.classList.remove('chat-open');try{syncNav()}catch(x){}if(recMR)stopRec(true);if(auEl){auEl.pause();auEl=null;auId=''}chOpen=false;chUnreadKey='';const c=$('#ch');c.setAttribute('aria-hidden','true');chLock(false);
- {const from=c.style.transform||'translateX(0)';c.getAnimations().forEach(a=>a.cancel());const an=c.animate([{transform:from},{transform:'translateX(-100%)'}],{duration:270,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'});an.onfinish=()=>{if(!chOpen){c.classList.remove('on');c.style.transform='';an.cancel()}}}
+function closeChat(){if(!chOpen)return;chSelEnd();try{kbPin(false)}catch(x){}document.body.classList.remove('chat-open');document.documentElement.classList.remove('chat-open');try{syncNav()}catch(x){}if(recMR)stopRec(true);if(auEl){auEl.pause();auEl=null;auId=''}chOpen=false;chUnreadKey='';const c=$('#ch');c.setAttribute('aria-hidden','true');chLock(false);
+ {const from=c.style.transform||'translateX(0)';c.getAnimations().forEach(a=>a.cancel());const an=c.animate([{transform:from},{transform:'translateX(-100%)'}],{duration:270,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'});clearTimeout(chStillT);an.onfinish=()=>{if(!chOpen){c.classList.remove('on');c.style.transform='';an.cancel();document.body.classList.remove('chat-still')}}}
  {const u=chl.querySelector('[data-k="unread"]');if(u)u.remove()}['chemo','chstk'].forEach(id=>{const e=$('#'+id);e.getAnimations().forEach(a=>a.cancel());e.hidden=true;delete e.dataset.closing;const b=$('#'+PBTN[id]);if(b)b.setAttribute('aria-pressed','false')});chin.blur();setReply(null);chBadge();try{Music.hush(false);Music.duck(tab==='games')}catch(x){}}
 $('#chBtn').onclick=e=>{e.stopPropagation();openChat()};$('#chx').onclick=closeChat;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&chOpen)chMarkRead()});
 setInterval(()=>{if(chOpen)chStatus();navAct()},1500);
 let chEdit=null;
-function clrDraft(){chin.value='';chGrow();try{localStorage.removeItem('hl-chat-draft')}catch(x){}}
+let chDrT=0;function chDraftSave(){clearTimeout(chDrT);chDrT=0;try{chin.value?localStorage.setItem('hl-chat-draft',chin.value):localStorage.removeItem('hl-chat-draft')}catch(x){}}
+function clrDraft(){chin.value='';chGrow();chDraftSave()}
 function setEdit(m){if(Date.now()-m.t>=18e5){toast(window.__editExpired?window.__editExpired():'');return}chReply=null;chEdit=m;$('#chrp').hidden=false;$('#chrpt').innerHTML='<b>✏️ Mesajı düzenle</b> · '+esc((m.text||'').slice(0,80));chin.value=m.text||'';chGrow();chin.focus();try{chin.setSelectionRange(chin.value.length,chin.value.length)}catch(x){}}
 function setReply(m){if(chEdit){chEdit=null;clrDraft()}chReply=m?{id:m.id,by:m.by,text:m.loc?'📍 Konum':m.live?'📡 Canlı konum':m.stk?'🌟 Çıkartma':m.aud?'🎤 Sesli mesaj':m.afile?'🎵 '+(m.aname||'Ses dosyası'):m.img&&!m.text?'📷 Fotoğraf':(m.text||'').slice(0,120)}:null;$('#chrp').hidden=!chReply;if(chReply)$('#chrpt').innerHTML='<b>Yanıtla: '+esc(WHO[m.by]||'')+'</b> · '+esc(chReply.text)}
 $('#chrpx').onclick=()=>{if(chEdit){chEdit=null;$('#chrp').hidden=true;clrDraft()}else setReply(null)};
-function chGrow(){chin.style.height='44px';chin.style.height=Math.min(120,chin.scrollHeight+2)+'px';const has=!!chin.value.trim();$('#chsend').classList.toggle('hid',!has);$('#chmic').classList.toggle('hid',has)}
-chin.addEventListener('input',()=>{chGrow();try{localStorage.setItem('hl-chat-draft',chin.value)}catch(x){}if(db&&me&&Date.now()-chTypT>2500&&chin.value.trim()){chTypT=Date.now();db.doc('chatmeta/'+me).set({...(chMeta[me]||{}),typing:Date.now(),seen:Date.now()}).catch(()=>{})}});
+/* the box grows with the text: measured once per key, and shrunk first only when text was removed */
+let chGH=0,chGL=0,chGHas=null;function chGrow(){const v=chin.value;let h=44;
+ if(v){if(v.length<chGL||!chGH){chin.style.height='44px';chGH=44}const sh=chin.scrollHeight;h=sh?Math.min(120,sh+2):44}chGL=v.length;
+ if(h!==chGH){chGH=h;chin.style.height=h+'px'}
+ const has=!!v.trim();if(has!==chGHas){chGHas=has;$('#chsend').classList.toggle('hid',!has);$('#chmic').classList.toggle('hid',has)}}
+addEventListener('pagehide',()=>{if(chDrT)chDraftSave()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&chDrT)chDraftSave()});
+chin.addEventListener('input',()=>{chGrow();clearTimeout(chDrT);chDrT=setTimeout(chDraftSave,400);if(db&&me&&Date.now()-chTypT>2500&&chin.value.trim()){chTypT=Date.now();db.doc('chatmeta/'+me).set({...(chMeta[me]||{}),typing:Date.now(),seen:Date.now()}).catch(()=>{})}});
 chin.addEventListener('focus',()=>{chClosePanels();docTop(window.visualViewport)});
 async function chSend(text,img,extra){text=(text||'').trim();if(!text&&!img&&!(extra&&(extra.aud||extra.stk||extra.afile||extra.loc||extra.live)))return;if(needMe())return;
  const m={by:me,text,t:Date.now(),cid:me[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...(extra||{})};if(chReply)m.reply=chReply;if(img)m.img=img;
@@ -2813,7 +2852,8 @@ async function chSend(text,img,extra){text=(text||'').trim();if(!text&&!img&&!(e
  const nArgs=['💬 '+(WHO[me]||''),m.loc?'📍 Konum':m.live?'📡 Canlı konum':m.stk?'🌟 Çıkartma':m.aud?'🎤 Sesli mesaj':m.afile?'🎵 '+(m.aname||'Ses dosyası'):m.vid?(m.text?'🎥 '+m.text:'🎥 Video'):m.img?(m.text?'📷 '+m.text:'📷 Fotoğraf'):m.text,'chat-'+m.cid,'chat',{chat:m}];
  try{const np=notifyOther(...nArgs);await db.collection('chat').add(m);Promise.resolve(np).then(ok=>{if(ok===false)notifyOther(...nArgs)});if(chMeta[me]&&chMeta[me].typing)db.doc('chatmeta/'+me).set({...chMeta[me],typing:0}).catch(()=>{})}
  catch(e){chat=chat.filter(x=>x!==tmp);if(text&&!chin.value){chin.value=text;chGrow()}renderChat();toast(e&&e.code==='permission-denied'?'«chat» Firestore kurallarına eklenmeli':'Mesaj gönderilemedi, tekrar dene')}}
-$('#chsend').onclick=()=>{if(chEdit&&Date.now()-chEdit.t>=18e5){chEdit=null;$('#chrp').hidden=true;chin.value='';chGrow();toast(window.__editExpired?window.__editExpired():'');return}if(chEdit){const m=chEdit,nt=chin.value.trim();chEdit=null;$('#chrp').hidden=true;clrDraft();if(nt&&nt!==m.text){m.text=nt;m.edited=Date.now();renderChat();try{CSnd.send()}catch(x){}db.collection('chat').doc(m.id).update({text:nt,edited:m.edited}).catch(()=>toast('Mesaj düzenlenmedi, tekrar dene'))}return}const t=chin.value;chin.value='';chGrow();try{localStorage.removeItem('hl-chat-draft')}catch(x){}chStick=true;chSend(t);chin.focus()};
+$('#chsend').onclick=()=>{if(chEdit&&Date.now()-chEdit.t>=18e5){chEdit=null;$('#chrp').hidden=true;chin.value='';chGrow();toast(window.__editExpired?window.__editExpired():'');return}if(chEdit){const m=chEdit,nt=chin.value.trim();chEdit=null;$('#chrp').hidden=true;clrDraft();if(nt&&nt!==m.text){m.text=nt;m.edited=Date.now();renderChat();try{CSnd.send()}catch(x){}db.collection('chat').doc(m.id).update({text:nt,edited:m.edited}).catch(()=>toast('Mesaj düzenlenmedi, tekrar dene'))}return}const t=chin.value;chin.value='';chGrow();chDraftSave();chStick=true;chSend(t);if(chSendKb&&document.activeElement!==chin){try{chin.focus({preventScroll:true})}catch(x){chin.focus()}}};
+let chSendKb=false;$('#chsend').addEventListener('pointerdown',()=>{chSendKb=document.activeElement===chin},true);$('#chsend').addEventListener('mousedown',e=>{if(document.activeElement===chin)e.preventDefault()});
 chin.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!('ontouchstart' in window)){e.preventDefault();$('#chsend').click()}});
 let chKbWas=false;['#chq','#chemo'].forEach(sel=>{const el=$(sel);el.addEventListener('pointerdown',()=>{chKbWas=document.activeElement===chin},true);el.addEventListener('mousedown',e=>{if(e.target.closest('[data-qe],[data-ee]'))e.preventDefault()})});
 const chKeepKb=()=>{if(chKbWas&&document.activeElement!==chin){try{chin.focus({preventScroll:true})}catch(x){chin.focus()}}};
@@ -3165,21 +3205,30 @@ function audHtml(m){return '<div class="cau'+(auEl&&auId===m.id?' act':'')+'" da
 function auAct(id){chl.querySelectorAll('.cau.act').forEach(x=>{if(x.dataset.aud!==id)x.classList.remove('act')});if(!id)return;const w=chl.querySelector('[data-aud="'+CSS.escape(id)+'"]');if(!w)return;const s=w.querySelector('.sp');if(s){s.textContent=spTxt(auRate);s.classList.toggle('on',auRate!==1)}w.classList.add('act')}
 function spTxt(r){return '\u2066'+(r===1?'1':r)+'×\u2069'}
 let recRaf=0,recLv=0,recBars=[],recLastPush=0,recSec=-1,recUI=false;
+/* recording bar in/out: only opacity and transform move, so nothing is laid out while it animates and the chat list
+   above stays still (collapsing the emoji row's height re-laid out the whole chat every frame, a visible hitch on the
+   mic press). The emoji row just fades and keeps its place. */
+let recAnims=[],recWarm=0;
+/* the first time the recording bar is shown the phone builds it from scratch (fonts, icons, the level meter): about two
+   frames late on the very first mic press. Once per run, a second after the chat opens, it is drawn once, invisible */
+function recWarmUp(){if(recWarm||!chOpen||recUI)return;recWarm=1;const rec=$('#chrec');
+ rec.style.cssText+=';position:absolute;left:0;right:0;top:0;opacity:.001;pointer-events:none';rec.hidden=false;rec.setAttribute('aria-hidden','true');
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!recUI)rec.hidden=true;rec.style.position=rec.style.left=rec.style.right=rec.style.top=rec.style.opacity=rec.style.pointerEvents='';rec.removeAttribute('aria-hidden')}))}
 function recShow(on){const rec=$('#chrec'),row=document.querySelector('.chrow'),q=$('#chq');if(on===recUI)return;recUI=on;
- [rec,row,q].forEach(e=>e.getAnimations().forEach(a=>a.cancel()));
- if(on){const qh=q.offsetHeight;row.hidden=true;rec.hidden=false;
-  rec.animate([{opacity:0,transform:'translateX(-28px) scale(.97)'},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.85,.25,1)'});
-  q.style.overflow='hidden';const a=q.animate([{height:qh+'px',opacity:1},{height:'0px',opacity:0,paddingBottom:'0px'}],{duration:260,easing:'cubic-bezier(.4,0,.2,1)'});a.onfinish=()=>{q.hidden=true;q.style.overflow=''};stickDuring(300)}
- else{rec.hidden=true;row.hidden=false;q.hidden=false;const qh=q.offsetHeight;
-  row.animate([{opacity:0,transform:'translateX(28px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.85,.25,1)'});
-  q.style.overflow='hidden';const a=q.animate([{height:'0px',opacity:0},{height:qh+'px',opacity:1}],{duration:260,easing:'cubic-bezier(.2,.85,.25,1)'});a.onfinish=a.oncancel=()=>{q.style.overflow=''};stickDuring(300)}}
+ recAnims.forEach(a=>{try{a.cancel()}catch(x){}});recAnims=[];
+ if(on){row.hidden=true;rec.hidden=false;q.style.pointerEvents='none';q.setAttribute('aria-hidden','true');
+  recAnims.push(rec.animate([{opacity:0,transform:'translateX(-28px) scale(.97)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.85,.25,1)'}));
+  recAnims.push(q.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(8px) scale(.94)'}],{duration:200,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}))}
+ else{rec.hidden=true;row.hidden=false;q.style.pointerEvents='';q.removeAttribute('aria-hidden');
+  recAnims.push(row.animate([{opacity:0,transform:'translateX(28px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.85,.25,1)'}));
+  recAnims.push(q.animate([{opacity:0,transform:'translateY(8px) scale(.94)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.85,.25,1)'}))}}
 function recDraw(){recRaf=requestAnimationFrame(recDraw);const cv=$('#chlvc');if(!cv)return;const now=performance.now();
  let cur=.08;if(recAn){const a=new Uint8Array(recAn.fftSize);recAn.getByteTimeDomainData(a);let sum=0;for(const v of a){const d=(v-128)/128;sum+=d*d}cur=Math.min(1,Math.sqrt(sum/a.length)*4.5)}
  else if(recMR&&recMR._nat)cur=Math.max(.08,Math.min(1,recNatLv*4.5));
  recLv+=(cur-recLv)*(cur>recLv?.45:.12);
  const STEP=70;if(now-recLastPush>=STEP){recLastPush=now;recBars.push(recLv);if(recBars.length>80)recBars.shift()}
  const dpr=Math.min(3,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(!w)return;if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
- const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);g.fillStyle=getComputedStyle(cv).color;
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);g.fillStyle=cv._c||(cv._c=getComputedStyle(cv).color);
  const gap=5,bw=3,frac=Math.min(1,(now-recLastPush)/STEP),n=recBars.length;
  for(let k=0;k<n;k++){const age=n-1-k,x=6+(age+frac)*gap;if(x>w)continue;const lv=recBars[k],bh=Math.max(3,(.12+lv*.88)*h);
   g.globalAlpha=Math.max(.25,1-x/w*.75);g.beginPath();g.roundRect?g.roundRect(x,(h-bh)/2,bw,bh,1.5):g.rect(x,(h-bh)/2,bw,bh);g.fill()}
@@ -3191,19 +3240,23 @@ const NREC=(()=>{try{return window.__NATIVE&&window.webkit&&window.webkit.messag
 let recNatLv=0;window.__hkRecLv=v=>{recNatLv=+v||0};
 function natRec(){const mr={state:'recording',mimeType:'audio/mp4',_nat:1,ondataavailable:null,onstop:null,onerror:null,
   stop(){if(mr.state==='inactive')return;mr.state='inactive';
-   NREC.postMessage({op:'stop',cancel:!!recCancel}).then(async r=>{if(r&&r.b64){const b=await (await fetch('data:audio/mp4;base64,'+r.b64)).blob();mr.ondataavailable&&mr.ondataavailable({data:b})}})
+   NREC.postMessage({op:'stop',cancel:!!recCancel}).then(async r=>{if(r&&r.err==='silent')mr._silent=1;if(r&&r.dur>0)mr._dur=+r.dur;if(r&&r.b64){const b=await (await fetch('data:audio/mp4;base64,'+r.b64)).blob();mr.ondataavailable&&mr.ondataavailable({data:b})}})
     .catch(()=>{}).then(()=>{mr.onstop&&mr.onstop()})}};
  return mr}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&recMR&&!recDict)stopRec(false)});
-async function startRec(dict){if(needMe()||recMR)return;try{if(auEl&&!auEl.paused)auEl.pause()}catch(x){}recDict=dict===true;$('#chrec').classList.toggle('dict',recDict);if(!navigator.mediaDevices||!window.MediaRecorder){toast('Bu telefonda kayıt desteklenmiyor');return}
- chClosePanels();recBars=[];recLv=0;recSec=-1;$('#chrect').textContent='0:00';recT0=Date.now();recShow(true);
+let recTok=0;
+async function startRec(dict){if(needMe()||recMR||recUI)return;const tok=++recTok;try{if(auEl&&!auEl.paused)auEl.pause()}catch(x){}recDict=dict===true;$('#chrec').classList.toggle('dict',recDict);if(!navigator.mediaDevices||!window.MediaRecorder){toast('Bu telefonda kayıt desteklenmiyor');return}
+ chClosePanels();recBars=[];try{$('#chlvc')._c=''}catch(x){}recLv=0;recSec=-1;$('#chrect').textContent='0:00';recT0=Date.now();recShow(true);
  let nat=null;
- if(NREC){HKAS.mic(true);try{nat=await NREC.postMessage({op:'start'})}catch(x){nat=null}
-  if(!(nat&&nat.ok)){HKAS.mic(false);if(nat&&nat.err==='denied'){recShow(false);toast('Uygulamanın mikrofonu kullanmasına izin ver');return}nat=null}}
+ if(NREC){window.__hkRecOn=true;try{await Promise.race([CSnd.idle(),new Promise(r=>setTimeout(r,120))])}catch(x){}HKAS.mic(true);try{nat=await NREC.postMessage({op:'start'})}catch(x){nat=null}
+  if(!(nat&&nat.ok)){HKAS.mic(false);window.__hkRecOn=false;if(nat&&nat.err==='denied'){recShow(false);toast('Uygulamanın mikrofonu kullanmasına izin ver');return}nat=null}
+  /* cancelled (✕) while the recorder was starting: let it go at once */
+  else if(tok!==recTok||!recUI){NREC.postMessage({op:'stop',cancel:true}).catch(()=>{}).then(()=>{HKAS.mic(false);window.__hkRecOn=false});return}}
  let mt='';
  if(nat){recStream=null;recMR=natRec()}
  else{
  try{recStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(x){recShow(false);toast('Uygulamanın mikrofonu kullanmasına izin ver');return}
+ if(tok!==recTok||!recUI){try{recStream.getTracks().forEach(t=>t.stop())}catch(x){}recStream=null;return}
  mt=['audio/mp4','audio/aac','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
  try{recMR=new MediaRecorder(recStream,mt?{mimeType:mt,audioBitsPerSecond:40000}:{})}catch(x){recMR=new MediaRecorder(recStream)}}
  recChunks=[];recCancel=false;recMR.ondataavailable=e=>{if(e.data&&e.data.size)recChunks.push(e.data)};recMR.onstop=()=>setTimeout(finishRec,80);recMR.onerror=()=>{try{recMR&&recMR.state!=='inactive'&&recMR.stop()}catch(x){finishRec()}};
@@ -3229,10 +3282,10 @@ async function chDictate(blob){const btn=$('#chdict'),ph=chin.placeholder;dictBu
  }catch(x){toast('Ses yazıya çevrilemedi, tekrar dene')}
  finally{dictBusy=false;btn.classList.remove('busy');chin.placeholder=ph}}
 $('#chdict').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(dictBusy||recMR)return;chin.blur();startRec(true)});
-function stopRec(cancel){if(!recMR||recMR._st)return;recMR._st=1;recCancel=!!cancel;try{recMR.state!=='inactive'?recMR.stop():finishRec()}catch(x){finishRec()}}
-async function finishRec(){if(!recMR)return;const dict=recDict;recDict=false;if(!dict)chRecPing(false);clearInterval(recTick);cancelAnimationFrame(recRaf);const dur=(Date.now()-recT0)/1000;const mr=recMR;recMR=null;if(mr&&mr._nat)HKAS.mic(false);try{recStream&&recStream.getTracks().forEach(t=>t.stop())}catch(x){}recStream=null;recAn=null;try{recActx&&recActx.close()}catch(x){}recActx=null;
+function stopRec(cancel){if(!recMR||recMR._st)return;recMR._st=1;cancelAnimationFrame(recRaf);recShow(false);recCancel=!!cancel;try{recMR.state!=='inactive'?recMR.stop():finishRec()}catch(x){finishRec()}}
+async function finishRec(){if(!recMR)return;const dict=recDict;recDict=false;if(!dict)chRecPing(false);clearInterval(recTick);cancelAnimationFrame(recRaf);window.__hkRecOn=false;const mr=recMR;const dur=mr&&mr._dur>0?mr._dur:(Date.now()-recT0)/1000;recMR=null;if(mr&&mr._nat)HKAS.mic(false);try{recStream&&recStream.getTracks().forEach(t=>t.stop())}catch(x){}recStream=null;recAn=null;try{recActx&&recActx.close()}catch(x){}recActx=null;
  recShow(false);
- if(recCancel||!recChunks.length)return;if(dict){if(dur<0.6)return;return chDictate(new Blob(recChunks,{type:(mr&&mr.mimeType)||'audio/mp4'}))}if(dur<0.8){toast('Mesaj çok kısa');return}
+ if(!recCancel&&mr&&mr._silent)toast('ما وصل صوت من المايك، سجّل كمان مرة');if(recCancel||!recChunks.length)return;if(dict){if(dur<0.6)return;return chDictate(new Blob(recChunks,{type:(mr&&mr.mimeType)||'audio/mp4'}))}if(dur<0.8){toast('Mesaj çok kısa');return}
  const blob=new Blob(recChunks,{type:(mr&&mr.mimeType)||'audio/mp4'});if(blob.size>4000000){toast('Mesaj çok uzun');return}
  {const H=window.__hkMedia;if(H&&H.canLocal()){const at=String(blob.type||'audio/mp4').split(';')[0];let cid='';try{cid=await H.sendFile(blob,at)}catch(x){cid=''}
   if(cid){try{chStick=true;await chSend('',null,{aud:cid,al:1,at,dur:Math.round(dur)})}catch(x){toast('Ses gönderilemedi, tekrar dene')}return}}}
@@ -3244,7 +3297,13 @@ chl.addEventListener('click',e=>{const b=e.target.closest('.cau .sp');if(!b)retu
  if(auEl){auEl.playbackRate=auRate;auEl.defaultPlaybackRate=auRate}
  b.textContent=spTxt(auRate);b.classList.toggle('on',auRate!==1);
  b.animate([{transform:'scale(.8)'},{transform:'scale(1.12)'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.3,1.5,.5,1)'});try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}},true);
-$('#chmic').onclick=startRec;$('#chrecx').onclick=()=>{if(recMR)stopRec(true);else recShow(false)};$('#chrecs').onclick=()=>stopRec(false);
+$('#chmic').onclick=startRec;
+/* in the app, recording starts as soon as the finger touches the mic, not when it lifts. The tap's own click that
+   follows lands on the recording bar that just took the mic's place (its send button sits right there), so the bar's
+   buttons ignore taps in the first moment */
+if(NREC)$('#chmic').addEventListener('pointerdown',e=>{if(e.button)return;startRec()});
+const recFresh=()=>Date.now()-recT0<450;
+$('#chrecx').onclick=()=>{if(recFresh())return;if(recMR)stopRec(true);else{recTok++;recShow(false)}};$('#chrecs').onclick=()=>{if(recFresh())return;if(recMR)stopRec(false);else{recTok++;recShow(false)}};
 function auUI(id,playing,p){const w=chl.querySelector('[data-aud="'+CSS.escape(id)+'"]');if(!w)return;w.querySelector('.pl').innerHTML=playing?IC_PAUSE:IC_PLAY;w.classList.toggle('playing',!!playing);const bars=w.querySelectorAll('.wv i');const n=Math.round((p||0)*bars.length);bars.forEach((b,i)=>b.classList.toggle('on',i<n));
  if(auEl&&playing)w.querySelector('.du').textContent=fmtDur(auEl.currentTime)}
 chl.addEventListener('click',e=>{const b=e.target.closest('.cau .pl');if(!b)return;const w=b.closest('[data-aud]');playAud(w.dataset.aud,null,true)});
@@ -5167,12 +5226,16 @@ document.addEventListener('click',e=>{
 new MutationObserver(()=>{settingsRows();if(document.getElementById('v-home')&&!document.getElementById('invhome')&&needInvite()&&!dismissed)homeCard()}).observe(document.documentElement,{childList:true,subtree:true});
 
 let unwatch=null,lastCid='';
-setInterval(()=>{
+function coupleTick(){
   const a=A();if(!a||!a.cid||!a.coupleWatch)return;
   if(cdoc&&document.getElementById('invhome')&&!needInvite())homeCard();
   if(a.cid!==lastCid){lastCid=a.cid;dismissed=false;if(unwatch)try{unwatch()}catch(x){}
     unwatch=a.coupleWatch(c=>{cdoc=c||null;homeCard()});}
-},1500);
+}
+/* at startup check often, so the invite card is there when the page first appears (not a second later, pushing the
+   page down); then every 1.5 s as before */
+const coupleFast=setInterval(()=>{coupleTick();if(lastCid)clearInterval(coupleFast)},100);setTimeout(()=>clearInterval(coupleFast),15000);
+setInterval(coupleTick,1500);
 window.__openInfo=openInfo;
 })();
 
@@ -5968,7 +6031,7 @@ const firebaseConfig={
   messagingSenderId:"687234874601",
   appId:"1:687234874601:web:26ee0a3ec4512d70e70478"
 };
-const app=initializeApp(firebaseConfig),auth=(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())?initializeAuth(app,{persistence:[browserLocalPersistence,indexedDBLocalPersistence]}):getAuth(app);window.__fb={auth,GoogleAuthProvider,OAuthProvider,signInWithCredential,signInWithPopup,reauthenticateWithCredential,reauthenticateWithPopup,revokeAccessToken};window.__idToken=()=>auth.currentUser?auth.currentUser.getIdToken():Promise.reject(new Error('no user'));
+const app=initializeApp(firebaseConfig),auth=(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())?initializeAuth(app,{persistence:[browserLocalPersistence,indexedDBLocalPersistence]}):getAuth(app);window.__fb={auth,GoogleAuthProvider,OAuthProvider,signInWithCredential,signInWithPopup,reauthenticateWithCredential,reauthenticateWithPopup,revokeAccessToken};window.__idToken=()=>(window.__hkAuthed||Promise.resolve()).then(()=>auth.currentUser?auth.currentUser.getIdToken():Promise.reject(new Error('no user')));
 let fs;try{fs=initializeFirestore(app,{localCache:persistentLocalCache()})}catch(e){fs=getFirestore(app)}
 /* iPhone app: the account's long-lived sign-in, so the app can answer / decline a call on the system call screen while this page sleeps */
 window.__hkAuth=()=>{const u=auth.currentUser;return u?{rt:u.refreshToken,key:firebaseConfig.apiKey,project:firebaseConfig.projectId}:null};
@@ -5977,14 +6040,17 @@ window.__hkAuth=()=>{const u=auth.currentUser;return u?{rt:u.refreshToken,key:fi
    Close Firestore first, then go. */
 window.__hkNav=function(url){let gone=false;const go=()=>{if(gone)return;gone=true;location.replace(url)};setTimeout(go,1500);try{terminate(fs).then(go,go)}catch(x){go()}};
 addEventListener('pagehide',e=>{if(e.persisted){try{terminate(fs)}catch(x){}}});
+/* the app can open before Firebase has confirmed the sign-in (fast start, below). Reading the phone's copy is fine then,
+   but a write made before Firestore knows the account would be kept for "no account" and never sent: writes wait */
+let authOk=null;const authed=new Promise(r=>authOk=r);window.__hkAuthed=authed;
 const wd=s=>({id:s.id,exists:s.exists(),data:()=>s.data(),metadata:s.metadata});
-const mkDoc=r=>({id:r.id,get:()=>getDoc(r).then(wd),set:d=>setDoc(r,d),update:d=>updateDoc(r,d),delete:()=>deleteDoc(r),onSnapshot:(n,e)=>onSnapshot(r,{includeMetadataChanges:true},s=>n(wd(s)),e)});
-const mkCol=(r,q)=>({get:()=>getDocs(q||r).then(s=>({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()}))})),doc:id=>mkDoc(id?doc(r,id):doc(r)),add:d=>addDoc(r,d),orderBy:(f,dir)=>mkCol(r,query(q||r,orderBy(f,dir||'asc'))),limitToLast:n=>mkCol(r,query(q||r,limitToLast(n))),where:(f,o,v)=>mkCol(r,query(q||r,where(f,o,v))),
+const mkDoc=r=>({id:r.id,get:()=>getDoc(r).then(wd),set:d=>authed.then(()=>setDoc(r,d)),update:d=>authed.then(()=>updateDoc(r,d)),delete:()=>authed.then(()=>deleteDoc(r)),onSnapshot:(n,e)=>onSnapshot(r,{includeMetadataChanges:true},s=>n(wd(s)),e)});
+const mkCol=(r,q)=>({get:()=>getDocs(q||r).then(s=>({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()}))})),doc:id=>mkDoc(id?doc(r,id):doc(r)),add:d=>authed.then(()=>addDoc(r,d)),orderBy:(f,dir)=>mkCol(r,query(q||r,orderBy(f,dir||'asc'))),limitToLast:n=>mkCol(r,query(q||r,limitToLast(n))),where:(f,o,v)=>mkCol(r,query(q||r,where(f,o,v))),
  onSnapshot:(n,e)=>onSnapshot(q||r,{includeMetadataChanges:true},s=>n({docs:s.docs.map(d=>({id:d.id,data:()=>d.data(),pending:d.metadata.hasPendingWrites})),metadata:s.metadata}),e)});
 const db={uid:null,base:'',collection:p=>mkCol(collection(fs,db.base+p)),doc:p=>mkDoc(doc(fs,db.base+p))};window.__rootCol=p=>mkCol(collection(fs,p));window.__rootDoc=p=>mkDoc(doc(fs,p));
-window.__coupleApi={watch:cb=>onSnapshot(doc(fs,'couples',db.base.split('/')[1]),x=>cb(x.data()),()=>{}),set:d=>updateDoc(doc(fs,'couples',db.base.split('/')[1]),d)};
+window.__coupleApi={watch:cb=>onSnapshot(doc(fs,'couples',db.base.split('/')[1]),x=>cb(x.data()),()=>{}),set:d=>authed.then(()=>updateDoc(doc(fs,'couples',db.base.split('/')[1]),d))};
 const L=document.getElementById('login'),err=document.getElementById('l-err');
-window.__logout=()=>Promise.resolve(window.__socialSignOut&&window.__socialSignOut()).then(()=>signOut(auth)).then(()=>{try{localStorage.removeItem('hl-couple');localStorage.removeItem('hl-me-cache')}catch(x){}location.reload()});
+window.__logout=()=>Promise.resolve(window.__socialSignOut&&window.__socialSignOut()).then(()=>signOut(auth)).then(()=>{try{localStorage.removeItem('hl-couple');localStorage.removeItem('hl-me-cache');localStorage.removeItem('hk-last')}catch(x){}location.reload()});
 let ready=false;
 
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -5999,14 +6065,14 @@ document.getElementById('lf').addEventListener('submit',async e=>{e.preventDefau
  LB.disabled=false;LB.textContent=signup?'Hesap oluştur':'Giriş yap'});
 
 /* ---- couple space ---- */
-function startApp(base,who,legacy){db.base=base;db.who=who;let first=true;const go=()=>{if(first){first=false;window.__setDb(db)}};
+function startApp(base,who,legacy){db.base=base;db.who=who;if(db.uid&&/^couples\/[^/]+\/$/.test(base)){try{localStorage.setItem('hk-last',JSON.stringify({uid:db.uid,cid:base.split('/')[1],role:who}))}catch(x){}}let first=true;const go=()=>{if(first){first=false;window.__setDb(db)}};
  onSnapshot(doc(fs,base+'meta/couple'),s=>{const c={...(s.exists()?s.data():{}),legacy};try{window.__applyCouple&&window.__applyCouple(c)}catch(x){}go()},()=>go());}
 const ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const genCode=()=>{const a=new Uint32Array(6);crypto.getRandomValues(a);return [...a].map(n=>ALPH[n%ALPH.length]).join('')};
 const O=document.getElementById('onb'),OX=document.getElementById('onbx');
 const esc2=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TABS2=[['moments','Anlarımız'],['album','Albüm'],['fit','Spor'],['cal','Takvim'],['us','Aramızda'],['games','Oyunlar'],['house','Evimiz'],['wish','Dilekler'],['plans','Planlar'],['stats','İstatistikler']];
-function onbStart(u){O.classList.add('on');
+function onbStart(u){O.classList.add('on');window.__hkReady&&window.__hkReady();
  OX.innerHTML='<div class="lheart" style="text-align:center">💞</div><h1>Hoş geldin</h1><p class="s">Özel alanınızı kuralım</p>'+
  '<button class="btn pri" id="o-new">İlk ben geldim, alanımızı oluştur</button><button class="btn gh" id="o-join">Partnerim oluşturdu, kodum var</button>'+
  '<button class="btn gh" id="o-out" style="opacity:.7">Çıkış yap</button>';
@@ -6057,12 +6123,36 @@ function onbNew(u){let logo='';
    document.getElementById('o-in').onclick=()=>{O.classList.remove('on');startApp(base,'hassan',false)}}
   catch(x){E.textContent='Olmadı, tekrar dene';b.disabled=false;b.textContent='Alanımızı oluştur 💞'}}}
 
-window.__deleteAccount=async()=>{const u=auth.currentUser;if(!u)return;try{if(window.__socialReauth)await window.__socialReauth(u);
+window.__deleteAccount=async()=>{await authed;const u=auth.currentUser;if(!u)return;try{if(window.__socialReauth)await window.__socialReauth(u);
  if(db.base.startsWith('couples/')){const cid=db.base.split('/')[1];try{const s=await getDoc(doc(fs,'couples',cid));const cd=s.data()||{},m={...(cd.members||{})};delete m[db.who];try{await deleteDoc(doc(fs,'couples',cid,'push',db.who))}catch(x){}try{await deleteDoc(doc(fs,'couples',cid,'profiles',db.who))}catch(x){}if(!Object.keys(m).length){const C=["chat", "chataudio", "chatimg", "chatmeta", "draw", "drawlive", "events", "kisses", "letterBody", "letters", "meals", "mediareq", "meta", "moments", "mood", "notes", "photoFull", "photos", "plans", "points", "profiles", "push", "reminders", "shopping", "stickers", "touch", "weights", "wishes", "wyr", "wyrlog"];for(const c of C){try{const r=await getDocs(collection(fs,'couples',cid,c));for(const d of r.docs){try{await deleteDoc(d.ref)}catch(x){}}}catch(x){}}if(cd.code){try{await deleteDoc(doc(fs,'invites',cd.code))}catch(x){}}try{await deleteDoc(doc(fs,'couples',cid))}catch(x){}}else await updateDoc(doc(fs,'couples',cid),{members:m})}catch(x){}}
  try{await deleteDoc(doc(fs,'users',u.uid))}catch(x){}
- await deleteUser(u);location.reload()}catch(x){if(x&&x.code==='reauth'){if(x.m)alert(x.m);return}alert(x&&x.code==='auth/requires-recent-login'?'Güvenlik için: çıkış yapıp tekrar giriş yap, sonra hesabı sil':'Silme başarısız, tekrar dene')}};
+ await deleteUser(u);try{localStorage.removeItem('hk-last')}catch(x){}location.reload()}catch(x){if(x&&x.code==='reauth'){if(x.m)alert(x.m);return}alert(x&&x.code==='auth/requires-recent-login'?'Güvenlik için: çıkış yapıp tekrar giriş yap, sonra hesabı sil':'Silme başarısız, tekrar dene')}};
 
-onAuthStateChanged(auth,async u=>{if(!u){L.classList.add('on');window.__hkReady&&window.__hkReady();return}
+/* fast start: this phone's last space opens at once from its local copy. Before, the app first waited for Firebase to
+   confirm the sign-in over the network (~1 s) and then read users/{uid} (another round trip): only the header showed
+   for a second or two, and a tap meanwhile said «لحظة، عم نتعرّف عليك». Both checks still run, right after. */
+let early=null;try{early=JSON.parse(localStorage.getItem('hk-last')||'null')}catch(x){}
+if(early&&early.uid&&early.cid&&early.role){ready=true;db.uid=early.uid;startApp('couples/'+early.cid+'/',early.role,false)}else early=null;
+const restart=()=>{if(window.__hkNav)window.__hkNav(location.href);else location.reload()};
+let rechecked=false;
+onAuthStateChanged(auth,async u=>{setTimeout(authOk,0);
+ /* the sign-in check skipped at launch (see the head of the page), done quietly: asking Google directly leaves Firebase's own
+    state alone (user.reload() made every listener reconnect) */
+ if(u&&window.__hkRecheck&&!rechecked){rechecked=true;setTimeout(async()=>{try{const cu=auth.currentUser;if(!cu)return;const t=await cu.getIdToken();
+  const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+firebaseConfig.apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:t})});
+  if(r.status===400){const j=await r.json().catch(()=>({}));if(/USER_NOT_FOUND|USER_DISABLED|INVALID_ID_TOKEN/.test((j.error&&j.error.message)||''))window.__logout()}}catch(x){}},5000)}
+ if(early){
+  /* signed out meanwhile (or another account): forget this phone's space and start again the normal way */
+  if(!u||u.uid!==early.uid){try{localStorage.removeItem('hk-last')}catch(x){}early=null;restart();return}
+  if(early.checked)return;early.checked=true;
+  /* in the background: is it still this account's space? (it changes only if the account left or joined another space) */
+  const CK='hk-who-'+u.uid;
+  for(let i=0;i<6;i++){try{const s=await getDoc(doc(fs,'users',u.uid));const d=s.exists()&&s.data();
+    if(d&&d.cid){if(d.cid!==early.cid||d.role!==early.role){try{localStorage.setItem(CK,JSON.stringify({cid:d.cid,role:d.role}));localStorage.removeItem('hk-last')}catch(x){}restart()}return}
+    if(!s.metadata||!s.metadata.fromCache){try{localStorage.removeItem(CK);localStorage.removeItem('hk-last')}catch(x){}restart();return}}catch(x){}
+   await new Promise(r=>setTimeout(r,1500*(i+1)))}
+  return}
+ if(!u){L.classList.add('on');window.__hkReady&&window.__hkReady();return}
  L.classList.remove('on');if(ready)return;ready=true;db.uid=u.uid;
  /* who am I: read users/{uid}; retry if Firestore isn't ready yet (e.g. right after switching language), and
     fall back to the last known space on this phone, so an existing user never lands on onboarding by mistake */

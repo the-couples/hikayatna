@@ -9,22 +9,60 @@ import WebKit
 /// records at once, and whatever plays keeps going to the AirPods in their normal (A2DP) mode.
 ///
 ///   {op:"start"}               -> {ok:true} | {ok:false, err:"denied" | "call" | ...}
-///   {op:"stop", cancel:bool}   -> {ok:true, b64, mime:"audio/mp4", dur} | {ok:true, cancelled:true} | {ok:false, err}
+///   {op:"stop", cancel:bool}   -> {ok:true, b64, mime:"audio/mp4", dur} | {ok:true, cancelled:true}
+///                                 | {ok:false, err:"silent" | "empty" | ...}
 /// While it records, the level (0...1) goes to the page ~20 times a second: window.__hkRecLv(v)
+///
+/// 2026-12-19 (Hassan: button lags on press, some notes arrive empty, some lose their last word):
+/// - all audio-session and recorder work runs on its own queue, so the main thread (and the page's animation)
+///   never waits for setCategory/setActive;
+/// - if anything else changes the audio session while we record (a sound in the page, WebKit, an interruption),
+///   the session is put back to play-and-record and the recorder carries on (that was the "empty" notes);
+/// - if the microphone stops delivering sound (a real one never reads below -120 dB, even in a silent room) for 0.3 s,
+///   the session is re-activated and the recorder restarted into the same file;
+/// - stop keeps recording a short tail (0.4 s) so the last syllable isn't cut, and the real duration is returned;
+/// - a note in which the microphone gave no signal at all is not sent (err "silent").
 final class HKRec: NSObject, WKScriptMessageHandlerWithReply {
     static let shared = HKRec()
     weak var webView: WKWebView?
+    /// read on the main thread (HKAudioMode.apply leaves the session alone while true); only set on main
     private(set) var active = false
+    private let q = DispatchQueue(label: "hk.rec", qos: .userInitiated)
+    // ---- only touched on q ----
     private var rec: AVAudioRecorder?
-    private var timer: Timer?
+    private var meter: DispatchSourceTimer?
+    private var peak: Float = -160
+    private var fixes = 0
+    private var dead = 0
     private let url = FileManager.default.temporaryDirectory.appendingPathComponent("hkrec.m4a")
+    private static let tail: TimeInterval = 0.4
+
+    override init() {
+        super.init()
+        let nc = NotificationCenter.default
+        nc.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: nil) { [weak self] n in
+            guard let self = self else { return }
+            let raw = n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt ?? 0
+            self.q.async { self.keepRecording("route \(raw)") }
+        }
+        nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { [weak self] n in
+            guard let self = self else { return }
+            let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt ?? 0
+            // began: nothing can record now; ended: carry on
+            if raw == AVAudioSession.InterruptionType.ended.rawValue { self.q.async { self.keepRecording("interruption ended") } }
+        }
+        nc.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: nil) { [weak self] _ in
+            guard let self = self else { return }
+            self.q.async { self.keepRecording("media reset") }
+        }
+    }
 
     func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage,
                                replyHandler: @escaping (Any?, String?) -> Void) {
         let body = message.body as? [String: Any] ?? [:]
         switch body["op"] as? String ?? "" {
         case "start": start { replyHandler($0, nil) }
-        case "stop": replyHandler(stop(cancel: body["cancel"] as? Bool ?? false), nil)
+        case "stop": stop(cancel: body["cancel"] as? Bool ?? false) { replyHandler($0, nil) }
         default: replyHandler(nil, "unknown op")
         }
     }
@@ -46,64 +84,126 @@ final class HKRec: NSObject, WKScriptMessageHandlerWithReply {
         }
     }
 
+    /// main thread
     private func start(_ reply: @escaping ([String: Any]) -> Void) {
         if active { reply(["ok": true]); return }
         if HKCall.shared.active || HKCallKit.shared.managesAudio { reply(["ok": false, "err": "call"]); return }
         permission { [weak self] ok in
             guard let self = self else { return }
             guard ok else { reply(["ok": false, "err": "denied"]); return }
-            let s = AVAudioSession.sharedInstance()
-            do {
-                // no .allowBluetooth (= HFP): AirPods stay in A2DP, so nothing has to switch before recording
-                try s.setCategory(.playAndRecord, mode: .default, options: [.allowBluetoothA2DP, .defaultToSpeaker])
-                try? s.setPreferredInput(nil)
-                try s.setActive(true)
-                try? FileManager.default.removeItem(at: self.url)
-                let r = try AVAudioRecorder(url: self.url, settings: [
-                    AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44100, AVNumberOfChannelsKey: 1,
-                    AVEncoderBitRateKey: 48000, AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue])
-                r.isMeteringEnabled = true
-                guard r.record() else { throw NSError(domain: "hkrec", code: 1, userInfo: [NSLocalizedDescriptionKey: "record() failed"]) }
-                self.rec = r
-                self.active = true
-                self.timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in self?.level() }
-                NSLog("HKREC start input=%@", s.currentRoute.inputs.first?.portType.rawValue ?? "-")
-                reply(["ok": true])
-            } catch {
-                NSLog("HKREC start error %@", String(describing: error))
-                self.finish()
-                reply(["ok": false, "err": String(describing: error)])
+            if self.active { reply(["ok": true]); return }
+            self.active = true   // from now on HKAudioMode leaves the session to us
+            self.q.async {
+                let res = self.begin()
+                DispatchQueue.main.async {
+                    if (res["ok"] as? Bool) != true { self.active = false; HKAudioMode.apply() }
+                    reply(res)
+                }
             }
         }
     }
 
-    private func level() {
-        guard let r = rec, r.isRecording else { return }
-        r.updateMeters()
-        let amp = pow(10, Double(r.averagePower(forChannel: 0)) / 20)
-        webView?.evaluateJavaScript("window.__hkRecLv&&window.__hkRecLv(\(String(format: "%.4f", amp)))", completionHandler: nil)
+    private func configure(_ s: AVAudioSession) throws {
+        // no .allowBluetooth (= HFP): AirPods stay in A2DP, so nothing has to switch before recording
+        if s.category != .playAndRecord || s.mode != .default
+            || !s.categoryOptions.contains(.defaultToSpeaker) {
+            try s.setCategory(.playAndRecord, mode: .default, options: [.allowBluetoothA2DP, .defaultToSpeaker])
+        }
+        try? s.setPreferredInput(nil)
+        try s.setActive(true)
     }
 
-    private func stop(cancel: Bool) -> [String: Any] {
-        guard let r = rec else { return ["ok": false, "err": "not recording"] }
+    /// q
+    private func begin() -> [String: Any] {
+        let s = AVAudioSession.sharedInstance()
+        do {
+            try configure(s)
+            try? FileManager.default.removeItem(at: url)
+            let r = try AVAudioRecorder(url: url, settings: [
+                AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44100, AVNumberOfChannelsKey: 1,
+                AVEncoderBitRateKey: 48000, AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue])
+            r.isMeteringEnabled = true
+            r.prepareToRecord()
+            guard r.record() else { throw NSError(domain: "hkrec", code: 1, userInfo: [NSLocalizedDescriptionKey: "record() failed"]) }
+            rec = r
+            peak = -160
+            fixes = 0
+            dead = -10   // the first ~0.5 s may read as silence while the hardware starts
+            let t = DispatchSource.makeTimerSource(queue: q)
+            t.schedule(deadline: .now() + 0.05, repeating: 0.05)
+            t.setEventHandler { [weak self] in self?.level() }
+            t.resume()
+            meter = t
+            NSLog("HKREC start input=%@", s.currentRoute.inputs.first?.portType.rawValue ?? "-")
+            return ["ok": true]
+        } catch {
+            NSLog("HKREC start error %@", String(describing: error))
+            cleanup()
+            return ["ok": false, "err": String(describing: error)]
+        }
+    }
+
+    /// q — something changed the audio session while we record: put it back and keep recording into the same file
+    private func keepRecording(_ why: String, force: Bool = false) {
+        guard let r = rec else { return }
+        let s = AVAudioSession.sharedInstance()
+        let wrong = s.category != .playAndRecord || s.currentRoute.inputs.isEmpty
+        if !force && !wrong && r.isRecording { return }
+        guard fixes < 40 else { return }
+        fixes += 1
+        NSLog("HKREC fix (%@) cat=%@ rec=%d", why, s.category.rawValue, r.isRecording ? 1 : 0)
+        if r.isRecording { r.pause() }
+        do { try configure(s) } catch { NSLog("HKREC fix error %@", String(describing: error)) }
+        if !r.record() { NSLog("HKREC fix: record() failed") }
+    }
+
+    /// q
+    private func level() {
+        guard let r = rec else { return }
+        if !r.isRecording || AVAudioSession.sharedInstance().category != .playAndRecord { keepRecording("meter"); return }
+        r.updateMeters()
+        let pk = r.peakPower(forChannel: 0), avg = r.averagePower(forChannel: 0)
+        peak = max(peak, pk)
+        // no sound at all from the microphone: the session was taken away under us
+        if pk <= -120 { dead += 1 } else { dead = 0 }
+        if dead >= 6 { dead = -10; keepRecording("no input", force: true); return }
+        let amp = pow(10, Double(avg) / 20)
+        let js = "window.__hkRecLv&&window.__hkRecLv(\(String(format: "%.4f", amp)))"
+        DispatchQueue.main.async { [weak self] in self?.webView?.evaluateJavaScript(js, completionHandler: nil) }
+    }
+
+    /// main thread
+    private func stop(cancel: Bool, _ reply: @escaping ([String: Any]) -> Void) {
+        q.asyncAfter(deadline: .now() + (cancel ? 0 : HKRec.tail)) {
+            let res = self.end(cancel: cancel)
+            DispatchQueue.main.async {
+                self.active = false
+                HKAudioMode.apply()   // back to how the app was: the user's music comes back, page sounds mix again
+                reply(res)
+            }
+        }
+    }
+
+    /// q
+    private func end(cancel: Bool) -> [String: Any] {
+        guard let r = rec else { cleanup(); return ["ok": false, "err": "not recording"] }
         let dur = r.currentTime
+        let pk = peak
         r.stop()
-        finish()
+        cleanup()
         defer { try? FileManager.default.removeItem(at: url) }
         if cancel { return ["ok": true, "cancelled": true] }
+        // a working microphone never stays at the floor (a quiet room is still around -50 dB)
+        if pk <= -100 { NSLog("HKREC stop: no signal (peak %.0f dB)", pk); return ["ok": false, "err": "silent"] }
         guard let d = try? Data(contentsOf: url), !d.isEmpty else { return ["ok": false, "err": "empty"] }
-        NSLog("HKREC stop %.1fs %d bytes", dur, d.count)
+        NSLog("HKREC stop %.1fs %d bytes peak %.0f dB fixes %d", dur, d.count, pk, fixes)
         return ["ok": true, "b64": d.base64EncodedString(), "mime": "audio/mp4", "dur": dur]
     }
 
-    /// back to how the app was before: the user's music comes back, the page's own sounds mix again
-    private func finish() {
-        timer?.invalidate(); timer = nil
+    /// q
+    private func cleanup() {
+        meter?.cancel(); meter = nil
         rec = nil
-        guard active else { return }
-        active = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        HKAudioMode.apply()
     }
-
 }

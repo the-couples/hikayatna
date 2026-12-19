@@ -93,12 +93,16 @@ document.addEventListener('click',e=>{
 new MutationObserver(()=>{settingsRows();if(document.getElementById('v-home')&&!document.getElementById('invhome')&&needInvite()&&!dismissed)homeCard()}).observe(document.documentElement,{childList:true,subtree:true});
 
 let unwatch=null,lastCid='';
-setInterval(()=>{
+function coupleTick(){
   const a=A();if(!a||!a.cid||!a.coupleWatch)return;
   if(cdoc&&document.getElementById('invhome')&&!needInvite())homeCard();
   if(a.cid!==lastCid){lastCid=a.cid;dismissed=false;if(unwatch)try{unwatch()}catch(x){}
     unwatch=a.coupleWatch(c=>{cdoc=c||null;homeCard()});}
-},1500);
+}
+/* at startup check often, so the invite card is there when the page first appears (not a second later, pushing the
+   page down); then every 1.5 s as before */
+const coupleFast=setInterval(()=>{coupleTick();if(lastCid)clearInterval(coupleFast)},100);setTimeout(()=>clearInterval(coupleFast),15000);
+setInterval(coupleTick,1500);
 window.__openInfo=openInfo;
 })();
 
