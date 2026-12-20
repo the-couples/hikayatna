@@ -2175,8 +2175,14 @@ const CEMO=[['Aşk',['❤️','🤍','💕','💞','💖','💗','💓','💘','
  ['İşaretler',['👍','👌','🙏','👏','🤞','✌️','👀','💤','✅','❌','❓','‼️']]];
 const CREACT=['❤️','😂','😍','🥺','😮','👍'];
 let chLimit=120,chUnsub=null,chStick=true,chNew=0,chKeep=0;
+/* end-to-end encryption (e2e.js): messages arrive encrypted (m.e) and are opened here, before the chat code sees them,
+   so everything below keeps reading m.text / m.img / m.reply / m.loc as before. A newer snapshot wins over a slower older one */
+const E2=()=>window.__e2e||null;let chDecSeq=0;
+const e2Aud=v=>E2()?E2().audIn(v):Promise.resolve(v.join('')),e2Data=v=>E2()&&v?E2().dataIn(v):Promise.resolve(v);
+window.__hkChatRedraw=()=>{try{if(db&&chUnsub)subChat()}catch(x){}};
 function subChat(){if(!db)return;try{chUnsub&&chUnsub()}catch(x){}let q=db.collection('chat');if(q.orderBy){q=q.orderBy('t');if(q.limitToLast)q=q.limitToLast(chLimit)}
- chUnsub=q.onSnapshot(sn=>onChat(sn.docs.map(d=>({...d.data(),id:d.id,_p:d.pending?1:0}))),()=>{})}
+ chUnsub=q.onSnapshot(sn=>{const docs=sn.docs.map(d=>({...d.data(),id:d.id,_p:d.pending?1:0})),E=E2(),my=++chDecSeq;
+  if(E&&E.need(docs))E.inn(docs).then(()=>{if(my===chDecSeq)onChat(docs)},()=>{if(my===chDecSeq)onChat(docs)});else onChat(docs)},()=>{})}
 const CH_WIN=60,CH_STEP=50,CH_PAD=20000;let chShow=CH_WIN,chStart=0,chMoreBusy=false,chGrowTop=false;
 let chat=[],chMeta={},chOpen=false,chReply=null,chLoadT=Date.now(),chSeenIds=null,chTypT=0,chReadT=0,chFirst=true;
 const chl=$('#chlist'),chin=$('#chin');
@@ -2334,7 +2340,7 @@ function dtHeart(id,x,y){const m=chat.find(z=>z.id===id);if(!m||m.del||m._p||!db
  const h=document.createElement('div');h.className='dbh';h.innerHTML='<svg viewBox="0 0 24 24"><defs><linearGradient id="dbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5c8a"/><stop offset="1" stop-color="#e11d48"/></linearGradient></defs><path fill="url(#dbg)" d="M12 21.2s-8.6-5.3-8.6-11.4A4.9 4.9 0 0 1 12 6.9a4.9 4.9 0 0 1 8.6 2.9c0 6.1-8.6 11.4-8.6 11.4z"/><ellipse cx="8.2" cy="9.4" rx="2.1" ry="1.3" fill="#fff" opacity=".45" transform="rotate(-30 8.2 9.4)"/></svg>';h.style.left=x+'px';h.style.top=y+'px';document.body.appendChild(h);setTimeout(()=>h.remove(),950);
  for(let k=0;k<7;k++){const p=document.createElement('div'),a=k/7*Math.PI*2+Math.random()*.5,r=62+Math.random()*26;p.className='dbp';p.style.left=x+'px';p.style.top=y+'px';p.style.setProperty('--dx',Math.cos(a)*r+'px');p.style.setProperty('--dy',Math.sin(a)*r+'px');p.style.animationDelay=(.12+Math.random()*.06)+'s';p.innerHTML='<svg viewBox="0 0 24 24" fill="'+['#ff5c8a','#fb7185','#f43f5e','#fda4af'][k%4]+'">'+HP+'</svg>';document.body.appendChild(p);setTimeout(()=>p.remove(),1000)}
  try{navigator.vibrate&&navigator.vibrate(12)}catch(z){}if((m.react||{})[me]==='❤️')return;m.react={...(m.react||{}),[me]:'❤️'};renderChat();try{CSnd.react()}catch(z){}
- db.collection('chat').doc(m.id).update({['react.'+me]:'❤️'}).catch(()=>db.collection('chat').doc(m.id).update({react:m.react}).catch(()=>{}))}
+ Promise.resolve(E2()?E2().reactS('❤️',m.id,me):'❤️').then(v=>db.collection('chat').doc(m.id).update({['react.'+me]:v})).catch(()=>{})}
 /* ---- voice calls (v62) ---- */
 let call=null,callLastId='',callIceC=null,callAudioEl=null;
 window.__hkNatCall=()=>!!(call&&call.nat);
@@ -2519,7 +2525,7 @@ function callConnected(){if(!call||call.state==='connected')return;call.state='c
   if(b===lastB&&!call.remMute){still++;if(still===3)callAway(true,call.pc.connectionState==='connected'?other(me):me)}else{if(still>=3)callAway(false);still=0}lastB=b}catch(x){}},1000)}
  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>{if(call)call.wl=l;else l.release()}).catch(()=>{})}catch(x){}try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}}
 function callLog(kind,dur){try{const vd=call&&call.video;const txt=kind==='done'?(vd?'📹 Görüntülü arama · ':'📞 Sesli arama · ')+fmtDur(dur||0):(vd?'📹 Cevapsız görüntülü arama':'📞 Cevapsız arama');
- db.collection('chat').add({by:me,text:txt,callLog:kind,t:Date.now(),cid:me[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}).catch(()=>{});
+ {const o={by:me,text:txt,callLog:kind,t:Date.now(),cid:me[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};Promise.resolve(E2()&&E2().on()?E2().out(o):o).then(x=>db.collection('chat').add(x)).catch(()=>{})}
  if(kind!=='done')notifyOther('📞 '+(WHO[me]||''),'Cevapsız arama','chat','chat',{missed:1})}catch(x){}}
 function callCleanup(){const c=call;call=null;try{if(auEl instanceof NatAu&&!auEl.paused)auEl.pause()}catch(x){}if(c&&c.ck)ckSend('end',{cid:c.id});try{pipSync()}catch(x){}try{if(c&&c.hc){c.hc.onclose=c.hc.onmessage=null;if(c.hc.readyState==='open')c.hc.send('bye')}}catch(x){}try{nvReset()}catch(x){}fxStop();try{document.pictureInPictureElement&&document.exitPictureInPicture().catch(()=>{})}catch(x){}try{$('#callfxs').hidden=true;$('#callfxb').setAttribute('aria-pressed','false');$('#callv').classList.remove('fxo');fxMark('')}catch(x){}try{$('#callsec').hidden=true}catch(x){}try{const na=CALL_NA();na&&na.postMessage({on:false})}catch(x){}if(!c)return;/* stop every camera/mic track the call touched (also the preview copies), so nothing keeps capturing after hang-up */try{['#callrv','#calllv','#callflv'].forEach(q=>{const el=$(q);if(!el)return;const so=el.srcObject;if(so&&so!==c.rStream)so.getTracks().forEach(t=>{try{t.stop()}catch(x){}});el.srcObject=null})}catch(x){}try{c.lStream&&c.lStream.getTracks().forEach(t=>t.stop())}catch(x){}clearInterval(c.sti);callLastId=c.id;clearTimeout(c.to);clearTimeout(c.dc);clearInterval(c.tm);ringStop();
  try{c.stream&&c.stream.getTracks().forEach(t=>t.stop())}catch(x){}try{c.pc&&c.pc.close()}catch(x){}try{c.wl&&c.wl.release()}catch(x){}
@@ -2848,15 +2854,15 @@ addEventListener('pagehide',()=>{if(chDrT)chDraftSave()});document.addEventListe
 chin.addEventListener('input',()=>{chGrow();clearTimeout(chDrT);chDrT=setTimeout(chDraftSave,400);if(db&&me&&Date.now()-chTypT>2500&&chin.value.trim()){chTypT=Date.now();db.doc('chatmeta/'+me).set({...(chMeta[me]||{}),typing:Date.now(),seen:Date.now()}).catch(()=>{})}});
 chin.addEventListener('focus',()=>{chClosePanels();docTop(window.visualViewport)});
 async function chSend(text,img,extra){text=(text||'').trim();if(!text&&!img&&!(extra&&(extra.aud||extra.stk||extra.afile||extra.loc||extra.live)))return;if(needMe())return;
- const m={by:me,text,t:Date.now(),cid:me[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...(extra||{})};if(chReply)m.reply=chReply;if(img)m.img=img;
+ const m={by:me,text,t:Date.now(),cid:me[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...(extra||{})};if(chReply)m.reply=chReply;if(img)m.img=img;if((m.vid&&vidEnc.has(m.vid))||(m.afile&&vidEnc.has(m.afile)))m.ex=1;
  const tmp={...m,id:'tmp'+m.t,_p:1};chat.push(tmp);setReply(null);chStick=true;renderChat();try{CSnd.send()}catch(x){}
  /* the notification leaves together with the message, not after the server's answer (locking the phone right after
     sending froze the page before it went out); if it couldn't get out, one more try once the message is saved.
     Its own tag per message, so several messages don't replace each other on the lock screen */
  const nArgs=['💬 '+(WHO[me]||''),m.loc?'📍 Konum':m.live?'📡 Canlı konum':m.stk?'🌟 Çıkartma':m.aud?'🎤 Sesli mesaj':m.afile?'🎵 '+(m.aname||'Ses dosyası'):m.vid?(m.text?'🎥 '+m.text:'🎥 Video'):m.img?(m.text?'📷 '+m.text:'📷 Fotoğraf'):m.text,'chat-'+m.cid,'chat',{chat:m}];
- try{const np=notifyOther(...nArgs);await db.collection('chat').add(m);Promise.resolve(np).then(ok=>{if(ok===false)notifyOther(...nArgs)});if(chMeta[me]&&chMeta[me].typing)db.doc('chatmeta/'+me).set({...chMeta[me],typing:0}).catch(()=>{})}
- catch(e){chat=chat.filter(x=>x!==tmp);if(text&&!chin.value){chin.value=text;chGrow()}renderChat();toast(e&&e.code==='permission-denied'?'«chat» Firestore kurallarına eklenmeli':'Mesaj gönderilemedi, tekrar dene')}}
-$('#chsend').onclick=()=>{if(chEdit&&Date.now()-chEdit.t>=18e5){chEdit=null;$('#chrp').hidden=true;chin.value='';chGrow();toast(window.__editExpired?window.__editExpired():'');return}if(chEdit){const m=chEdit,nt=chin.value.trim();chEdit=null;$('#chrp').hidden=true;clrDraft();if(nt&&nt!==m.text){m.text=nt;m.edited=Date.now();renderChat();try{CSnd.send()}catch(x){}db.collection('chat').doc(m.id).update({text:nt,edited:m.edited}).catch(()=>toast('Mesaj düzenlenmedi, tekrar dene'))}return}const t=chin.value;chin.value='';chGrow();chDraftSave();chStick=true;chSend(t);if(chSendKb&&document.activeElement!==chin){try{chin.focus({preventScroll:true})}catch(x){chin.focus()}}};
+ try{const E=E2(),mo=E?await E.out(m):m;const np=notifyOther(...nArgs);await db.collection('chat').add(mo);Promise.resolve(np).then(ok=>{if(ok===false)notifyOther(...nArgs)});if(chMeta[me]&&chMeta[me].typing)db.doc('chatmeta/'+me).set({...chMeta[me],typing:0}).catch(()=>{})}
+ catch(e){chat=chat.filter(x=>x!==tmp);if(text&&!chin.value){chin.value=text;chGrow()}renderChat();toast(e&&e.e2e?e.message:e&&e.code==='permission-denied'?'«chat» Firestore kurallarına eklenmeli':'Mesaj gönderilemedi, tekrar dene')}}
+$('#chsend').onclick=()=>{if(chEdit&&Date.now()-chEdit.t>=18e5){chEdit=null;$('#chrp').hidden=true;chin.value='';chGrow();toast(window.__editExpired?window.__editExpired():'');return}if(chEdit){const m=chEdit,nt=chin.value.trim();chEdit=null;$('#chrp').hidden=true;clrDraft();if(nt&&nt!==m.text){m.text=nt;m.edited=Date.now();renderChat();try{CSnd.send()}catch(x){}Promise.resolve(E2()?E2().patch(m,{text:nt,edited:m.edited}):{text:nt,edited:m.edited}).then(up=>db.collection('chat').doc(m.id).update(up)).catch(e=>toast(e&&e.e2e?e.message:'Mesaj düzenlenmedi, tekrar dene'))}return}const t=chin.value;chin.value='';chGrow();chDraftSave();chStick=true;chSend(t);if(chSendKb&&document.activeElement!==chin){try{chin.focus({preventScroll:true})}catch(x){chin.focus()}}};
 let chSendKb=false;$('#chsend').addEventListener('pointerdown',()=>{chSendKb=document.activeElement===chin},true);$('#chsend').addEventListener('mousedown',e=>{if(document.activeElement===chin)e.preventDefault()});
 chin.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!('ontouchstart' in window)){e.preventDefault();$('#chsend').click()}});
 let chKbWas=false;['#chq','#chemo'].forEach(sel=>{const el=$(sel);el.addEventListener('pointerdown',()=>{chKbWas=document.activeElement===chin},true);el.addEventListener('mousedown',e=>{if(e.target.closest('[data-qe],[data-ee]'))e.preventDefault()})});
@@ -2941,17 +2947,17 @@ function locSheetPaint(){const o=$('#locov');if(!o)return;const f=locFix,box=o.q
  o.querySelector('.lgo').hidden=on;o.querySelector('.ldur').hidden=on;const nw=o.querySelector('.lnow');nw.hidden=!on;if(on)nw.querySelector('span').textContent='Canlı konumunu paylaşıyorsun, bitiş: '+hm(L.until)}
 async function liveStart(mins){const a=(window.__hkAuth&&window.__hkAuth())||null;if(!a||!a.rt||!db||!db.base||!me){toast('Konum paylaşılamadı, tekrar dene');return}
  const until=Date.now()+mins*60000,k='L'+Date.now().toString(36);let r=null;
- try{r=await locCall('live',{until,k,base:db.base,me,rt:a.rt,key:a.key,project:a.project})}catch(x){r=null}
+ try{r=await locCall('live',{until,k,base:db.base,me,rt:a.rt,key:a.key,project:a.project,ek:E2()?E2().kid():''})}catch(x){r=null}
  if(!r||!r.ok){toast(r&&r.err==='denied'?'Telefon Ayarlarından Hikayatna’ya konum izni ver':'Konum paylaşılamadı, tekrar dene');return}
  const f=locFix,doc={until,k,on:true,t:Date.now(),...(f?{lat:f.lat,lng:f.lng,acc:f.acc||0}:{})};chMeta['live_'+me]=doc;
- try{db.doc('chatmeta/live_'+me).set(doc).catch(()=>{})}catch(x){}
+ Promise.resolve(E2()?E2().liveOut(doc,me):doc).then(d=>db.doc('chatmeta/live_'+me).set(d)).catch(()=>{})
  locSheetClose();chStick=true;chSend('',null,{live:{until,k}})}
 function liveStop(){locCall('stop').catch(()=>{});const L=chMeta['live_'+me];if(L){L.on=false;try{db.doc('chatmeta/live_'+me).update({on:false}).catch(()=>{})}catch(x){}}locPaint();try{CSnd.tap()}catch(x){}}
 /* the app was closed while sharing: carry on (iOS stops it when the app is swiped away) */
 let liveResumed=false;
 function liveResume(){if(liveResumed||!LOCN||!me)return;const L=chMeta['live_'+me];if(!L||L.on===false||!(L.until>Date.now()+30000))return;liveResumed=true;
  locCall('state').then(s=>{if(s&&s.on)return;const a=(window.__hkAuth&&window.__hkAuth())||null;if(!a||!a.rt||!db||!db.base)return;
-  return locCall('live',{until:L.until,k:L.k,base:db.base,me,rt:a.rt,key:a.key,project:a.project})}).catch(()=>{})}
+  return locCall('live',{until:L.until,k:L.k,base:db.base,me,rt:a.rt,key:a.key,project:a.project,ek:E2()?E2().kid():''})}).catch(()=>{})}
 /* ---- photos/videos shared from another app (share sheet → حكايتنا: HKShare extension + HKShareIn.swift).
    Returns false while nobody is signed in yet, so the app tries again a bit later. ---- */
 window.__hkShareIn=function(p){
@@ -2976,7 +2982,7 @@ function aflHtml(m){const up=m._up!=null,on=afId===m.id&&afEl&&!afEl.paused;cons
 function aflUI(){if(!afId)return;const el=chl.querySelector('[data-afl="'+afId+'"]');if(!el||!afEl)return;const d=afEl.duration||0,c=afEl.currentTime||0;el.classList.toggle('on',!afEl.paused);el.querySelector('.afb').innerHTML=afEl.paused?AFPLAY:AFPAUSE;const bar=el.querySelector('.afbar i');if(bar){const q=1-(d?Math.min(1,c/d):0),rt=getComputedStyle(bar).direction!=='ltr';bar.style.transform='translateX('+((rt?1:-1)*q*100).toFixed(2)+'%)'}const t=el.querySelector('.aft');if(t)t.textContent=fmtDur(Math.round(afEl.paused&&!c?(d||0):c))}
 function aflPlay(m,seek){if(!m||!m.afile||m.afile==='local')return;try{if(auEl&&!auEl.paused)auEl.pause()}catch(x){}
  if(!afEl){afEl=new Audio();afEl.preload='auto';afEl.setAttribute('playsinline','');['timeupdate','play','pause','loadedmetadata'].forEach(ev=>afEl.addEventListener(ev,aflUI));afEl.addEventListener('ended',()=>{afEl.currentTime=0;aflUI()});afEl.addEventListener('error',()=>{const mm=chat.find(x=>x.id===afId);if(mm&&window.__hkMedia)window.__hkMedia.miss(mm.afile)})}
- if(afId!==m.id){const prev=afId;afEl.pause();afId=m.id;afEl.src=window.__hkMedia?window.__hkMedia.src(m.afile):PUSH_URL+'/vid/'+encodeURIComponent(m.afile);if(prev){const pe=chl.querySelector('[data-afl="'+prev+'"]');if(pe){pe.classList.remove('on');pe.querySelector('.afb').innerHTML=AFPLAY}}}
+ if(afId!==m.id){const prev=afId;afEl.pause();afId=m.id;afEl.src=window.__hkMedia?window.__hkMedia.src(m.afile):PUSH_URL+'/vid/'+encodeURIComponent(m.afile);if(m.ex&&E2()&&/^https?:/.test(afEl.src)){const want=m.id,u0=afEl.src;afEl.removeAttribute('src');E2().plainUrl(u0,m.at).then(u=>{if(afId===want){afEl.src=u;afEl.play().catch(()=>{})}}).catch(()=>{})}if(prev){const pe=chl.querySelector('[data-afl="'+prev+'"]');if(pe){pe.classList.remove('on');pe.querySelector('.afb').innerHTML=AFPLAY}}}
  if(seek!=null){const go=()=>{if(afEl.duration)afEl.currentTime=seek*afEl.duration};afEl.duration?go():afEl.addEventListener('loadedmetadata',go,{once:true});if(afEl.paused)afEl.play().catch(()=>{});return}
  if(afEl.paused)afEl.play().catch(()=>toast('Dosya oynatılamadı'));else afEl.pause()}
 chl.addEventListener('click',e=>{const el=e.target.closest('[data-afl]');if(!el)return;e.stopPropagation();const m=chat.find(x=>x.id===el.dataset.afl);const bar=e.target.closest('.afbar');
@@ -3003,7 +3009,10 @@ function vidMeta(file){return new Promise(res=>{const u=URL.createObjectURL(file
  const fin=(poster)=>{if(done)return;done=true;const r={dur:isFinite(v.duration)?v.duration:0,w:v.videoWidth||0,h:v.videoHeight||0,poster:poster||'',url:u};try{v.removeAttribute('src');v.load()}catch(x){}res(r)};
  const grab=()=>{try{const W=v.videoWidth,Hh=v.videoHeight;if(!W||!Hh)return fin('');const sc=Math.min(1,480/Math.max(W,Hh)),c=document.createElement('canvas');c.width=Math.round(W*sc);c.height=Math.round(Hh*sc);c.getContext('2d').drawImage(v,0,0,c.width,c.height);fin(c.toDataURL('image/jpeg',.72))}catch(x){fin('')}};
  v.onloadeddata=()=>{try{v.currentTime=Math.min(.15,(v.duration||1)/2)}catch(x){grab()}};v.onseeked=grab;v.onerror=()=>fin('');setTimeout(()=>fin(''),6000);v.src=u;try{v.load()}catch(x){}})}
-function vidUpload(file,onp){return Promise.resolve(window.__idToken?window.__idToken().catch(()=>''):'').then(tok=>new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',PUSH_URL+'/vid?tmp=1');if(tok)x.setRequestHeader('Authorization','Bearer '+tok);x.setRequestHeader('content-type',file.type||'video/mp4');x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded/e.total)};x.onload=()=>{try{if(x.status===200)res(JSON.parse(x.responseText).id);else rej(new Error(x.status===413?'size':'http'))}catch(e){rej(e)}};x.onerror=()=>rej(new Error('net'));x.send(file)}))}
+/* chat videos / audio files are encrypted before they go to the courier; the ids that were are kept for chSend (m.ex) */
+const vidEnc=new Set();
+function vidUpload(file,onp){const E=E2();if(E&&E.ready())return E.blobOut(file).then(b=>vidUpload0(b,onp)).then(id=>{vidEnc.add(id);return id});return vidUpload0(file,onp)}
+function vidUpload0(file,onp){return Promise.resolve(window.__idToken?window.__idToken().catch(()=>''):'').then(tok=>new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',PUSH_URL+'/vid?tmp=1');if(tok)x.setRequestHeader('Authorization','Bearer '+tok);x.setRequestHeader('content-type',file.type||'video/mp4');x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded/e.total)};x.onload=()=>{try{if(x.status===200)res(JSON.parse(x.responseText).id);else rej(new Error(x.status===413?'size':'http'))}catch(e){rej(e)}};x.onerror=()=>rej(new Error('net'));x.send(file)}))}
 function loadMB(){return window.MBC?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='mb.js?v=1';sc.onload=()=>window.MBC?res():rej(new Error('mb'));sc.onerror=()=>rej(new Error('mb'));document.head.appendChild(sc)})}
 async function vidCompress(file,meta,onp){await loadMB();const dur=meta.dur||0;let w=meta.w,h=meta.h;const L=Math.max(w,h);
  if(L>1280){const sc=1280/L;w=Math.round(w*sc/2)*2;h=Math.round(h*sc/2)*2}else{w=Math.round(w/2)*2;h=Math.round(h/2)*2}
@@ -3026,7 +3035,8 @@ async function sendVideo(file,cap){if(needMe()||!db)return;
   const id=await vidUpload(blob,p=>setP(base+p*(1-base)));try{window.__hkMedia&&window.__hkMedia.put(id,blob,blob.type||file.type).catch(()=>{})}catch(x){}chat=chat.filter(x=>x!==tmp);try{URL.revokeObjectURL(meta.url)}catch(x){}
   await chSend(cap||'',meta.poster||'',{vid:id,vt:blob.type||file.type||'video/mp4',vdur:Math.round(meta.dur||0),iw:meta.w,ih:meta.h})}
  catch(e){chat=chat.filter(x=>x!==tmp);renderChat();toast(e&&e.message==='size'?'Bu video çok büyük ve sıkıştırılamadı, daha kısa bir tane dene':'Video gönderilmedi, lütfen tekrar dene')}}
-function vidOpen(m){if(!m||!m.vid||m.vid==='local')return;try{if(auEl&&!auEl.paused)auEl.pause()}catch(x){}const v=$('#vvv');v.onerror=()=>{if(window.__hkMedia)window.__hkMedia.miss(m.vid)};v.src=window.__hkMedia?window.__hkMedia.src(m.vid):PUSH_URL+'/vid/'+encodeURIComponent(m.vid);if(m.img)v.poster=m.img;$('#vview').hidden=false;v.play().catch(()=>{})}
+function vidOpen(m){if(!m||!m.vid||m.vid==='local')return;try{if(auEl&&!auEl.paused)auEl.pause()}catch(x){}const v=$('#vvv');v.onerror=()=>{if(window.__hkMedia)window.__hkMedia.miss(m.vid)};const u0=window.__hkMedia?window.__hkMedia.src(m.vid):PUSH_URL+'/vid/'+encodeURIComponent(m.vid);if(m.img)v.poster=m.img;$('#vview').hidden=false;
+ if(m.ex&&E2()&&/^https?:/.test(u0)){v.removeAttribute('src');E2().plainUrl(u0,m.vt).then(u=>{if(!$('#vview').hidden){v.src=u;v.play().catch(()=>{})}}).catch(()=>{if(window.__hkMedia)window.__hkMedia.miss(m.vid)})}else{v.src=u0;v.play().catch(()=>{})}}
 function vidClose(){const v=$('#vvv');try{v.pause()}catch(x){}v.removeAttribute('src');v.removeAttribute('poster');try{v.load()}catch(x){}$('#vview').hidden=true}
 $('#vvx').onclick=vidClose;
 chl.addEventListener('click',e=>{const el=e.target.closest('[data-cvid]');if(!el)return;e.stopPropagation();vidOpen(chat.find(x=>x.id===el.dataset.cvid))});
@@ -3042,7 +3052,7 @@ async function chSendImgs(fs,cap){
   try{const full=await shrink(fs[i],1600,.82,850000,false),th=await shrink(fs[i],520,.7,90000,false);const dim=await new Promise(r=>{const im=new Image();im.onload=()=>r([im.naturalWidth,im.naturalHeight]);im.onerror=()=>r([0,0]);im.src=th});
    const H=window.__hkMedia;if(H&&H.canLocal()){let cid='';try{cid=await H.sendFile(await (await fetch(full)).blob(),'image/jpeg',await (await fetch(th)).blob())}catch(x){cid=''}
     if(cid){chStick=true;await chSend(i===0?cap:'',(await H.tiny(th))||th,{ifile:cid,iw:dim[0],ih:dim[1]});continue}}
-   const ref=db.collection('chatimg').doc();await ref.set({data:full});chStick=true;await chSend(i===0?cap:'',th,{imgId:ref.id,iw:dim[0],ih:dim[1]})}
+   const ref=db.collection('chatimg').doc();await ref.set({data:E2()&&E2().ready()?await E2().dataOut(full):full});chStick=true;await chSend(i===0?cap:'',th,{imgId:ref.id,iw:dim[0],ih:dim[1]})}
   catch(x){toast(x&&x.code==='permission-denied'?'«chatimg» Firestore kurallarına eklenmeli':'Bu fotoğraf gönderilemedi')}}}
 
 
@@ -3315,7 +3325,7 @@ async function finishRec(){if(!recMR)return;const dict=recDict;recDict=false;if(
  {const H=window.__hkMedia;if(H&&H.canLocal()){const at=String(blob.type||'audio/mp4').split(';')[0];let cid='';try{cid=await H.sendFile(blob,at)}catch(x){cid=''}
   if(cid){try{chStick=true;await chSend('',null,{aud:cid,al:1,at,dur:Math.round(dur)})}catch(x){toast('Ses gönderilemedi, tekrar dene')}return}}}
  const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});
- try{const ref=db.collection('chataudio').doc(),CH=900000,n=Math.ceil(data.length/CH);for(let i=0;i<n;i++)await db.doc('chataudio/'+(i?ref.id+'_'+i:ref.id)).set({data:data.slice(i*CH,(i+1)*CH),i,n});chAud[ref.id]=data;chStick=true;await chSend('',null,{aud:ref.id,dur:Math.round(dur),parts:n})}
+ try{const ref=db.collection('chataudio').doc(),pa=E2()&&E2().ready()?await E2().audOut(data):null,CH=900000,n=pa?pa.length:Math.ceil(data.length/CH);for(let i=0;i<n;i++)await db.doc('chataudio/'+(i?ref.id+'_'+i:ref.id)).set({data:pa?pa[i]:data.slice(i*CH,(i+1)*CH),i,n});chAud[ref.id]=data;chStick=true;await chSend('',null,{aud:ref.id,dur:Math.round(dur),parts:n})}
  catch(x){toast(x&&x.code==='permission-denied'?'«chataudio» Firestore kurallarına eklenmeli':'Ses gönderilemedi, tekrar dene')}}
 chl.addEventListener('click',e=>{const b=e.target.closest('.cau .sp');if(!b)return;e.stopPropagation();
  auRate=AU_RATES[(AU_RATES.indexOf(auRate)+1)%AU_RATES.length];try{localStorage.setItem('hl-au-rate',auRate)}catch(x){}
@@ -3336,7 +3346,7 @@ async function playAud(id,frac,toggle){const w=chl.querySelector('[data-aud="'+C
  if(auEl&&auId===id){if(frac!=null){const D=isFinite(auEl.duration)?auEl.duration:(m.dur||1);auEl.currentTime=Math.min(D-.05,frac*D);if(auEl.paused)auEl.play().catch(()=>{});auUI(id,!auEl.paused,frac);return}if(toggle){if(auEl.paused)auEl.play();else auEl.pause()}return}
  if(auEl){auEl.pause();const old=auId;const om=chat.find(x=>x.id===old);auUI(old,false,0);if(om){const ow=chl.querySelector('[data-aud="'+CSS.escape(old)+'"] .du');if(ow)ow.textContent=fmtDur(om.dur)}}
  let d=chAud[m.aud];const HM=window.__hkMedia;if(!d&&HM&&(HM.has(HM.audK(m))||HM.audLoc(m))){b.innerHTML=IC_LOAD;try{d=await HM.fullUrl(m,'a',me)}catch(y){d=''}if(!d){b.innerHTML=IC_PLAY;return}}
- if(!d){b.innerHTML=IC_LOAD;try{const n=m.parts||1,ps=await Promise.all([...Array(n)].map((_,i)=>db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).get()));if(ps.every(x=>x.exists)){d=ps.map(x=>x.data().data).join('');chAud[m.aud]=d}}catch(y){}}
+ if(!d){b.innerHTML=IC_LOAD;try{const n=m.parts||1,ps=await Promise.all([...Array(n)].map((_,i)=>db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).get()));if(ps.every(x=>x.exists)){d=await e2Aud(ps.map(x=>x.data().data));chAud[m.aud]=d}}catch(y){}}
  if(!d){b.innerHTML=IC_PLAY;toast('Ses yüklenemedi');return}
  const nat=!!(call&&call.nat&&NPL()&&!/^blob:/.test(d)&&playAud._noNat!==id),ru=playAud._reuse;playAud._reuse=null;
  auEl=nat?new NatAu():(ru instanceof HTMLMediaElement?ru:null)||new Audio();auEl.src=d;auId=id;auAct(id);auEl.preservesPitch=true;auEl.webkitPreservesPitch=true;auEl.playbackRate=auRate;auEl.defaultPlaybackRate=auRate;auEl.onplay=()=>auUI(id,true,auEl.currentTime/(auEl.duration||m.dur||1));auEl.onpause=()=>auUI(id,false,auEl.currentTime/(auEl.duration||m.dur||1));
@@ -3374,7 +3384,7 @@ chl.addEventListener('click',async e=>{const i=e.target.closest('[data-cimg]');i
  const v=document.createElement('div');v.className='chimgv';v.innerHTML='<button class="vbtn" style="inset-inline-start:14px" aria-label="Kapat">✕</button><button class="vbtn" style="inset-inline-end:14px" aria-label="İndir">⬇️</button><img alt="" src="'+esc(chTh(m)||m.img||'')+'">';document.body.appendChild(v);
  const bs=v.querySelectorAll('button'),vi=v.querySelector('img');let src=chTh(m)||m.img||'';bs[0].onclick=()=>v.remove();zoomable(v,vi,()=>v.remove(),()=>i);
  if(HM&&(HM.has(HM.imgK(m))||HM.imgLoc(m))){try{const u=await HM.fullUrl(m,'i',me);if(u)src=vi.src=u}catch(y){}}
- else if(m.imgId){if(chFull[m.imgId]){src=vi.src=chFull[m.imgId]}else{try{const d=await db.doc('chatimg/'+m.imgId).get();const x=d.exists&&d.data().data;if(x){chFull[m.imgId]=x;src=vi.src=x}}catch(y){}}}
+ else if(m.imgId){if(chFull[m.imgId]){src=vi.src=chFull[m.imgId]}else{try{const d=await db.doc('chatimg/'+m.imgId).get();const x=d.exists&&await e2Data(d.data().data);if(x){chFull[m.imgId]=x;src=vi.src=x}}catch(y){}}}
  bs[1].onclick=async()=>{if(!/^data:/.test(src)){try{const b=await (await fetch(src)).blob();src=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result));fr.onerror=rej;fr.readAsDataURL(b)})}catch(x){}}try{saveFiles([dataToFile(src,'hikayatna-chat-'+(m.t||0)+'.jpg')])}catch(x){toast('İndirilemedi')}}});
 function zoomable(box,im,onClose,getThumb){let sc=1,tx=0,ty=0,st=null,lastTap=0,moved=false,raf=0,anim=false;im.style.touchAction='none';box.style.touchAction='none';im.style.transformOrigin='0 0';im.style.willChange='transform';im.style.backfaceVisibility='hidden';
  const paint=()=>{raf=0;im.style.transition=anim?'transform .3s cubic-bezier(.2,.85,.25,1)':'none';im.style.transform='translate3d('+tx+'px,'+ty+'px,0) scale('+sc+')'};
@@ -3416,7 +3426,7 @@ function chInfo(m){const o=other(me),on=WHO[o]||'',mine=m.by===me,rd=(chMeta[o]|
  else if(m.aud)rows.push(['🎧 Dinledin',m.played?chWhen(m.played):'Henüz değil'])
  return '<div class="inf">'+rows.map(r=>'<div><span>'+r[0]+'</span><b class="'+(r[1]===NOTYET?'no':'')+'">'+esc(r[1])+'</b></div>').join('')+'</div>'}
 async function chDelMsg(m){const HM=window.__hkMedia,dk=[];if(HM){const ik=HM.imgK(m),ak=HM.audK(m);if(ik)dk.push(ik,'r'+ik);if(ak)dk.push(ak)}
- await db.collection('chat').doc(m.id).update({del:true,text:'',img:'',aud:'',reply:null,react:{},...(dk.length?{dk}:{})});if(HM)dk.forEach(k=>HM.drop(k).catch(()=>{}));
+ await db.collection('chat').doc(m.id).update({del:true,text:'',img:'',aud:'',reply:null,react:{},e:null,...(dk.length?{dk}:{})});if(HM)dk.forEach(k=>HM.drop(k).catch(()=>{}));
  if(m.imgId)db.doc('chatimg/'+m.imgId).delete().catch(()=>{});if(m.aud&&!m.al)for(let i=0;i<(m.parts||1);i++)db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).delete().catch(()=>{})}
 /* select several of my messages and delete them together */
 let chSel=null;
@@ -3437,7 +3447,7 @@ function chMenu(id){const m=chat.find(x=>x.id===id);if(!m||m.del||!m.id||m._p)re
  w.innerHTML='<div class="rx">'+CREACT.map(r=>'<button data-r="'+r+'" class="'+(r===my?'on':'')+'">'+r+'</button>').join('')+'</div><div class="pv">'+(m.stk?'🌟 Çıkartma ':'')+(m.aud?'🎤 Sesli mesaj ':'')+(m.afile?'🎵 '+esc(m.aname||'Ses dosyası')+' ':'')+(m.img?'📷 Fotoğraf ':'')+(m.loc?'📍 Konum ':'')+(m.live?'📡 Canlı konum ':'')+esc((m.text||'').slice(0,200))+'</div>'+chInfo(m)+'<div class="ac"><button data-a="reply">↩️ Yanıtla</button><button data-a="fav">'+((m.fav||{})[me]?'⭐ Favorilerden çıkar':'⭐ Favori')+'</button>'+(m.text?'<button data-a="copy">📋 Kopyala</button>':'')+(mine&&m.text&&!m.aud&&!m.stk&&Date.now()-m.t<18e5?'<button data-a="edit">✏️ Düzenle</button>':'')+'<button data-a="sel">☑️ Seç</button>'+(mine?'<button data-a="del" class="dl">🗑️ Sil</button>':'<button data-a="report" class="dl">'+(window.__hkT?window.__hkT('report'):'🚩')+'</button>')+'</div>';
  document.body.appendChild(w);['contextmenu','selectstart'].forEach(n=>w.addEventListener(n,e=>e.preventDefault()));
  w.onclick=async e=>{const r=e.target.closest('[data-r]'),a=e.target.closest('[data-a]');
-  if(r){w.remove();const nv=r.dataset.r===my?'':r.dataset.r;m.react={...(m.react||{}),[me]:nv};renderChat();try{CSnd.react()}catch(x){}try{await db.collection('chat').doc(m.id).update({['react.'+me]:nv})}catch(x){try{await db.collection('chat').doc(m.id).update({react:m.react})}catch(y){}}return}
+  if(r){w.remove();const nv=r.dataset.r===my?'':r.dataset.r;m.react={...(m.react||{}),[me]:nv};renderChat();try{CSnd.react()}catch(x){}try{const v=E2()?await E2().reactS(nv,m.id,me):nv;await db.collection('chat').doc(m.id).update({['react.'+me]:v})}catch(x){}return}
   if(a){w.remove();if(a.dataset.a==='reply'){setReply(m);chin.focus()}
    else if(a.dataset.a==='fav'){const on=!(m.fav||{})[me],tv=on?Date.now():0;m.fav={...(m.fav||{}),[me]:tv};renderChat();try{on?CSnd.react():CSnd.tap()}catch(x){}toast(on?'⭐ Favorilere eklendi':'Favorilerden çıkarıldı');try{await db.collection('chat').doc(m.id).update({['fav.'+me]:tv})}catch(x){try{await db.collection('chat').doc(m.id).update({fav:m.fav})}catch(y){}}}
    else if(a.dataset.a==='edit'){setEdit(m)}
@@ -3506,8 +3516,10 @@ function pnLog(s){try{let a=[];try{a=JSON.parse(localStorage.getItem('hl-pnlog')
 function notifyOther(title,body,tag,target,kind){const K=kind&&kind.call?'call':String(tag||'chat').split('-')[0];return(async()=>{try{const o=other(me),ps=pushSubs[o];if(!ps||(!ps.sub&&!ps.fcm&&!ps.voip)||!PUSH_URL.startsWith('https')){pnLog(K+' no address for '+o);return}/* a call always goes out (the partner may have closed the app a moment ago). The iPhone app (record has fgq) hides
    notifications by itself while it is open, so it always gets them: no guessing from "was in the app N s ago" */if(!(kind&&kind.call)&&!(ps.fcm&&ps.fgq)){const om=chMeta[o]||{},n=Date.now();if((om.fg&&n-om.fg<75000)||(om.seen&&n-om.seen<20000&&om.fg!==0)){pnLog(K+' skip: '+o+' in app '+Math.round((n-Math.max(om.fg||0,om.seen||0))/1000)+'s ago');return}}
  const en=ps.lang==='tr'?'tr':ps.lang==='en',nm=WHO[me]||'';const P=window.__pushText;if(P&&kind){const t=P(kind,en,nm,G[me]==='f',G[o]==='f');if(t){title=t[0];body=t[1]}}
+ /* encrypted chat: the text goes encrypted (only the partner's phone opens it); the readable body is just "new message" */
+ let enc;const E=E2();if(kind&&kind.chat&&E&&E.on()){try{if(E.ready())enc=await E.sealS(JSON.stringify({t:String(title||'').slice(0,80),b:String(body||'').slice(0,160)}),'n')}catch(x){}body=E.nb(ps.lang)}
  const tok=await window.__idToken();
- const r=await fetch(PUSH_URL+'/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({subs:ps.sub?[ps.sub]:[],fcm:ps.fcm?[ps.fcm]:[],voip:kind&&kind.call&&kind.cid&&ps.voip?{tok:ps.voip,env:ps.venv==='dev'?'dev':'prod',cid:kind.cid,from:me,name:WHO[me]||'',video:!!kind.video,t:Date.now()}:null,open:target||'chat',title,body,tag:tag||'chat',url:(en==='tr'?'./tr.html':en?'./en.html':'./')+'?open='+encodeURIComponent(target||'chat')}),keepalive:true});
+ const r=await fetch(PUSH_URL+'/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({subs:ps.sub?[ps.sub]:[],fcm:ps.fcm?[ps.fcm]:[],voip:kind&&kind.call&&kind.cid&&ps.voip?{tok:ps.voip,env:ps.venv==='dev'?'dev':'prod',cid:kind.cid,from:me,name:WHO[me]||'',video:!!kind.video,t:Date.now()}:null,open:target||'chat',title,body,enc,tag:tag||'chat',url:(en==='tr'?'./tr.html':en?'./en.html':'./')+'?open='+encodeURIComponent(target||'chat')}),keepalive:true});
  const j=await r.json().catch(()=>({}));pnLog(K+' -> '+o+' http '+r.status+' '+JSON.stringify(j).slice(0,220));if(j&&j.gone&&j.gone.length)pushDropDead(o,ps,j.gone);return true}catch(x){pnLog(K+' error '+String(x&&x.message||x).slice(0,120));return false}})()}
 /* the push service said some of the partner's addresses are dead: remove only those. Deleting the whole record also threw
    away the partner's working iPhone address, so nothing arrived until they opened the app again */
@@ -4272,7 +4284,7 @@ async function chFavOpen(){if(needMe()||!db)return;const ov=document.createEleme
    try{await db.collection('chat').doc(id).update({['fav.'+me]:0})}catch(x){}return}
   const it=e.target.closest('[data-fid]');if(it){shut();setTimeout(()=>chGoMsg(it.dataset.fid),180)}};
  let list=chat.filter(m=>!m.del&&(m.fav||{})[me]);
- try{const sn=await db.collection('chat').where('fav.'+me,'>',0).get();const mp={};list.forEach(m=>mp[m.id]=m);sn.docs.forEach(d=>{const m={...d.data(),id:d.id};if(!m.del)mp[m.id]=mp[m.id]||m});list=Object.values(mp).filter(m=>(m.fav||{})[me])}catch(x){}
+ try{const sn=await db.collection('chat').where('fav.'+me,'>',0).get();const mp={};list.forEach(m=>mp[m.id]=m);const fl=sn.docs.map(d=>({...d.data(),id:d.id}));if(E2()&&E2().need(fl))await E2().inn(fl);fl.forEach(m=>{if(!m.del)mp[m.id]=mp[m.id]||m});list=Object.values(mp).filter(m=>(m.fav||{})[me])}catch(x){}
  list.sort((a,b)=>(b.fav[me]||0)-(a.fav[me]||0));
  const FL=ov.querySelector('.favl');
  if(!list.length){FL.innerHTML='<div class="favem"><div style="font-size:44px">⭐</div><b>Henüz favori mesaj yok</b><span>Sevdiğin bir mesaja uzun bas ve «⭐ Favori»yi seç</span></div>';return}
@@ -4284,9 +4296,9 @@ $('#chfav').onclick=chFavOpen;
 async function chBackup(withAud){if(needMe()||!db)return;
  const ov=document.createElement('div');ov.className='bakov';ov.innerHTML='<div class="bakp"><div class="bakr"><i></i></div><b id="bakt">Yedek hazırlanıyor…</b><span id="baks">Uygulamayı kapatma</span><div class="bakbtns" id="bakbtns" hidden></div></div>';document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add('on'));
  const st=(a,b)=>{$('#bakt').textContent=a;if(b!=null)$('#baks').textContent=b};const done=()=>{ov.classList.remove('on');setTimeout(()=>ov.remove(),250)};
- try{const sn=await db.collection('chat').orderBy('t').get();const all=sn.docs.map(d=>({...d.data(),id:d.id})).filter(m=>!m.del);
+ try{const sn=await db.collection('chat').orderBy('t').get();const all=sn.docs.map(d=>({...d.data(),id:d.id})).filter(m=>!m.del);if(E2()&&E2().need(all))await E2().inn(all);
   st('Toplanıyor '+arN(all.length,'Mektup','mesaj','2 mesaj')+'…','');
-  const auds={};if(withAud){const L=all.filter(m=>m.aud);let k=0;for(const m of L){k++;st('Sesli mesajlar toplanıyor…',k+' / '+L.length);try{const HM=window.__hkMedia;if(chAud[m.aud])auds[m.aud]=chAud[m.aud];else if(HM&&HM.has(HM.audK(m)))auds[m.aud]=await HM.dataUrl(HM.audK(m));else if(HM&&HM.audLoc(m)){}else{let d='';const n=m.parts||1;for(let i=0;i<n;i++){const x=await db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).get();d+=(x.data()||{}).data||''}if(d)auds[m.aud]=d}}catch(x){}}}
+  const auds={};if(withAud){const L=all.filter(m=>m.aud);let k=0;for(const m of L){k++;st('Sesli mesajlar toplanıyor…',k+' / '+L.length);try{const HM=window.__hkMedia;if(chAud[m.aud])auds[m.aud]=chAud[m.aud];else if(HM&&HM.has(HM.audK(m)))auds[m.aud]=await HM.dataUrl(HM.audK(m));else if(HM&&HM.audLoc(m)){}else{const pa=[];const n=m.parts||1;for(let i=0;i<n;i++){const x=await db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).get();pa.push((x.data()||{}).data||'')}const d=await e2Aud(pa);if(d)auds[m.aud]=d}}catch(x){}}}
   const nm=w=>WHO[w]||w,E=t=>esc(String(t||'')),tm=t=>new Date(t).toLocaleTimeString('ar',{hour:'numeric',minute:'2-digit'}),dy=t=>new Date(t).toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   let last='',body='';
   for(const m of all){const d=new Date(m.t).toDateString();if(d!==last){last=d;body+='<div class="d"><span>'+dy(m.t)+'</span></div>'}
@@ -4650,7 +4662,8 @@ render();
  subChat();
  db.collection('stickers').onSnapshot(s=>onStickers(s.docs.map(d=>({...d.data(),id:d.id}))),()=>{});
  db.collection('push').onSnapshot(s=>onPushDocs(s.docs.map(d=>({...d.data(),id:d.id}))),()=>{});
- db.collection('chatmeta').onSnapshot(s=>onChatMeta(s.docs.map(d=>({...d.data(),id:d.id}))),()=>{});
+ {let ms=0;db.collection('chatmeta').onSnapshot(s=>{const docs=s.docs.map(d=>({...d.data(),id:d.id})),E=E2(),my=++ms;
+  if(E&&E.liveNeed(docs))E.liveIn(docs).then(()=>{if(my===ms)onChatMeta(docs)},()=>{if(my===ms)onChatMeta(docs)});else onChatMeta(docs)},()=>{})}
  db.collection('drawlive').onSnapshot(s=>{drawLive={};s.docs.forEach(d=>drawLive[d.id]=d.data());onDrawLive()},()=>{});
  db.collection('touch').onSnapshot(s=>{touchDocs={};s.docs.forEach(d=>touchDocs[d.id]=d.data());onTouchDocs()},err);
  db.collection('kisses').onSnapshot(s=>{kisses=s.docs.map(d=>({...d.data(),id:d.id}));if(!s.metadata.fromCache)kissLoaded=true;queueFeed();checkKisses()},err);
@@ -5697,6 +5710,9 @@ async function put(k,blob,type){if(!ok()||!k||!blob)return;if(idx[k])return;cons
 async function drop(k){if(!idx[k])return;const name=idx[k];delete idx[k];save();try{await PL().Filesystem.deleteFile({path:FOLD+'/'+name,directory:DIR})}catch(x){}}
 const blobOf=async k=>(await fetch(src(k))).blob();
 async function token(){try{return window.__idToken?await window.__idToken():''}catch(x){return ''}}
+/* chat files are encrypted before they reach the courier (e2e.js); album photos are not part of the chat */
+const E2=()=>window.__e2e||null;
+const encUp=async b=>{const E=E2();return E&&E.ready()?E.blobOut(b):b};
 async function upload(blob,type){const tok=await token();const r=await fetch(PUSH()+'/vid?tmp=1',{method:'POST',headers:{'Authorization':'Bearer '+tok,'content-type':String(type||blob.type||'application/octet-stream').split(';')[0].trim()},body:blob});if(!r.ok)throw new Error(r.status===413?'size':'http');return (await r.json()).id}
 async function done(cid){if(!/^t/.test(cid||''))return;try{const tok=await token();if(!tok)return;
  await fetch(PUSH()+'/vid/done',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({id:cid})})}catch(x){}}
@@ -5713,7 +5729,7 @@ function ensure(k,cid,type,mine,noReq){if(!ok()||!k||k==='local')return Promise.
  if(gone[cid]){if(!noReq)request(k,type);return Promise.resolve(null)}
  return inflight[k]||(inflight[k]=(async()=>{try{const r=await fetch(SRV(cid));
    if(r.status===404){gone[cid]=Date.now();save();if(!noReq)request(k,type);return null}if(!r.ok)return null;
-   const ty=type||r.headers.get('content-type')||'',b=await r.blob();await put(k,b,ty);
+   const ty=type||r.headers.get('content-type')||'';let b=await r.blob();if(E2())b=await E2().blobIn(b,ty);await put(k,b,ty);
    if(k[0]==='p'){const th=await mkThumb(b);if(th)await put('q'+k.slice(1),th,'image/jpeg')}
    else if(/^image\//.test(ty)&&k[0]!=='q'&&k[0]!=='r'&&!idx['r'+k]){const th=await mkPrev(b);if(th)await put('r'+k,th,'image/jpeg')}
    if(!mine)done(cid);return fileUri(k)}catch(x){console.warn('hkmedia',x);return null}finally{delete inflight[k]}})())}
@@ -5730,26 +5746,26 @@ const thumb=m=>{const k=imgK(m);if(k&&base&&idx['r'+k])return src('r'+k);return 
 async function fullUrl(m,kind,me){const k=kind==='a'?audK(m):imgK(m);if(!k)return '';
  if(idx[k]){await getBase();return src(k)}
  const loc=kind==='a'?audLoc(m):imgLoc(m),cid=kind==='a'?(m.al?m.aud:''):(m.ifile||'');
- if(!ok()){return cid?SRV(cid):''}
+ if(!ok()){return cid?(E2()?E2().plainUrl(SRV(cid),kind==='a'?m.at:'image/jpeg'):SRV(cid)):''}
  if(cid){const p=await ensure(k,cid,kind==='a'?(m.at||'audio/mp4'):'image/jpeg',m.by===me);return p?src(k):''}
  if(loc){request(k,kind==='a'?(m.at||'audio/mp4'):'image/jpeg');toast(T.miss)}return ''}
 /* send: keep it here, then hand it to the courier */
-async function sendFile(blob,type,prevBlob){const cid=await upload(blob,type);await put(cid,blob,type);if(prevBlob)await put('r'+cid,prevBlob,'image/jpeg');return cid}
+async function sendFile(blob,type,prevBlob){const cid=await upload(await encUp(blob),type);await put(cid,blob,type);if(prevBlob)await put('r'+cid,prevBlob,'image/jpeg');return cid}
 /* tiny blurred stand-in kept inside the message once the real photo lives only on the phones */
 function tiny(dataUrl){return new Promise(res=>{const im=new Image();im.onload=()=>{try{const f=Math.min(1,32/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*f));c.height=Math.max(1,Math.round(im.naturalHeight*f));c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.5))}catch(x){res('')}};im.onerror=()=>res('');im.src=dataUrl})}
 /* old photos / voice notes in Firestore: copy them onto this phone; when both phones have them, remove the Firestore copy */
 const cmig={};
 async function pullOld(m,kind){const db=DB();if(!db)return;const k=kind==='a'?audK(m):imgK(m);if(!k||idx[k])return;
- if(kind==='i'){const d=await db.doc('chatimg/'+m.imgId).get();const x=d.exists&&d.data().data;if(!x||!/^data:image\//.test(x))return;
+ if(kind==='i'){const d=await db.doc('chatimg/'+m.imgId).get();const x=d.exists&&(E2()?await E2().dataIn(d.data().data):d.data().data);if(!x||!/^data:image\//.test(x))return;
   const b=await (await fetch(x)).blob();await put(k,b,'image/jpeg');let pv=null;if(/^data:image\//.test(m.img||''))pv=await (await fetch(m.img)).blob();else pv=await mkPrev(b);if(pv)await put('r'+k,pv,'image/jpeg')}
  else{const n=m.parts||1,ps=await Promise.all([...Array(n)].map((_,i)=>db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).get()));if(!ps.every(x=>x.exists))return;
-  const d=ps.map(x=>x.data().data).join('');if(!/^data:/.test(d))return;const b=await (await fetch(d)).blob();await put(k,b,b.type||'audio/mp4')}}
+  const d=E2()?await E2().audIn(ps.map(x=>x.data().data)):ps.map(x=>x.data().data).join('');if(!/^data:/.test(d))return;const b=await (await fetch(d)).blob();await put(k,b,b.type||'audio/mp4')}}
 function migOne(m,me){if(!m||!m.id||m.del||m._p)return;const db=DB();if(!db)return;
  [['i',m.imgId&&!m.ik&&!m.ifile&&!m.stk&&!m.vid],['a',m.aud&&!m.al&&m.parts!==0]].forEach(([kind,old])=>{if(!old)return;const k=kind==='a'?audK(m):imgK(m),hv='hv'+kind+'_';
   if(!idx[k]){if(!seen['m'+k]){seen['m'+k]=1;later(()=>pullOld(m,kind))}return}
   if(!m[hv+me]){if(!cmig[k]){cmig[k]=1;db.collection('chat').doc(m.id).update({[hv+me]:1}).catch(()=>{delete cmig[k]})}return}
   if(m[hv+'hassan']&&m[hv+'leen']&&!cmig['f'+k]){cmig['f'+k]=1;later(async()=>{
-   if(kind==='i'){const t=/^data:image\//.test(m.img||'')?await tiny(m.img):'';await db.collection('chat').doc(m.id).update({ik:k,imgId:'',img:t||m.img||''});try{await db.doc('chatimg/'+m.imgId).delete()}catch(x){}}
+   if(kind==='i'){const t=/^data:image\//.test(m.img||'')?await tiny(m.img):'';const ch={ik:k,imgId:'',img:t||m.img||''};await db.collection('chat').doc(m.id).update(E2()?await E2().patch(m,ch):ch);try{await db.doc('chatimg/'+m.imgId).delete()}catch(x){}}
    else{await db.collection('chat').doc(m.id).update({parts:0});for(let i=0;i<(m.parts||1);i++)try{await db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).delete()}catch(x){}}})}})}
 /* chat: keep every photo / voice note, and every video / audio file of the last month */
 let lastChat=null;
@@ -5798,7 +5814,7 @@ async function onReq(k,d){const db=DB(),me=ME();if(!d||!db||!me)return;
  if(d.dev===DEV){if(idx[k]){db.doc('mediareq/'+k).delete().catch(()=>{});return}
   if(d.cid){const p=await ensure(k,d.cid,d.type,false,true);if(p)db.doc('mediareq/'+k).delete().catch(()=>{});else if(gone[d.cid])db.doc('mediareq/'+k).set({need:me,dev:DEV,t:Date.now(),type:d.type||'',cid:''}).catch(()=>{})}
   return}
- if(d.need&&!d.cid&&idx[k]&&!giving[k]){giving[k]=1;try{const b=await blobOf(k);const cid=await upload(b,d.type||typeOf(idx[k]));await db.doc('mediareq/'+k).set({...d,cid,from:me,gt:Date.now()})}catch(x){}delete giving[k]}}
+ if(d.need&&!d.cid&&idx[k]&&!giving[k]){giving[k]=1;try{const b0=await blobOf(k),b=/^[pq]/.test(k)?b0:await encUp(b0);const cid=await upload(b,d.type||typeOf(idx[k]));await db.doc('mediareq/'+k).set({...d,cid,from:me,gt:Date.now()})}catch(x){}delete giving[k]}}
 /* playback failed: tell the user only when the file really is gone */
 function miss(k){if(!k||idx[k])return;fetch(SRV(k),{method:'HEAD'}).then(r=>{if(r.status===404){toast(T.miss);request(k,'')}}).catch(()=>{})}
 async function dataUrl(k){const b=await blobOf(k);return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result));r.onerror=rej;r.readAsDataURL(b)})}
@@ -5835,6 +5851,351 @@ setInterval(()=>{const lo=window.__logout;if(!lo||lo.__hk)return;const w=functio
  const g=id=>document.getElementById(id);g('hkln').onclick=()=>A().close();g('hklx').onclick=()=>{A().close();exportAll().catch(()=>toast(T.err))};g('hklo').onclick=()=>{A().close();lo()}};
  w.__hk=1;window.__logout=w},1500);
 window.__hkMedia={ok,src,put,drop,ensure,miss,dataUrl,addPhoto,canLocal,exportAll,importFile,has:k=>!!idx[k],imgK,audK,imgLoc,audLoc,thumb,fullUrl,sendFile,mkPrev,tiny};
+})();
+
+/* ---------- \u0645\u062d\u0627\u062f\u062b\u062a\u0646\u0627: end-to-end encryption (Hassan asked 2026-12-19) ----------
+   One AES-256-GCM "chat key" per couple encrypts what the chat says. Firebase, the courier (/vid) and the push service
+   only ever see ciphertext. Everything lives in couples/<cid>/e2e/:
+     dev_<id>        {pub, role, plat, t, has}  one device: ECDH P-256 public key (raw, base64); has = chat key ids it holds
+     g_<id>_<kid>    {kid, to, from, fpub, iv, w, t}  chat key <kid> for device <id>, wrapped by a device that has it:
+                     ECDH(from, to) -> HKDF-SHA256 -> AES-GCM. Any device with the key hands it to new devices
+                     (the partner's new phone, or my own) as soon as it sees them.
+     meta            {kid, by, t}               the couple's chat key id; created once, in a transaction
+     rec             {kid, salt, it, iv, w, t}  the chat key wrapped with the recovery code (PBKDF2-SHA256)
+     mig             {dev, t, n, done}          who is encrypting the old messages (a lease), and how far
+   It switches on by itself once both partners have opened a version that knows it (dev_ docs of both roles).
+   Until then nothing changes, so a partner on an old version never sees empty bubbles.
+   Messages: the secret fields (SF) move into m.e = {v:1,k:kid,i:iv,c:ct}, additional data 'm|<by>|<cid>'.
+   Short strings (reactions, photo / voice data kept in Firestore, notification text, live position):
+   'hke1:<kid>:<iv>:<ct>'. Courier files: 'HKE1' + kid length + kid + iv + ciphertext.
+   On the device: IndexedDB 'hk-e2e' (the web app's service worker reads it to show notifications) and, in the iPhone
+   app, the Keychain shared with the notification extension (hke2e bridge, HKE2E.swift).
+   The recovery code (24 characters, 120 bits) is shown once to whoever's phone turns encryption on; a new one can be
+   made any time from the chat menu (🛡️). */
+(function(){
+const S=window.crypto&&crypto.subtle;
+if(!S||!window.indexedDB){window.__e2e=null;return}
+const A=()=>window.__app||{},DB=()=>A().db,ME=()=>A().me||'',CID=()=>A().cid||'';
+const LG=(document.documentElement.lang||'ar').slice(0,2);
+const TT={
+ ar:{lock:'🔒 \u0631\u0633\u0627\u0644\u0629 \u0645\u0634\u0641\u0651\u0631\u0629\u060c \u0639\u0645 \u0646\u0633\u062a\u0646\u0649 \u0627\u0644\u0645\u0641\u062a\u0627\u062d',nokey:'\u0644\u062d\u0638\u0629\u060c \u0639\u0645 \u0646\u062c\u0647\u0651\u0632 \u0627\u0644\u062a\u0634\u0641\u064a\u0631… \u062c\u0631\u0651\u0628 \u0628\u0639\u062f \u0634\u0648\u064a',menu:'\u0627\u0644\u062a\u0634\u0641\u064a\u0631',
+     onT:'\u0645\u062d\u0627\u062f\u062b\u062a\u0643\u0645 \u0645\u0634\u0641\u0651\u0631\u0629 \u0645\u0646 \u0637\u0631\u0641 \u0644\u0637\u0631\u0641 🔒',
+     onB:'\u0627\u0644\u0631\u0633\u0627\u0626\u0644 \u0648\u0627\u0644\u0635\u0648\u0631 \u0648\u0627\u0644\u0635\u0648\u062a \u0648\u0627\u0644\u0645\u0648\u0627\u0642\u0639 \u0628\u062a\u062a\u0634\u0641\u0651\u0631 \u0639\u0644\u0649 \u062a\u0644\u0641\u0648\u0646\u0643\u0645 \u0642\u0628\u0644 \u0645\u0627 \u062a\u0637\u0644\u0639\u060c \u0648\u0645\u0627 \u062d\u062f\u0627 \u063a\u064a\u0631\u0643\u0645 \u0628\u064a\u0642\u062f\u0631 \u064a\u0642\u0631\u0627\u0647\u0627\u060c \u0648\u0644\u0627 \u062d\u062a\u0649 \u0646\u062d\u0646\u0627.',
+     waitT:'\u0639\u0645 \u0646\u0633\u062a\u0646\u0649 \u0645\u0641\u062a\u0627\u062d \u0627\u0644\u062a\u0634\u0641\u064a\u0631 ⏳',waitB:'\u0623\u0648\u0644 \u0645\u0627 \u064a\u0641\u062a\u062d \u0634\u0631\u064a\u0643\u0643 \u0627\u0644\u062a\u0637\u0628\u064a\u0642\u060c \u062a\u0644\u0641\u0648\u0646\u0647 \u0628\u064a\u0628\u0639\u062a \u0627\u0644\u0645\u0641\u062a\u0627\u062d \u0644\u0647\u0627\u0644\u062c\u0647\u0627\u0632 \u0644\u062d\u0627\u0644\u0648. \u0623\u0648 \u0625\u0630\u0627 \u0645\u0639\u0643 \u0631\u0645\u0632 \u0627\u0644\u0627\u0633\u062a\u0631\u062c\u0627\u0639\u060c \u0641\u064a\u0643 \u062a\u0631\u062c\u0651\u0639 \u0627\u0644\u0631\u0633\u0627\u0626\u0644 \u0647\u0644\u0651\u0642.',
+     offT:'\u0627\u0644\u062a\u0634\u0641\u064a\u0631 \u0645\u0646 \u0637\u0631\u0641 \u0644\u0637\u0631\u0641',offB:'\u0631\u062d \u064a\u0634\u062a\u063a\u0644 \u0644\u062d\u0627\u0644\u0648 \u0623\u0648\u0644 \u0645\u0627 \u064a\u0641\u062a\u062d \u0634\u0631\u064a\u0643\u0643 \u0627\u0644\u0646\u0633\u062e\u0629 \u0627\u0644\u062c\u062f\u064a\u062f\u0629 \u0645\u0646 \u0627\u0644\u062a\u0637\u0628\u064a\u0642.',
+     codeT:'\u0631\u0645\u0632 \u0627\u0644\u0627\u0633\u062a\u0631\u062c\u0627\u0639 🔑',codeB:'\u0645\u062d\u0627\u062f\u062b\u062a\u0643\u0645 \u0635\u0627\u0631\u062a \u0645\u0634\u0641\u0651\u0631\u0629 \u0645\u0646 \u0637\u0631\u0641 \u0644\u0637\u0631\u0641. \u0627\u062d\u0641\u0638 \u0647\u0627\u0644\u0631\u0645\u0632 \u0628\u0645\u0643\u0627\u0646 \u0622\u0645\u0646 (\u0635\u0648\u0651\u0631\u0647 \u0623\u0648 \u0627\u0643\u062a\u0628\u0647): \u0625\u0630\u0627 \u0636\u0627\u0639\u062a \u062a\u0644\u0641\u0648\u0646\u0627\u062a\u0643\u0645 \u0627\u0644\u062a\u0646\u064a\u0646\u060c \u0647\u0648 \u0627\u0644\u0637\u0631\u064a\u0642\u0629 \u0627\u0644\u0648\u062d\u064a\u062f\u0629 \u0644\u062a\u0631\u062c\u0639 \u0627\u0644\u0631\u0633\u0627\u0626\u0644. \u0645\u0627 \u062d\u062f\u0627 \u063a\u064a\u0631\u0643 \u0628\u064a\u0639\u0631\u0641\u0647\u060c \u0648\u0644\u0627 \u0646\u062d\u0646\u0627.',
+     copy:'\u0627\u0646\u0633\u062e \u0627\u0644\u0631\u0645\u0632',copied:'\u0627\u0646\u062a\u0633\u062e \u0627\u0644\u0631\u0645\u0632 ✅',done:'\u062d\u0641\u0638\u062a\u0647 ✓',newCode:'\u0627\u0639\u0645\u0644 \u0631\u0645\u0632 \u0627\u0633\u062a\u0631\u062c\u0627\u0639 \u062c\u062f\u064a\u062f',newQ:'\u0627\u0644\u0631\u0645\u0632 \u0627\u0644\u0642\u062f\u064a\u0645 \u0631\u062d \u064a\u0628\u0637\u0651\u0644 \u064a\u0634\u062a\u063a\u0644. \u0623\u0643\u064a\u062f\u061f',
+     enter:'\u0639\u0646\u062f\u064a \u0631\u0645\u0632 \u0627\u0644\u0627\u0633\u062a\u0631\u062c\u0627\u0639',enterT:'\u0631\u062c\u0651\u0639 \u0627\u0644\u0631\u0633\u0627\u0626\u0644',enterB:'\u0627\u0643\u062a\u0628 \u0631\u0645\u0632 \u0627\u0644\u0627\u0633\u062a\u0631\u062c\u0627\u0639 (\u0662\u0664 \u062d\u0631\u0641 \u0648\u0631\u0642\u0645):',enterGo:'\u0631\u062c\u0651\u0639 \u0627\u0644\u0631\u0633\u0627\u0626\u0644',
+     bad:'\u0627\u0644\u0631\u0645\u0632 \u0645\u0648 \u0635\u062d\u064a\u062d\u060c \u062c\u0631\u0651\u0628 \u0643\u0645\u0627\u0646 \u0645\u0631\u0629',back:'\u0631\u062c\u0639\u062a \u0627\u0644\u0631\u0633\u0627\u0626\u0644 🔒',close:'\u062a\u0645\u0627\u0645',noRec:'\u0645\u0627 \u0641\u064a \u0631\u0645\u0632 \u0627\u0633\u062a\u0631\u062c\u0627\u0639 \u0645\u062d\u0641\u0648\u0638 \u0644\u0647\u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629.',
+     mig:'\u0639\u0645 \u0646\u0634\u0641\u0651\u0631 \u0627\u0644\u0631\u0633\u0627\u0626\u0644 \u0627\u0644\u0642\u062f\u064a\u0645\u0629… ',reset:'\u0645\u0627 \u0639\u0646\u062f\u064a \u0627\u0644\u0631\u0645\u0632\u060c \u0627\u0628\u062f\u0623 \u0645\u0641\u062a\u0627\u062d \u062c\u062f\u064a\u062f',
+     resetQ:'\u0627\u0644\u0631\u0633\u0627\u0626\u0644 \u0627\u0644\u0645\u0634\u0641\u0651\u0631\u0629 \u0627\u0644\u0642\u062f\u064a\u0645\u0629 \u0645\u0627 \u0631\u062d \u062a\u0646\u0642\u0631\u0627 \u0639\u0644\u0649 \u0647\u0627\u0644\u062c\u0647\u0627\u0632. \u0625\u0630\u0627 \u062a\u0644\u0641\u0648\u0646 \u0634\u0631\u064a\u0643\u0643 \u0641\u064a\u0647 \u0627\u0644\u0645\u0641\u062a\u0627\u062d\u060c \u0627\u0633\u062a\u0646\u0651\u0627\u0647 \u0623\u062d\u0633\u0646. \u0623\u0643\u064a\u062f \u0628\u062f\u0643 \u062a\u0628\u062f\u0623 \u0645\u0641\u062a\u0627\u062d \u062c\u062f\u064a\u062f\u061f',
+     nb:'\u0631\u0633\u0627\u0644\u0629 \u062c\u062f\u064a\u062f\u0629 💬'},
+ en:{lock:'🔒 Encrypted message, waiting for the key',nokey:'One moment, setting up encryption… try again shortly',menu:'Encryption',
+     onT:'Your chat is end-to-end encrypted 🔒',
+     onB:'Messages, photos, voice notes and locations are encrypted on your phones before they leave. Nobody else can read them, not even us.',
+     waitT:'Waiting for the encryption key ⏳',waitB:'As soon as your partner opens the app, their phone sends the key to this device. If you have the recovery code, you can bring the messages back now.',
+     offT:'End-to-end encryption',offB:'It turns on by itself as soon as your partner opens the new version of the app.',
+     codeT:'Recovery code 🔑',codeB:'Your chat is now end-to-end encrypted. Keep this code somewhere safe (take a picture or write it down): if both of your phones are lost, it is the only way to get the messages back. Nobody else knows it, not even us.',
+     copy:'Copy code',copied:'Code copied ✅',done:'I saved it ✓',newCode:'Make a new recovery code',newQ:'The old code will stop working. Are you sure?',
+     enter:'I have the recovery code',enterT:'Bring back the messages',enterB:'Type the recovery code (24 letters and digits):',enterGo:'Bring them back',
+     bad:'That code isn’t right, please try again',back:'Messages are back 🔒',close:'OK',noRec:'There is no recovery code saved for this chat.',
+     mig:'Encrypting older messages… ',reset:'I don’t have the code, start a new key',
+     resetQ:'Older encrypted messages won’t be readable on this device. If your partner’s phone has the key, better wait for it. Start a new key anyway?',
+     nb:'New message 💬'},
+ tr:{lock:'🔒 Şifreli mesaj, anahtar bekleniyor',nokey:'Bir saniye, şifreleme hazırlanıyor… birazdan tekrar dene',menu:'Şifreleme',
+     onT:'Sohbetiniz uçtan uca şifreli 🔒',
+     onB:'Mesajlar, fotoğraflar, sesli mesajlar ve konumlar telefonlarınızdan çıkmadan şifrelenir. Sizden başka kimse okuyamaz, biz bile.',
+     waitT:'Şifreleme anahtarı bekleniyor ⏳',waitB:'Partnerin uygulamayı açar açmaz telefonu anahtarı bu cihaza gönderir. Kurtarma kodun varsa mesajları şimdi geri getirebilirsin.',
+     offT:'Uçtan uca şifreleme',offB:'Partnerin uygulamanın yeni sürümünü açtığında kendiliğinden açılır.',
+     codeT:'Kurtarma kodu 🔑',codeB:'Sohbetiniz artık uçtan uca şifreli. Bu kodu güvenli bir yerde sakla (fotoğrafını çek ya da yaz): iki telefon da kaybolursa mesajları geri getirmenin tek yolu bu. Senden başka kimse bilmiyor, biz bile.',
+     copy:'Kodu kopyala',copied:'Kod kopyalandı ✅',done:'Kaydettim ✓',newCode:'Yeni kurtarma kodu oluştur',newQ:'Eski kod artık çalışmayacak. Emin misin?',
+     enter:'Kurtarma kodum var',enterT:'Mesajları geri getir',enterB:'Kurtarma kodunu yaz (24 harf ve rakam):',enterGo:'Geri getir',
+     bad:'Kod doğru değil, tekrar dene',back:'Mesajlar geri geldi 🔒',close:'Tamam',noRec:'Bu sohbet için kayıtlı kurtarma kodu yok.',
+     mig:'Eski mesajlar şifreleniyor… ',reset:'Kodum yok, yeni anahtar başlat',
+     resetQ:'Eski şifreli mesajlar bu cihazda okunamayacak. Partnerinin telefonunda anahtar varsa onu beklemek daha iyi. Yine de yeni anahtar başlatılsın mı?',
+     nb:'Yeni mesaj 💬'}};
+const T=TT[LG==='en'||LG==='tr'?LG:'ar'];
+const te=new TextEncoder(),td=new TextDecoder();
+const b64=u=>{u=u instanceof Uint8Array?u:new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const ub64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const AL='abcdefghijkmnpqrstuvwxyz23456789',rid=n=>Array.from(rnd(n||10),x=>AL[x&31]).join('');
+const gcm=(iv,aad)=>aad?{name:'AES-GCM',iv,additionalData:te.encode(aad)}:{name:'AES-GCM',iv};
+const ROLES=['hassan','leen'];
+const log=(...a)=>{try{console.log('[e2e]',...a)}catch(x){}};
+
+/* ---- device storage ---- */
+const IDB={p:null,
+ open(){return this.p||(this.p=new Promise((res,rej)=>{const r=indexedDB.open(window.__e2eIdbName||'hk-e2e',1);r.onupgradeneeded=()=>{try{r.result.createObjectStore('kv')}catch(x){}};r.onsuccess=()=>res(r.result);r.onerror=()=>{this.p=null;rej(r.error)}}))},
+ async get(k){const d=await this.open();return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
+ async put(k,v){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}};
+const NB=(()=>{try{return window.__NATIVE&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.hke2e||null}catch(x){return null}})();
+const nat=(op,a)=>NB?Promise.resolve().then(()=>NB.postMessage(Object.assign({op},a||{}))).catch(()=>null):Promise.resolve(null);
+
+const st={dev:null,ring:{},keys:new Map(),cur:'',meta:null,rec:null,mig:null,devs:{},grants:{},cid:'',me:'',unsub:null,on:false,loaded:false,migRun:false,migN:0};
+let loadP=null;
+async function devInit(){let d=null;try{d=await IDB.get('dev')}catch(x){}
+ if(!d||!d.id||!d.priv||!d.pub){const kp=await S.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);d={id:rid(12),priv:kp.privateKey,pub:b64(await S.exportKey('raw',kp.publicKey)),t:Date.now()};await IDB.put('dev',d)}
+ return d}
+/* a chat key this device now holds: kept in IndexedDB and in the iPhone Keychain, before anything is encrypted with it */
+async function addKey(kid,raw,cid,fromNative){const key=await S.importKey('raw',raw,{name:'AES-GCM'},true,['encrypt','decrypt']);
+ st.keys.set(kid,key);st.ring[kid]={cid:cid||st.cid||'',key,t:Date.now()};await IDB.put('ring',st.ring);
+ if(!fromNative)await nat('put',{kid,raw:b64(raw),cid:cid||st.cid||''})}
+function load(){return loadP||(loadP=(async()=>{try{st.dev=await devInit();let r={};try{r=await IDB.get('ring')||{}}catch(x){}
+  st.ring=r;for(const k in r)if(r[k]&&r[k].key)st.keys.set(k,r[k].key);
+  const n=await nat('all');if(n&&n.keys)for(const k in n.keys){const v=n.keys[k];if(!st.keys.has(k)&&v&&v.raw)try{await addKey(k,ub64(v.raw),v.cid||'',true)}catch(x){}}
+  /* the iPhone app had keys only in IndexedDB (e.g. made before the Keychain bridge): copy them into the Keychain */
+  if(NB&&n&&n.keys)for(const [k,key] of st.keys)if(!n.keys[k])try{await nat('put',{kid:k,raw:b64(await S.exportKey('raw',key)),cid:(st.ring[k]||{}).cid||''})}catch(x){}
+  st.loaded=true}catch(x){log('load',x);st.loaded=!!st.dev}})())}
+
+/* ---- primitives ---- */
+async function sealObj(obj,aad){const key=st.keys.get(st.cur);if(!key)throw new Error('e2e-nokey');const iv=rnd(12);
+ const c=await S.encrypt(gcm(iv,aad),key,te.encode(JSON.stringify(obj)));return {v:1,k:st.cur,i:b64(iv),c:b64(c)}}
+async function openObj(e,aad){const key=st.keys.get(e&&e.k);if(!key)throw new Error('e2e-nokey');
+ const p=await S.decrypt(gcm(ub64(e.i),aad),key,ub64(e.c));return JSON.parse(td.decode(p))}
+const isS=s=>typeof s==='string'&&s.slice(0,5)==='hke1:';
+async function sealS(str,aad){const key=st.keys.get(st.cur);if(!key)throw new Error('e2e-nokey');const iv=rnd(12);
+ const c=await S.encrypt(gcm(iv,aad),key,te.encode(String(str)));return 'hke1:'+st.cur+':'+b64(iv)+':'+b64(c)}
+async function openS(s,aad){if(!isS(s))return s;const p=s.split(':');const key=st.keys.get(p[1]);if(!key)throw new Error('e2e-nokey');
+ return td.decode(await S.decrypt(gcm(ub64(p[2]),aad),key,ub64(p[3])))}
+const MAG=[72,75,69,49];// "HKE1"
+function isEncBuf(u){u=u instanceof Uint8Array?u:new Uint8Array(u);return u.length>18&&u[0]===MAG[0]&&u[1]===MAG[1]&&u[2]===MAG[2]&&u[3]===MAG[3]}
+async function sealBuf(buf){const key=st.keys.get(st.cur);if(!key)throw new Error('e2e-nokey');const iv=rnd(12),kb=te.encode(st.cur);
+ const c=new Uint8Array(await S.encrypt({name:'AES-GCM',iv},key,buf));const out=new Uint8Array(5+kb.length+12+c.length);
+ out.set(MAG,0);out[4]=kb.length;out.set(kb,5);out.set(iv,5+kb.length);out.set(c,17+kb.length);return out}
+async function openBuf(buf){const u=buf instanceof Uint8Array?buf:new Uint8Array(buf);if(!isEncBuf(u))return u;const n=u[4],kid=td.decode(u.subarray(5,5+n));
+ const key=st.keys.get(kid);if(!key)throw new Error('e2e-nokey');return new Uint8Array(await S.decrypt({name:'AES-GCM',iv:u.subarray(5+n,17+n)},key,u.subarray(17+n)))}
+
+/* ---- keys between devices ---- */
+async function grantKey(kid,from,peerPub,toId,salt){const peer=await S.importKey('raw',ub64(peerPub),{name:'ECDH',namedCurve:'P-256'},false,[]);
+ const bits=await S.deriveBits({name:'ECDH',public:peer},st.dev.priv,256);const hk=await S.importKey('raw',bits,'HKDF',false,['deriveKey']);
+ return S.deriveKey({name:'HKDF',hash:'SHA-256',salt:te.encode(salt),info:te.encode('hk-e2e-grant|'+toId)},hk,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function giveTo(d,kid){const key=st.keys.get(kid);if(!key)return;const raw=new Uint8Array(await S.exportKey('raw',key));
+ const wk=await grantKey(kid,st.dev.id,d.pub,d.id,kid);const iv=rnd(12);
+ const w=await S.encrypt(gcm(iv,'g|'+d.id+'|'+kid),wk,raw);
+ await DB().doc('e2e/g_'+d.id+'_'+kid).set({kid,to:d.id,from:st.dev.id,fpub:st.dev.pub,iv:b64(iv),w:b64(w),t:Date.now()});log('gave',kid,'to',d.id,d.role)}
+async function takeGrant(g){const wk=await grantKey(g.kid,g.from,g.fpub,st.dev.id,g.kid);
+ const raw=new Uint8Array(await S.decrypt(gcm(ub64(g.iv),'g|'+st.dev.id+'|'+g.kid),wk,ub64(g.w)));if(raw.length!==32)throw new Error('len');
+ await addKey(g.kid,raw,st.cid);log('took',g.kid,'from',g.from)}
+
+/* ---- recovery code: 24 characters of Crockford base32 = 120 bits ---- */
+const CR='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const codeNorm=s=>String(s||'').toUpperCase().replace(/[OØ]/g,'0').replace(/[IL]/g,'1').replace(/U/g,'V').replace(/[^0-9A-Z]/g,'');
+const codeFmt=c=>c.replace(/(.{4})(?=.)/g,'$1-');
+async function recKey(code,salt,it){const km=await S.importKey('raw',te.encode(codeNorm(code)),'PBKDF2',false,['deriveKey']);
+ return S.deriveKey({name:'PBKDF2',salt,iterations:it,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function recMake(){const kid=st.cur,key=st.keys.get(kid);if(!key)throw new Error('e2e-nokey');
+ const code=Array.from(rnd(24),x=>CR[x&31]).join(''),salt=rnd(16),it=210000,iv=rnd(12);
+ const k=await recKey(code,salt,it),w=await S.encrypt(gcm(iv,'rec|'+kid),k,await S.exportKey('raw',key));
+ const d={kid,salt:b64(salt),it,iv:b64(iv),w:b64(w),t:Date.now(),by:ME()};await DB().doc('e2e/rec').set(d);st.rec=d;return code}
+async function recUse(code){const r=st.rec;if(!r||codeNorm(code).length!==24)return false;
+ try{const k=await recKey(code,ub64(r.salt),r.it||210000);const raw=new Uint8Array(await S.decrypt(gcm(ub64(r.iv),'rec|'+r.kid),k,ub64(r.w)));
+  await addKey(r.kid,raw,st.cid);kick();redraw();return true}catch(x){return false}}
+
+/* ---- the couple's state: one listener on e2e/, then step() decides what this device should do ---- */
+let stepBusy=false,stepAgain=false,kickT=0;
+function kick(){clearTimeout(kickT);kickT=setTimeout(step,60)}
+function onDocs(docs){const devs={},grants={};let meta=null,rec=null,mig=null;
+ docs.forEach(d=>{const id=d.id||'';if(id.startsWith('dev_'))devs[id.slice(4)]={...d,id:id.slice(4)};else if(id.startsWith('g_'))grants[id.slice(2)]=d;
+  else if(id==='meta')meta=d;else if(id==='rec')rec=d;else if(id==='mig')mig=d});
+ st.devs=devs;st.grants=grants;st.meta=meta&&meta.kid?meta:null;st.rec=rec&&rec.kid?rec:null;st.mig=mig;
+ if(st.meta)st.cur=st.meta.kid;const was=st.on;st.on=!!st.meta;if(st.on!==was)redraw();kick()}
+async function step(){if(stepBusy){stepAgain=true;return}stepBusy=true;
+ try{do{stepAgain=false;await stepOnce()}while(stepAgain)}catch(x){log('step',x)}finally{stepBusy=false}}
+async function stepOnce(){const db=DB(),me=ME();if(!db||!me||!st.dev||!st.cid)return;
+ const mine=st.devs[st.dev.id],has=[...st.keys.keys()].filter(k=>{const r=st.ring[k]||{};return !r.cid||r.cid===st.cid}).sort();
+ /* 1. this device is listed, with its role and the keys it holds */
+ if(!mine||mine.pub!==st.dev.pub||mine.role!==me||String(mine.has||'')!==has.join(',')){
+  await db.doc('e2e/dev_'+st.dev.id).set({pub:st.dev.pub,role:me,plat:NB?'ios':window.__NATIVE?'app':'web',t:Date.now(),has:has.join(','),v:1});return}
+ /* 2. no chat key yet: the first device that sees both partners on a new version makes it */
+ if(!st.meta){const roles=new Set(Object.values(st.devs).map(d=>d.role));if(!ROLES.every(r=>roles.has(r)))return;
+  if(!window.__e2eCreate)return;
+  const kid='k'+rid(8),raw=rnd(32);await addKey(kid,raw,st.cid);
+  for(const d of Object.values(st.devs))if(d.id!==st.dev.id&&ROLES.includes(d.role)&&d.pub)try{await giveTo(d,kid)}catch(x){log('give',x)}
+  let other=null;try{other=await window.__e2eCreate('e2e/meta',{kid,by:st.dev.id,t:Date.now()})}catch(x){log('create',x);return}
+  if(other&&other.kid&&other.kid!==kid){/* the partner's phone was first: forget ours */st.keys.delete(kid);delete st.ring[kid];try{await IDB.put('ring',st.ring);await nat('del',{kid})}catch(x){}return}
+  st.meta={kid,by:st.dev.id};st.cur=kid;st.on=true;redraw();
+  try{const code=await recMake();showCode(code,true)}catch(x){log('rec',x)}
+  return}
+ /* 3. the key is somewhere else: take the grant made for this device */
+ if(!st.keys.has(st.cur)){const g=st.grants[st.dev.id+'_'+st.cur];if(g){try{await takeGrant(g);redraw();stepAgain=true}catch(x){log('grant',x)}}return}
+ /* 4. hand the key to every device of ours that doesn't have it yet */
+ for(const d of Object.values(st.devs)){if(d.id===st.dev.id||!ROLES.includes(d.role)||!d.pub)continue;
+  for(const kid of has){if(st.grants[d.id+'_'+kid]||String(d.has||'').split(',').includes(kid))continue;
+   try{await giveTo(d,kid)}catch(x){log('give',x)}}}
+ /* 5. old messages: once both partners hold the key and a recovery code exists */
+ if(!st.rec&&st.meta.by===st.dev.id){try{const code=await recMake();showCode(code,true)}catch(x){}}
+ const both=ROLES.every(r=>Object.values(st.devs).some(d=>d.role===r&&String(d.has||'').split(',').includes(st.cur)));
+ if(both&&st.rec&&!(st.mig&&st.mig.done))migrate();if(both&&!filesTried){filesTried=true;setTimeout(ownFiles,20000)}}
+
+/* ---- messages ---- */
+const SF=['text','img','reply','loc','aname'];
+const aadM=m=>'m|'+(m.by||'')+'|'+(m.cid||'');
+const blank=f=>f==='reply'||f==='loc'?null:'';
+/* what goes to Firestore for a new message (m stays as it is for the screen) */
+async function out(m){if(!st.on)return m;if(!st.keys.has(st.cur))throw Object.assign(new Error(T.nokey),{e2e:1});
+ const sec={},o={...m};SF.forEach(f=>{if(m[f]!=null&&m[f]!==''){sec[f]=m[f]}if(f in o)o[f]=blank(f)});
+ if(!('text' in o))o.text='';o.e=await sealObj(sec,aadM(m));return o}
+/* fields for an update that changes secret fields of a message already sent (edit) */
+async function patch(m,ch){if(!st.on||!m)return ch;if(!st.keys.has(st.cur))throw Object.assign(new Error(T.nokey),{e2e:1});
+ const sec={};SF.forEach(f=>{const v=f in ch?ch[f]:m[f];if(v!=null&&v!=='')sec[f]=v});
+ const o={...ch};SF.forEach(f=>{if(f in o)o[f]=blank(f)});o.text='';o.e=await sealObj(sec,aadM(m));return o}
+const reactS=(v,id,who)=>st.on&&v&&st.keys.has(st.cur)?sealS(v,'r|'+id+'|'+who):Promise.resolve(v);
+const cache=new Map(),rcache=new Map();
+function need(docs){return docs.some(d=>d&&(d.e||(d.react&&Object.values(d.react).some(isS))))}
+/* decrypt a list of chat docs in place (the rest of the chat code then reads m.text etc. as before) */
+async function inn(docs){if(!loadP)load();await loadP;
+ await Promise.all(docs.map(async d=>{if(!d)return;
+  if(d.e&&d.e.c){const ck=d.e.i+'|'+aadM(d);const c=cache.get(d.id);
+   if(c&&c.i===ck)Object.assign(d,c.p);
+   else try{const p=await openObj(d.e,aadM(d));const q={};SF.forEach(f=>{if(p[f]!=null)q[f]=p[f]});cache.set(d.id,{i:ck,p:q});Object.assign(d,q)}
+   catch(x){d._lock=1;if(!d.del)d.text=T.lock}}
+  if(d.react)for(const w in d.react){const v=d.react[w];if(!isS(v))continue;const c=rcache.get(v);
+   if(c!=null){d.react[w]=c;continue}try{const p=await openS(v,'r|'+d.id+'|'+w);rcache.set(v,p);d.react[w]=p}catch(x){d.react[w]=''}}}));
+ return docs}
+
+/* ---- old messages: encrypted in place by one device (a lease in e2e/mig, 3 minutes), each one checked by decrypting it
+   before it is written. At most CAP writes a day per couple: the Firebase project is on the free plan (20 000 writes a day
+   for the whole app), so a long history is done over a few days. Pages are read with t >= the last one (two messages
+   with the same millisecond are never skipped); messages already encrypted cost no write. ---- */
+const CAP=1500,PAGE=150,sleep=ms=>new Promise(r=>setTimeout(r,ms));let migAfter=0;
+async function migrate(){if(st.migRun||!window.__e2ePage||!window.__e2eBatch||Date.now()<migAfter)return;const db=DB(),now=Date.now(),m=st.mig||{},cid0=st.cid;
+ if(m.dev&&m.dev!==st.dev.id&&now-(m.t||0)<180000)return;
+ const day=new Date().toISOString().slice(0,10);let dn=m.day===day?(m.dn||0):0;if(dn>=CAP)return;
+ st.migRun=true;let n=m.n||0,cur=m.c||0;
+ const save=done=>db.doc('e2e/mig').set({dev:st.dev.id,t:Date.now(),n,c:cur,day,dn,...(done?{done:1}:{})});
+ try{await save(false);
+  for(;;){if(st.cid!==cid0||!st.keys.has(st.cur))break;
+   const page=await window.__e2ePage('chat',cur,PAGE),ups=[];let w=0;
+   for(const d of page){cur=Math.max(cur,d.t||0);if(d.del)continue;const up={};
+    if(!d.e&&SF.some(f=>d[f]!=null&&d[f]!=='')){const sec={};SF.forEach(f=>{if(d[f]!=null&&d[f]!=='')sec[f]=d[f]});
+     const e=await sealObj(sec,aadM(d)),back=await openObj(e,aadM(d));if(JSON.stringify(back)!==JSON.stringify(sec))throw new Error('verify');
+     up.e=e;SF.forEach(f=>{if(f in d)up[f]=blank(f)});if(!('text' in up))up.text=''}
+    if(d.react)for(const k in d.react){const v=d.react[k];if(v&&!isS(v))up['react.'+k]=await sealS(v,'r|'+d.id+'|'+k)}
+    if(d.imgId&&!d.ik&&!d.ifile){try{w+=await sealImg(d.imgId)}catch(x){log('mig img',x)}}
+    if(d.aud&&!d.al&&d.parts>0){try{const np=await sealAudio(d.aud,d.parts);if(np){w+=np;if(np!==d.parts)up.parts=np}}catch(x){log('mig aud',x)}}
+    if(!Object.keys(up).length)continue;
+    if(JSON.stringify(up).length>950000){log('mig too big',d.id);continue}
+    ups.push({id:d.id,up})}
+   /* Firestore takes at most ~10 MB in one request: several smaller batches */
+   for(let i=0,sz=0,b=[];i<=ups.length;i++){const u=ups[i];const z=u?JSON.stringify(u.up).length:0;
+    if(b.length&&(!u||sz+z>3e6||b.length>=100)){await window.__e2eBatch('chat',b);w+=b.length;n+=b.length;b=[];sz=0}if(u){b.push(u);sz+=z}}
+   dn+=w;st.migN=n;const last=page.length<PAGE;await save(last);redraw();
+   if(last||dn>=CAP)break;await sleep(1200)}}
+ catch(x){log('migrate',x)}finally{st.migRun=false;migAfter=Date.now()+60000;redraw()}}
+/* a photo kept in a Firestore document as a data: URL (partner on the web app) */
+async function sealImg(id){const db=DB(),s=await db.doc('chatimg/'+id).get(),d=s&&s.exists&&s.data();if(!d||!d.data||isB(d.data))return 0;
+ const e=await dataOut(d.data);if(!isB(e)||await dataIn(e)!==d.data)throw new Error('verify');await db.doc('chatimg/'+id).set({...d,data:e});return 1}
+/* a voice note kept in Firestore in parts */
+async function sealAudio(id,parts){const db=DB(),ps=await Promise.all([...Array(parts)].map((_,i)=>db.doc('chataudio/'+(i?id+'_'+i:id)).get()));
+ if(!ps.every(x=>x&&x.exists))return 0;const vals=ps.map(x=>x.data().data);if(vals.some(isB))return 0;const data=vals.join('');
+ const out=await audOut(data);if(await audIn(out)!==data)throw new Error('verify');
+ for(let i=out.length-1;i>=0;i--)await db.doc('chataudio/'+(i?id+'_'+i:id)).set({data:out[i],i,n:out.length});
+ for(let i=out.length;i<parts;i++)try{await db.doc('chataudio/'+id+'_'+i).delete()}catch(x){}
+ return out.length}
+/* old videos / audio files that stay on the server for good (sent before the courier existed): each phone re-sends its
+   own ones encrypted, points the message at the new copy and asks the server to delete the plain one (/vid/del) */
+let filesRun=false,filesTried=false;
+async function ownFiles(){const me=ME(),db=DB(),P=window.__PUSH_URL||'',fk='hk-e2e-files-'+st.cid;if(filesRun||!me||!db||!P||!st.keys.has(st.cur))return;
+ try{if(localStorage.getItem(fk)==='1')return}catch(x){}filesRun=true;
+ try{const tok=window.__idToken?await window.__idToken():'';if(!tok)return;const H=window.__hkMedia;let left=0;
+  for(const f of ['vid','afile']){const sn=await db.collection('chat').where(f,'>','').get();
+   for(const x of sn.docs){const m={...x.data(),id:x.id},old=m[f];if(m.by!==me||m.del||m.ex||!old||old==='local'||/^t/.test(old))continue;
+    try{const r=await fetch(P+'/vid/'+encodeURIComponent(old));if(r.status===404)continue;if(!r.ok){left++;continue}
+     const b=await r.blob();if(magic(new Uint8Array(await b.slice(0,4).arrayBuffer())))continue;const ty=String(b.type||(f==='vid'?m.vt:m.at)||(f==='vid'?'video/mp4':'audio/mp4')).split(';')[0];
+     const u=await fetch(P+'/vid',{method:'POST',headers:{'Authorization':'Bearer '+tok,'content-type':ty},body:await blobOut(b)});if(!u.ok){left++;continue}
+     const nid=(await u.json()).id;if(!nid){left++;continue}
+     try{if(H&&H.ok&&H.ok())await H.put(nid,b,ty)}catch(y){}
+     await db.collection('chat').doc(m.id).update({[f]:nid,ex:1});
+     await fetch(P+'/vid/del',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({id:old})}).catch(()=>{});
+     await sleep(800)}catch(y){left++;log('file',y)}}}
+  if(!left)try{localStorage.setItem(fk,'1')}catch(x){}}
+ catch(x){log('files',x)}finally{filesRun=false}}
+/* live location (chatmeta/live_<role>): the position travels as p = 'hke1:…' (also written by the iPhone app in the
+   background, HKLoc.swift), additional data 'live|<role>' */
+async function liveOut(doc,role){if(!st.on||!st.keys.has(st.cur)||doc.lat==null)return doc;const o={...doc};
+ o.p=await sealS(JSON.stringify({lat:doc.lat,lng:doc.lng,acc:doc.acc||0}),'live|'+role);delete o.lat;delete o.lng;delete o.acc;return o}
+const pcache=new Map();
+function liveNeed(docs){return docs.some(d=>d&&/^live_/.test(d.id||'')&&isS(d.p))}
+async function liveIn(docs){if(!loadP)load();await loadP;
+ await Promise.all(docs.map(async d=>{if(!d||!/^live_/.test(d.id||'')||!isS(d.p))return;let v=pcache.get(d.p);
+  if(!v)try{v=JSON.parse(await openS(d.p,'live|'+d.id.slice(5)));pcache.set(d.p,v);if(pcache.size>50)pcache.delete(pcache.keys().next().value)}catch(x){return}
+  d.lat=v.lat;d.lng=v.lng;d.acc=v.acc}));return docs}
+/* signing out: the chat keys leave this device (they come back from the partner's phone, or with the recovery code) */
+async function wipe(){try{st.keys.clear();st.ring={};await IDB.put('ring',{})}catch(x){}try{await nat('wipe')}catch(x){}}
+
+/* ---- media: photos / voice notes in Firestore, files through the courier ---- */
+const BY=()=>window.__e2eBytes,isB=v=>!!(v&&typeof v.toUint8Array==='function');
+async function dataOut(s){if(!st.on||!st.keys.has(st.cur)||!BY())return s;return BY().from(await sealBuf(te.encode(String(s))))}
+async function dataIn(v){if(!isB(v))return v;if(!loadP)load();await loadP;return td.decode(await openBuf(v.toUint8Array()))}
+/* a voice note: encrypted whole, then cut into parts that fit a Firestore document */
+async function audOut(s){const u=await sealBuf(te.encode(String(s))),CH=900000,out=[];for(let o=0;o<u.length;o+=CH)out.push(BY().from(u.subarray(o,o+CH)));return out}
+async function audIn(vals){if(!vals.some(isB))return vals.map(v=>v==null?'':String(v)).join('');if(!loadP)load();await loadP;
+ const us=vals.map(v=>isB(v)?v.toUint8Array():te.encode(String(v||''))),n=us.reduce((a,u)=>a+u.length,0),all=new Uint8Array(n);let o=0;us.forEach(u=>{all.set(u,o);o+=u.length});
+ return td.decode(await openBuf(all))}
+async function blobOut(blob){if(!st.on||!st.keys.has(st.cur)||!blob)return blob;const u=await sealBuf(await blob.arrayBuffer());return new Blob([u],{type:blob.type||'application/octet-stream'})}
+const magic=h=>h.length>=4&&h[0]===MAG[0]&&h[1]===MAG[1]&&h[2]===MAG[2]&&h[3]===MAG[3];
+async function blobIn(blob,type){if(!blob||blob.size<20)return blob;const head=new Uint8Array(await blob.slice(0,4).arrayBuffer());if(!magic(head))return blob;
+ if(!loadP)load();await loadP;return new Blob([await openBuf(await blob.arrayBuffer())],{type:type||blob.type||''})}
+/* a courier URL the page can play / show: decrypted into a blob: URL when needed (kept per id) */
+const urlMemo=new Map();
+function plainUrl(url,type){if(!url||!/^https?:/.test(url))return Promise.resolve(url);if(urlMemo.has(url))return urlMemo.get(url);
+ const p=(async()=>{const r=await fetch(url);if(!r.ok)throw new Error('http '+r.status);const b=await r.blob();const head=new Uint8Array(await b.slice(0,4).arrayBuffer());
+  if(!magic(head))return url;
+  return URL.createObjectURL(await blobIn(b,type||r.headers.get('content-type')||''))})();
+ urlMemo.set(url,p);p.catch(()=>urlMemo.delete(url));return p}
+
+/* ---- screens ---- */
+function css(){if(document.getElementById('e2ecss'))return;const s=document.createElement('style');s.id='e2ecss';s.textContent=
+ '.e2ev{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:22px;background:rgba(8,6,20,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:e2ein .22s ease-out}'+
+ '@keyframes e2ein{from{opacity:0}}.e2ec{width:100%;max-width:400px;background:var(--card);color:var(--ink);border-radius:24px;padding:22px 20px 18px;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:e2eup .28s cubic-bezier(.2,.85,.25,1)}'+
+ '@keyframes e2eup{from{transform:translateY(24px) scale(.97);opacity:0}}.e2ec h3{margin:0 0 8px;font-size:19px}.e2ec p{margin:0 0 14px;color:var(--mute);font-size:15px;line-height:1.7}'+
+ '.e2ecode{direction:ltr;text-align:center;font:800 21px/1.5 ui-monospace,Menlo,monospace;letter-spacing:1px;background:var(--soft);border:1.5px dashed var(--line);border-radius:16px;padding:14px 8px;margin:0 0 14px;user-select:all;-webkit-user-select:all;word-break:break-all}'+
+ '.e2ec input{width:100%;box-sizing:border-box;direction:ltr;text-align:center;font:700 18px ui-monospace,Menlo,monospace;letter-spacing:1px;height:50px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);margin:0 0 12px;text-transform:uppercase}'+
+ '.e2eb{display:flex;flex-direction:column;gap:8px}.e2eb button{height:48px;border-radius:14px;border:0;font:inherit;font-weight:800;font-size:16px;background:var(--soft);color:var(--ink)}'+
+ '.e2eb button.pr{background:var(--rose);color:var(--on)}.e2eb button.ln{background:none;height:38px;color:var(--mute);font-size:14px;text-decoration:underline}.e2ec .e2em{font-size:13px;color:var(--mute);margin:-6px 0 12px}';
+ document.head.appendChild(s)}
+let box=null;
+function sheet(html,wire){css();close();box=document.createElement('div');box.className='e2ev';box.innerHTML='<div class="e2ec" role="dialog" aria-modal="true">'+html+'</div>';
+ box.addEventListener('click',e=>{if(e.target===box&&!box._sticky)close()});document.body.appendChild(box);try{wire&&wire(box)}catch(x){log(x)}return box}
+function close(){if(box){try{box.remove()}catch(x){}box=null}}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const toast=t=>{try{A().toast(t)}catch(x){}};
+function showCode(code,first){const b=sheet('<h3>'+esc(T.codeT)+'</h3><p>'+esc(T.codeB)+'</p><div class="e2ecode">'+esc(codeFmt(code))+'</div><div class="e2eb"><button type="button" data-a="copy">'+esc(T.copy)+'</button><button type="button" class="pr" data-a="ok">'+esc(T.done)+'</button></div>',b=>{
+  b.querySelector('[data-a=copy]').onclick=async()=>{try{await navigator.clipboard.writeText(codeFmt(code));toast(T.copied)}catch(x){toast(codeFmt(code))}};
+  b.querySelector('[data-a=ok]').onclick=close});if(first)b._sticky=true}
+function showEnter(){sheet('<h3>'+esc(T.enterT)+'</h3><p>'+esc(T.enterB)+'</p><input type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"><div class="e2eb"><button type="button" class="pr" data-a="go">'+esc(T.enterGo)+'</button><button type="button" data-a="x">'+esc(T.close)+'</button></div>',b=>{
+  const i=b.querySelector('input'),go=b.querySelector('[data-a=go]');
+  go.onclick=async()=>{if(!st.rec){toast(T.noRec);return}go.disabled=true;const ok=await recUse(i.value);go.disabled=false;if(ok){close();toast(T.back)}else toast(T.bad)};
+  b.querySelector('[data-a=x]').onclick=close;setTimeout(()=>{try{i.focus()}catch(x){}},250)})}
+function showInfo(){const ready=st.on&&st.keys.has(st.cur);
+ const t=!st.on?T.offT:ready?T.onT:T.waitT,p=!st.on?T.offB:ready?T.onB:T.waitB;
+ const mg=st.migRun?'<div class="e2em">'+esc(T.mig)+st.migN+'</div>':'';
+ const btn=ready?'<button type="button" data-a="new">'+esc(T.newCode)+'</button>':st.on?'<button type="button" class="pr" data-a="enter">'+esc(T.enter)+'</button><button type="button" class="ln" data-a="reset">'+esc(T.reset)+'</button>':'';
+ sheet('<h3>'+esc(t)+'</h3><p>'+esc(p)+'</p>'+mg+'<div class="e2eb">'+btn+'<button type="button"'+(ready||!st.on?' class="pr"':'')+' data-a="x">'+esc(T.close)+'</button></div>',b=>{
+  const q=s=>b.querySelector('[data-a='+s+']');q('x').onclick=close;
+  if(q('new'))q('new').onclick=async()=>{if(!confirm(T.newQ))return;try{const c=await recMake();showCode(c,false)}catch(x){toast(T.nokey)}};
+  if(q('enter'))q('enter').onclick=showEnter;
+  if(q('reset'))q('reset').onclick=()=>{if(confirm(T.resetQ))resetKey()}})}
+/* nobody can hand over the old key (both phones lost) and there is no code: a new key for new messages */
+async function resetKey(){try{const kid='k'+rid(8),raw=rnd(32);await addKey(kid,raw,st.cid);
+ await DB().doc('e2e/meta').set({kid,by:st.dev.id,t:Date.now(),prev:st.cur||''});st.cur=kid;st.meta={kid,by:st.dev.id};
+ const code=await recMake();showCode(code,true);kick()}catch(x){log('reset',x);toast(T.nokey)}}
+/* chat menu: 🛡️ Encryption, under "secret chat" */
+function menu(){const sec=document.getElementById('chsec');if(!sec||document.getElementById('che2e'))return;const b=document.createElement('button');b.type='button';b.id='che2e';b.setAttribute('role','menuitem');
+ b.innerHTML='<i>🛡️</i><span>'+esc(T.menu)+'</span>';sec.insertAdjacentElement('afterend',b);
+ b.addEventListener('click',()=>{try{const dd=document.getElementById('chdd');if(dd)dd.hidden=true;const mb=document.getElementById('chmore');if(mb)mb.setAttribute('aria-expanded','false')}catch(x){}showInfo()})}
+let drawT=0;function redraw(){clearTimeout(drawT);drawT=setTimeout(()=>{try{window.__hkChatRedraw&&window.__hkChatRedraw()}catch(x){}},80)}
+
+/* ---- start for the couple that is open ---- */
+function begin(){const cid=CID(),me=ME(),db=DB();if(!cid||!me||!db||!db.collection)return;if(st.cid===cid&&st.me===me&&st.unsub)return;
+ try{st.unsub&&st.unsub()}catch(x){}st.cid=cid;st.me=me;st.meta=null;st.on=false;st.devs={};st.grants={};
+ load().then(()=>{if(st.cid!==cid)return;try{st.unsub=db.collection('e2e').onSnapshot(s=>onDocs(s.docs.map(d=>({...d.data(),id:d.id}))),e=>log('listen',e&&e.code))}catch(x){log('listen',x)}});menu()}
+setInterval(begin,700);setTimeout(begin,50);setTimeout(load,0);
+document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#chmore'))setTimeout(menu,0)},true);
+
+window.__e2e={on:()=>st.on,ready:()=>st.on&&st.keys.has(st.cur),kid:()=>st.on&&st.keys.has(st.cur)?st.cur:'',out,patch,need,inn,reactS,sealS,openS,isS,dataOut,dataIn,audOut,audIn,blobOut,blobIn,plainUrl,liveOut,liveNeed,liveIn,wipe,
+ nb:l=>(TT[l==='en'||l==='tr'?l:'ar']||TT.ar).nb,T,show:showInfo,load,useCode:recUse,state:()=>({on:st.on,cur:st.cur,keys:[...st.keys.keys()],dev:st.dev&&st.dev.id,devs:Object.keys(st.devs).length,mig:st.mig})};
 })();
 
 /* ---------- Auto-save received chat media to the phone (store app only) ----------
@@ -6049,7 +6410,7 @@ window.__socialFirstName=()=>{try{const n=(window.__fb&&window.__fb.auth.current
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,deleteUser,signOut,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,GoogleAuthProvider,OAuthProvider,signInWithCredential,signInWithPopup,reauthenticateWithCredential,reauthenticateWithPopup,revokeAccessToken} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {initializeFirestore,getFirestore,persistentLocalCache,terminate,collection,doc,getDoc,getDocs,onSnapshot,setDoc,updateDoc,deleteDoc,addDoc,query,orderBy,limitToLast,where} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {initializeFirestore,getFirestore,persistentLocalCache,terminate,collection,doc,getDoc,getDocs,onSnapshot,setDoc,updateDoc,deleteDoc,addDoc,query,orderBy,limitToLast,where,limit,runTransaction,writeBatch,Bytes} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const firebaseConfig={
   apiKey:"AIzaSyCgwIW5RBVR1dRdBviCg5We6g1vCsP8Jgg",
   authDomain:"hikayatna-app.firebaseapp.com",
@@ -6076,8 +6437,13 @@ const mkCol=(r,q)=>({get:()=>getDocs(q||r).then(s=>({docs:s.docs.map(d=>({id:d.i
  onSnapshot:(n,e)=>onSnapshot(q||r,{includeMetadataChanges:true},s=>n({docs:s.docs.map(d=>({id:d.id,data:()=>d.data(),pending:d.metadata.hasPendingWrites})),metadata:s.metadata}),e)});
 const db={uid:null,base:'',collection:p=>mkCol(collection(fs,db.base+p)),doc:p=>mkDoc(doc(fs,db.base+p))};window.__rootCol=p=>mkCol(collection(fs,p));window.__rootDoc=p=>mkDoc(doc(fs,p));
 window.__coupleApi={watch:cb=>onSnapshot(doc(fs,'couples',db.base.split('/')[1]),x=>cb(x.data()),()=>{}),set:d=>authed.then(()=>updateDoc(doc(fs,'couples',db.base.split('/')[1]),d))};
+/* chat encryption (e2e.js) needs a few Firestore tools the wrapper above doesn't have */
+window.__e2eCreate=async(p,d)=>{await authed;const r=doc(fs,db.base+p);return runTransaction(fs,async tx=>{const s=await tx.get(r);if(s.exists())return s.data();tx.set(r,d);return null})};
+window.__e2eBatch=async(c,ups)=>{await authed;const b=writeBatch(fs);ups.forEach(u=>b.update(doc(fs,db.base+c+'/'+u.id),u.up));await b.commit()};
+window.__e2ePage=(c,after,n)=>getDocs(query(collection(fs,db.base+c),where('t','>=',after),orderBy('t'),limit(n))).then(s=>s.docs.map(d=>({...d.data(),id:d.id})));
+window.__e2eBytes={from:u=>Bytes.fromUint8Array(u),is:v=>v instanceof Bytes};
 const L=document.getElementById('login'),err=document.getElementById('l-err');
-window.__logout=()=>Promise.resolve(window.__socialSignOut&&window.__socialSignOut()).then(()=>signOut(auth)).then(()=>{try{localStorage.removeItem('hl-couple');localStorage.removeItem('hl-me-cache');localStorage.removeItem('hk-last')}catch(x){}location.reload()});
+window.__logout=()=>Promise.race([Promise.resolve(window.__e2e&&window.__e2e.wipe()).catch(()=>{}),new Promise(r=>setTimeout(r,800))]).then(()=>window.__socialSignOut&&window.__socialSignOut()).then(()=>signOut(auth)).then(()=>{try{localStorage.removeItem('hl-couple');localStorage.removeItem('hl-me-cache');localStorage.removeItem('hk-last')}catch(x){}location.reload()});
 let ready=false;
 
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');

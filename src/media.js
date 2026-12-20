@@ -55,6 +55,9 @@ async function put(k,blob,type){if(!ok()||!k||!blob)return;if(idx[k])return;cons
 async function drop(k){if(!idx[k])return;const name=idx[k];delete idx[k];save();try{await PL().Filesystem.deleteFile({path:FOLD+'/'+name,directory:DIR})}catch(x){}}
 const blobOf=async k=>(await fetch(src(k))).blob();
 async function token(){try{return window.__idToken?await window.__idToken():''}catch(x){return ''}}
+/* chat files are encrypted before they reach the courier (e2e.js); album photos are not part of the chat */
+const E2=()=>window.__e2e||null;
+const encUp=async b=>{const E=E2();return E&&E.ready()?E.blobOut(b):b};
 async function upload(blob,type){const tok=await token();const r=await fetch(PUSH()+'/vid?tmp=1',{method:'POST',headers:{'Authorization':'Bearer '+tok,'content-type':String(type||blob.type||'application/octet-stream').split(';')[0].trim()},body:blob});if(!r.ok)throw new Error(r.status===413?'size':'http');return (await r.json()).id}
 async function done(cid){if(!/^t/.test(cid||''))return;try{const tok=await token();if(!tok)return;
  await fetch(PUSH()+'/vid/done',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({id:cid})})}catch(x){}}
@@ -71,7 +74,7 @@ function ensure(k,cid,type,mine,noReq){if(!ok()||!k||k==='local')return Promise.
  if(gone[cid]){if(!noReq)request(k,type);return Promise.resolve(null)}
  return inflight[k]||(inflight[k]=(async()=>{try{const r=await fetch(SRV(cid));
    if(r.status===404){gone[cid]=Date.now();save();if(!noReq)request(k,type);return null}if(!r.ok)return null;
-   const ty=type||r.headers.get('content-type')||'',b=await r.blob();await put(k,b,ty);
+   const ty=type||r.headers.get('content-type')||'';let b=await r.blob();if(E2())b=await E2().blobIn(b,ty);await put(k,b,ty);
    if(k[0]==='p'){const th=await mkThumb(b);if(th)await put('q'+k.slice(1),th,'image/jpeg')}
    else if(/^image\//.test(ty)&&k[0]!=='q'&&k[0]!=='r'&&!idx['r'+k]){const th=await mkPrev(b);if(th)await put('r'+k,th,'image/jpeg')}
    if(!mine)done(cid);return fileUri(k)}catch(x){console.warn('hkmedia',x);return null}finally{delete inflight[k]}})())}
@@ -88,26 +91,26 @@ const thumb=m=>{const k=imgK(m);if(k&&base&&idx['r'+k])return src('r'+k);return 
 async function fullUrl(m,kind,me){const k=kind==='a'?audK(m):imgK(m);if(!k)return '';
  if(idx[k]){await getBase();return src(k)}
  const loc=kind==='a'?audLoc(m):imgLoc(m),cid=kind==='a'?(m.al?m.aud:''):(m.ifile||'');
- if(!ok()){return cid?SRV(cid):''}
+ if(!ok()){return cid?(E2()?E2().plainUrl(SRV(cid),kind==='a'?m.at:'image/jpeg'):SRV(cid)):''}
  if(cid){const p=await ensure(k,cid,kind==='a'?(m.at||'audio/mp4'):'image/jpeg',m.by===me);return p?src(k):''}
  if(loc){request(k,kind==='a'?(m.at||'audio/mp4'):'image/jpeg');toast(T.miss)}return ''}
 /* send: keep it here, then hand it to the courier */
-async function sendFile(blob,type,prevBlob){const cid=await upload(blob,type);await put(cid,blob,type);if(prevBlob)await put('r'+cid,prevBlob,'image/jpeg');return cid}
+async function sendFile(blob,type,prevBlob){const cid=await upload(await encUp(blob),type);await put(cid,blob,type);if(prevBlob)await put('r'+cid,prevBlob,'image/jpeg');return cid}
 /* tiny blurred stand-in kept inside the message once the real photo lives only on the phones */
 function tiny(dataUrl){return new Promise(res=>{const im=new Image();im.onload=()=>{try{const f=Math.min(1,32/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*f));c.height=Math.max(1,Math.round(im.naturalHeight*f));c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.5))}catch(x){res('')}};im.onerror=()=>res('');im.src=dataUrl})}
 /* old photos / voice notes in Firestore: copy them onto this phone; when both phones have them, remove the Firestore copy */
 const cmig={};
 async function pullOld(m,kind){const db=DB();if(!db)return;const k=kind==='a'?audK(m):imgK(m);if(!k||idx[k])return;
- if(kind==='i'){const d=await db.doc('chatimg/'+m.imgId).get();const x=d.exists&&d.data().data;if(!x||!/^data:image\//.test(x))return;
+ if(kind==='i'){const d=await db.doc('chatimg/'+m.imgId).get();const x=d.exists&&(E2()?await E2().dataIn(d.data().data):d.data().data);if(!x||!/^data:image\//.test(x))return;
   const b=await (await fetch(x)).blob();await put(k,b,'image/jpeg');let pv=null;if(/^data:image\//.test(m.img||''))pv=await (await fetch(m.img)).blob();else pv=await mkPrev(b);if(pv)await put('r'+k,pv,'image/jpeg')}
  else{const n=m.parts||1,ps=await Promise.all([...Array(n)].map((_,i)=>db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).get()));if(!ps.every(x=>x.exists))return;
-  const d=ps.map(x=>x.data().data).join('');if(!/^data:/.test(d))return;const b=await (await fetch(d)).blob();await put(k,b,b.type||'audio/mp4')}}
+  const d=E2()?await E2().audIn(ps.map(x=>x.data().data)):ps.map(x=>x.data().data).join('');if(!/^data:/.test(d))return;const b=await (await fetch(d)).blob();await put(k,b,b.type||'audio/mp4')}}
 function migOne(m,me){if(!m||!m.id||m.del||m._p)return;const db=DB();if(!db)return;
  [['i',m.imgId&&!m.ik&&!m.ifile&&!m.stk&&!m.vid],['a',m.aud&&!m.al&&m.parts!==0]].forEach(([kind,old])=>{if(!old)return;const k=kind==='a'?audK(m):imgK(m),hv='hv'+kind+'_';
   if(!idx[k]){if(!seen['m'+k]){seen['m'+k]=1;later(()=>pullOld(m,kind))}return}
   if(!m[hv+me]){if(!cmig[k]){cmig[k]=1;db.collection('chat').doc(m.id).update({[hv+me]:1}).catch(()=>{delete cmig[k]})}return}
   if(m[hv+'hassan']&&m[hv+'leen']&&!cmig['f'+k]){cmig['f'+k]=1;later(async()=>{
-   if(kind==='i'){const t=/^data:image\//.test(m.img||'')?await tiny(m.img):'';await db.collection('chat').doc(m.id).update({ik:k,imgId:'',img:t||m.img||''});try{await db.doc('chatimg/'+m.imgId).delete()}catch(x){}}
+   if(kind==='i'){const t=/^data:image\//.test(m.img||'')?await tiny(m.img):'';const ch={ik:k,imgId:'',img:t||m.img||''};await db.collection('chat').doc(m.id).update(E2()?await E2().patch(m,ch):ch);try{await db.doc('chatimg/'+m.imgId).delete()}catch(x){}}
    else{await db.collection('chat').doc(m.id).update({parts:0});for(let i=0;i<(m.parts||1);i++)try{await db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).delete()}catch(x){}}})}})}
 /* chat: keep every photo / voice note, and every video / audio file of the last month */
 let lastChat=null;
@@ -156,7 +159,7 @@ async function onReq(k,d){const db=DB(),me=ME();if(!d||!db||!me)return;
  if(d.dev===DEV){if(idx[k]){db.doc('mediareq/'+k).delete().catch(()=>{});return}
   if(d.cid){const p=await ensure(k,d.cid,d.type,false,true);if(p)db.doc('mediareq/'+k).delete().catch(()=>{});else if(gone[d.cid])db.doc('mediareq/'+k).set({need:me,dev:DEV,t:Date.now(),type:d.type||'',cid:''}).catch(()=>{})}
   return}
- if(d.need&&!d.cid&&idx[k]&&!giving[k]){giving[k]=1;try{const b=await blobOf(k);const cid=await upload(b,d.type||typeOf(idx[k]));await db.doc('mediareq/'+k).set({...d,cid,from:me,gt:Date.now()})}catch(x){}delete giving[k]}}
+ if(d.need&&!d.cid&&idx[k]&&!giving[k]){giving[k]=1;try{const b0=await blobOf(k),b=/^[pq]/.test(k)?b0:await encUp(b0);const cid=await upload(b,d.type||typeOf(idx[k]));await db.doc('mediareq/'+k).set({...d,cid,from:me,gt:Date.now()})}catch(x){}delete giving[k]}}
 /* playback failed: tell the user only when the file really is gone */
 function miss(k){if(!k||idx[k])return;fetch(SRV(k),{method:'HEAD'}).then(r=>{if(r.status===404){toast(T.miss);request(k,'')}}).catch(()=>{})}
 async function dataUrl(k){const b=await blobOf(k);return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result));r.onerror=rej;r.readAsDataURL(b)})}

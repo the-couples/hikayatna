@@ -2015,8 +2015,14 @@ const CEMO=[['حب',['❤️','🤍','💕','💞','💖','💗','💓','💘','
  ['إشارات',['👍','👌','🙏','👏','🤞','✌️','👀','💤','✅','❌','❓','‼️']]];
 const CREACT=['❤️','😂','😍','🥺','😮','👍'];
 let chLimit=120,chUnsub=null,chStick=true,chNew=0,chKeep=0;
+/* end-to-end encryption (e2e.js): messages arrive encrypted (m.e) and are opened here, before the chat code sees them,
+   so everything below keeps reading m.text / m.img / m.reply / m.loc as before. A newer snapshot wins over a slower older one */
+const E2=()=>window.__e2e||null;let chDecSeq=0;
+const e2Aud=v=>E2()?E2().audIn(v):Promise.resolve(v.join('')),e2Data=v=>E2()&&v?E2().dataIn(v):Promise.resolve(v);
+window.__hkChatRedraw=()=>{try{if(db&&chUnsub)subChat()}catch(x){}};
 function subChat(){if(!db)return;try{chUnsub&&chUnsub()}catch(x){}let q=db.collection('chat');if(q.orderBy){q=q.orderBy('t');if(q.limitToLast)q=q.limitToLast(chLimit)}
- chUnsub=q.onSnapshot(sn=>onChat(sn.docs.map(d=>({...d.data(),id:d.id,_p:d.pending?1:0}))),()=>{})}
+ chUnsub=q.onSnapshot(sn=>{const docs=sn.docs.map(d=>({...d.data(),id:d.id,_p:d.pending?1:0})),E=E2(),my=++chDecSeq;
+  if(E&&E.need(docs))E.inn(docs).then(()=>{if(my===chDecSeq)onChat(docs)},()=>{if(my===chDecSeq)onChat(docs)});else onChat(docs)},()=>{})}
 const CH_WIN=60,CH_STEP=50,CH_PAD=20000;let chShow=CH_WIN,chStart=0,chMoreBusy=false,chGrowTop=false;
 let chat=[],chMeta={},chOpen=false,chReply=null,chLoadT=Date.now(),chSeenIds=null,chTypT=0,chReadT=0,chFirst=true;
 const chl=$('#chlist'),chin=$('#chin');
@@ -2174,7 +2180,7 @@ function dtHeart(id,x,y){const m=chat.find(z=>z.id===id);if(!m||m.del||m._p||!db
  const h=document.createElement('div');h.className='dbh';h.innerHTML='<svg viewBox="0 0 24 24"><defs><linearGradient id="dbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5c8a"/><stop offset="1" stop-color="#e11d48"/></linearGradient></defs><path fill="url(#dbg)" d="M12 21.2s-8.6-5.3-8.6-11.4A4.9 4.9 0 0 1 12 6.9a4.9 4.9 0 0 1 8.6 2.9c0 6.1-8.6 11.4-8.6 11.4z"/><ellipse cx="8.2" cy="9.4" rx="2.1" ry="1.3" fill="#fff" opacity=".45" transform="rotate(-30 8.2 9.4)"/></svg>';h.style.left=x+'px';h.style.top=y+'px';document.body.appendChild(h);setTimeout(()=>h.remove(),950);
  for(let k=0;k<7;k++){const p=document.createElement('div'),a=k/7*Math.PI*2+Math.random()*.5,r=62+Math.random()*26;p.className='dbp';p.style.left=x+'px';p.style.top=y+'px';p.style.setProperty('--dx',Math.cos(a)*r+'px');p.style.setProperty('--dy',Math.sin(a)*r+'px');p.style.animationDelay=(.12+Math.random()*.06)+'s';p.innerHTML='<svg viewBox="0 0 24 24" fill="'+['#ff5c8a','#fb7185','#f43f5e','#fda4af'][k%4]+'">'+HP+'</svg>';document.body.appendChild(p);setTimeout(()=>p.remove(),1000)}
  try{navigator.vibrate&&navigator.vibrate(12)}catch(z){}if((m.react||{})[me]==='❤️')return;m.react={...(m.react||{}),[me]:'❤️'};renderChat();try{CSnd.react()}catch(z){}
- db.collection('chat').doc(m.id).update({['react.'+me]:'❤️'}).catch(()=>db.collection('chat').doc(m.id).update({react:m.react}).catch(()=>{}))}
+ Promise.resolve(E2()?E2().reactS('❤️',m.id,me):'❤️').then(v=>db.collection('chat').doc(m.id).update({['react.'+me]:v})).catch(()=>{})}
 /* ---- voice calls (v62) ---- */
 let call=null,callLastId='',callIceC=null,callAudioEl=null;
 window.__hkNatCall=()=>!!(call&&call.nat);
@@ -2359,7 +2365,7 @@ function callConnected(){if(!call||call.state==='connected')return;call.state='c
   if(b===lastB&&!call.remMute){still++;if(still===3)callAway(true,call.pc.connectionState==='connected'?other(me):me)}else{if(still>=3)callAway(false);still=0}lastB=b}catch(x){}},1000)}
  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>{if(call)call.wl=l;else l.release()}).catch(()=>{})}catch(x){}try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}}
 function callLog(kind,dur){try{const vd=call&&call.video;const txt=kind==='done'?(vd?'📹 مكالمة فيديو · ':'📞 مكالمة صوتية · ')+fmtDur(dur||0):(vd?'📹 مكالمة فيديو فائتة':'📞 مكالمة فائتة');
- db.collection('chat').add({by:me,text:txt,callLog:kind,t:Date.now(),cid:me[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}).catch(()=>{});
+ {const o={by:me,text:txt,callLog:kind,t:Date.now(),cid:me[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};Promise.resolve(E2()&&E2().on()?E2().out(o):o).then(x=>db.collection('chat').add(x)).catch(()=>{})}
  if(kind!=='done')notifyOther('📞 '+(WHO[me]||''),'مكالمة فائتة','chat','chat',{missed:1})}catch(x){}}
 function callCleanup(){const c=call;call=null;try{if(auEl instanceof NatAu&&!auEl.paused)auEl.pause()}catch(x){}if(c&&c.ck)ckSend('end',{cid:c.id});try{pipSync()}catch(x){}try{if(c&&c.hc){c.hc.onclose=c.hc.onmessage=null;if(c.hc.readyState==='open')c.hc.send('bye')}}catch(x){}try{nvReset()}catch(x){}fxStop();try{document.pictureInPictureElement&&document.exitPictureInPicture().catch(()=>{})}catch(x){}try{$('#callfxs').hidden=true;$('#callfxb').setAttribute('aria-pressed','false');$('#callv').classList.remove('fxo');fxMark('')}catch(x){}try{$('#callsec').hidden=true}catch(x){}try{const na=CALL_NA();na&&na.postMessage({on:false})}catch(x){}if(!c)return;/* stop every camera/mic track the call touched (also the preview copies), so nothing keeps capturing after hang-up */try{['#callrv','#calllv','#callflv'].forEach(q=>{const el=$(q);if(!el)return;const so=el.srcObject;if(so&&so!==c.rStream)so.getTracks().forEach(t=>{try{t.stop()}catch(x){}});el.srcObject=null})}catch(x){}try{c.lStream&&c.lStream.getTracks().forEach(t=>t.stop())}catch(x){}clearInterval(c.sti);callLastId=c.id;clearTimeout(c.to);clearTimeout(c.dc);clearInterval(c.tm);ringStop();
  try{c.stream&&c.stream.getTracks().forEach(t=>t.stop())}catch(x){}try{c.pc&&c.pc.close()}catch(x){}try{c.wl&&c.wl.release()}catch(x){}
@@ -2688,15 +2694,15 @@ addEventListener('pagehide',()=>{if(chDrT)chDraftSave()});document.addEventListe
 chin.addEventListener('input',()=>{chGrow();clearTimeout(chDrT);chDrT=setTimeout(chDraftSave,400);if(db&&me&&Date.now()-chTypT>2500&&chin.value.trim()){chTypT=Date.now();db.doc('chatmeta/'+me).set({...(chMeta[me]||{}),typing:Date.now(),seen:Date.now()}).catch(()=>{})}});
 chin.addEventListener('focus',()=>{chClosePanels();docTop(window.visualViewport)});
 async function chSend(text,img,extra){text=(text||'').trim();if(!text&&!img&&!(extra&&(extra.aud||extra.stk||extra.afile||extra.loc||extra.live)))return;if(needMe())return;
- const m={by:me,text,t:Date.now(),cid:me[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...(extra||{})};if(chReply)m.reply=chReply;if(img)m.img=img;
+ const m={by:me,text,t:Date.now(),cid:me[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...(extra||{})};if(chReply)m.reply=chReply;if(img)m.img=img;if((m.vid&&vidEnc.has(m.vid))||(m.afile&&vidEnc.has(m.afile)))m.ex=1;
  const tmp={...m,id:'tmp'+m.t,_p:1};chat.push(tmp);setReply(null);chStick=true;renderChat();try{CSnd.send()}catch(x){}
  /* the notification leaves together with the message, not after the server's answer (locking the phone right after
     sending froze the page before it went out); if it couldn't get out, one more try once the message is saved.
     Its own tag per message, so several messages don't replace each other on the lock screen */
  const nArgs=['💬 '+(WHO[me]||''),m.loc?'📍 موقع':m.live?'📡 موقع مباشر':m.stk?'🌟 ستيكر':m.aud?'🎤 رسالة صوتية':m.afile?'🎵 '+(m.aname||'ملف صوتي'):m.vid?(m.text?'🎥 '+m.text:'🎥 فيديو'):m.img?(m.text?'📷 '+m.text:'📷 صورة'):m.text,'chat-'+m.cid,'chat',{chat:m}];
- try{const np=notifyOther(...nArgs);await db.collection('chat').add(m);Promise.resolve(np).then(ok=>{if(ok===false)notifyOther(...nArgs)});if(chMeta[me]&&chMeta[me].typing)db.doc('chatmeta/'+me).set({...chMeta[me],typing:0}).catch(()=>{})}
- catch(e){chat=chat.filter(x=>x!==tmp);if(text&&!chin.value){chin.value=text;chGrow()}renderChat();toast(e&&e.code==='permission-denied'?'لازم نزيد «chat» لقواعد Firestore':'ما انبعتت الرسالة، جرّب كمان مرة')}}
-$('#chsend').onclick=()=>{if(chEdit){const m=chEdit,nt=chin.value.trim();chEdit=null;$('#chrp').hidden=true;clrDraft();if(nt&&nt!==m.text){m.text=nt;m.edited=Date.now();renderChat();try{CSnd.send()}catch(x){}db.collection('chat').doc(m.id).update({text:nt,edited:m.edited}).catch(()=>toast('ما انعدّلت الرسالة، جرّب كمان مرة'))}return}const t=chin.value;chin.value='';chGrow();chDraftSave();chStick=true;chSend(t);if(chSendKb&&document.activeElement!==chin){try{chin.focus({preventScroll:true})}catch(x){chin.focus()}}};
+ try{const E=E2(),mo=E?await E.out(m):m;const np=notifyOther(...nArgs);await db.collection('chat').add(mo);Promise.resolve(np).then(ok=>{if(ok===false)notifyOther(...nArgs)});if(chMeta[me]&&chMeta[me].typing)db.doc('chatmeta/'+me).set({...chMeta[me],typing:0}).catch(()=>{})}
+ catch(e){chat=chat.filter(x=>x!==tmp);if(text&&!chin.value){chin.value=text;chGrow()}renderChat();toast(e&&e.e2e?e.message:e&&e.code==='permission-denied'?'لازم نزيد «chat» لقواعد Firestore':'ما انبعتت الرسالة، جرّب كمان مرة')}}
+$('#chsend').onclick=()=>{if(chEdit){const m=chEdit,nt=chin.value.trim();chEdit=null;$('#chrp').hidden=true;clrDraft();if(nt&&nt!==m.text){m.text=nt;m.edited=Date.now();renderChat();try{CSnd.send()}catch(x){}Promise.resolve(E2()?E2().patch(m,{text:nt,edited:m.edited}):{text:nt,edited:m.edited}).then(up=>db.collection('chat').doc(m.id).update(up)).catch(e=>toast(e&&e.e2e?e.message:'ما انعدّلت الرسالة، جرّب كمان مرة'))}return}const t=chin.value;chin.value='';chGrow();chDraftSave();chStick=true;chSend(t);if(chSendKb&&document.activeElement!==chin){try{chin.focus({preventScroll:true})}catch(x){chin.focus()}}};
 let chSendKb=false;$('#chsend').addEventListener('pointerdown',()=>{chSendKb=document.activeElement===chin},true);$('#chsend').addEventListener('mousedown',e=>{if(document.activeElement===chin)e.preventDefault()});
 chin.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!('ontouchstart' in window)){e.preventDefault();$('#chsend').click()}});
 let chKbWas=false;['#chq','#chemo'].forEach(sel=>{const el=$(sel);el.addEventListener('pointerdown',()=>{chKbWas=document.activeElement===chin},true);el.addEventListener('mousedown',e=>{if(e.target.closest('[data-qe],[data-ee]'))e.preventDefault()})});
@@ -2781,17 +2787,17 @@ function locSheetPaint(){const o=$('#locov');if(!o)return;const f=locFix,box=o.q
  o.querySelector('.lgo').hidden=on;o.querySelector('.ldur').hidden=on;const nw=o.querySelector('.lnow');nw.hidden=!on;if(on)nw.querySelector('span').textContent='عم تشارك موقعك المباشر لحد '+hm(L.until)}
 async function liveStart(mins){const a=(window.__hkAuth&&window.__hkAuth())||null;if(!a||!a.rt||!db||!db.base||!me){toast('ما قدرنا نشارك الموقع، جرّب كمان مرة');return}
  const until=Date.now()+mins*60000,k='L'+Date.now().toString(36);let r=null;
- try{r=await locCall('live',{until,k,base:db.base,me,rt:a.rt,key:a.key,project:a.project})}catch(x){r=null}
+ try{r=await locCall('live',{until,k,base:db.base,me,rt:a.rt,key:a.key,project:a.project,ek:E2()?E2().kid():''})}catch(x){r=null}
  if(!r||!r.ok){toast(r&&r.err==='denied'?'اسمح لحكايتنا بالموقع من إعدادات التلفون':'ما قدرنا نشارك الموقع، جرّب كمان مرة');return}
  const f=locFix,doc={until,k,on:true,t:Date.now(),...(f?{lat:f.lat,lng:f.lng,acc:f.acc||0}:{})};chMeta['live_'+me]=doc;
- try{db.doc('chatmeta/live_'+me).set(doc).catch(()=>{})}catch(x){}
+ Promise.resolve(E2()?E2().liveOut(doc,me):doc).then(d=>db.doc('chatmeta/live_'+me).set(d)).catch(()=>{})
  locSheetClose();chStick=true;chSend('',null,{live:{until,k}})}
 function liveStop(){locCall('stop').catch(()=>{});const L=chMeta['live_'+me];if(L){L.on=false;try{db.doc('chatmeta/live_'+me).update({on:false}).catch(()=>{})}catch(x){}}locPaint();try{CSnd.tap()}catch(x){}}
 /* the app was closed while sharing: carry on (iOS stops it when the app is swiped away) */
 let liveResumed=false;
 function liveResume(){if(liveResumed||!LOCN||!me)return;const L=chMeta['live_'+me];if(!L||L.on===false||!(L.until>Date.now()+30000))return;liveResumed=true;
  locCall('state').then(s=>{if(s&&s.on)return;const a=(window.__hkAuth&&window.__hkAuth())||null;if(!a||!a.rt||!db||!db.base)return;
-  return locCall('live',{until:L.until,k:L.k,base:db.base,me,rt:a.rt,key:a.key,project:a.project})}).catch(()=>{})}
+  return locCall('live',{until:L.until,k:L.k,base:db.base,me,rt:a.rt,key:a.key,project:a.project,ek:E2()?E2().kid():''})}).catch(()=>{})}
 /* ---- photos/videos shared from another app (share sheet → حكايتنا: HKShare extension + HKShareIn.swift).
    Returns false while nobody is signed in yet, so the app tries again a bit later. ---- */
 window.__hkShareIn=function(p){
@@ -2816,7 +2822,7 @@ function aflHtml(m){const up=m._up!=null,on=afId===m.id&&afEl&&!afEl.paused;cons
 function aflUI(){if(!afId)return;const el=chl.querySelector('[data-afl="'+afId+'"]');if(!el||!afEl)return;const d=afEl.duration||0,c=afEl.currentTime||0;el.classList.toggle('on',!afEl.paused);el.querySelector('.afb').innerHTML=afEl.paused?AFPLAY:AFPAUSE;const bar=el.querySelector('.afbar i');if(bar){const q=1-(d?Math.min(1,c/d):0),rt=getComputedStyle(bar).direction!=='ltr';bar.style.transform='translateX('+((rt?1:-1)*q*100).toFixed(2)+'%)'}const t=el.querySelector('.aft');if(t)t.textContent=fmtDur(Math.round(afEl.paused&&!c?(d||0):c))}
 function aflPlay(m,seek){if(!m||!m.afile||m.afile==='local')return;try{if(auEl&&!auEl.paused)auEl.pause()}catch(x){}
  if(!afEl){afEl=new Audio();afEl.preload='auto';afEl.setAttribute('playsinline','');['timeupdate','play','pause','loadedmetadata'].forEach(ev=>afEl.addEventListener(ev,aflUI));afEl.addEventListener('ended',()=>{afEl.currentTime=0;aflUI()});afEl.addEventListener('error',()=>{const mm=chat.find(x=>x.id===afId);if(mm&&window.__hkMedia)window.__hkMedia.miss(mm.afile)})}
- if(afId!==m.id){const prev=afId;afEl.pause();afId=m.id;afEl.src=window.__hkMedia?window.__hkMedia.src(m.afile):PUSH_URL+'/vid/'+encodeURIComponent(m.afile);if(prev){const pe=chl.querySelector('[data-afl="'+prev+'"]');if(pe){pe.classList.remove('on');pe.querySelector('.afb').innerHTML=AFPLAY}}}
+ if(afId!==m.id){const prev=afId;afEl.pause();afId=m.id;afEl.src=window.__hkMedia?window.__hkMedia.src(m.afile):PUSH_URL+'/vid/'+encodeURIComponent(m.afile);if(m.ex&&E2()&&/^https?:/.test(afEl.src)){const want=m.id,u0=afEl.src;afEl.removeAttribute('src');E2().plainUrl(u0,m.at).then(u=>{if(afId===want){afEl.src=u;afEl.play().catch(()=>{})}}).catch(()=>{})}if(prev){const pe=chl.querySelector('[data-afl="'+prev+'"]');if(pe){pe.classList.remove('on');pe.querySelector('.afb').innerHTML=AFPLAY}}}
  if(seek!=null){const go=()=>{if(afEl.duration)afEl.currentTime=seek*afEl.duration};afEl.duration?go():afEl.addEventListener('loadedmetadata',go,{once:true});if(afEl.paused)afEl.play().catch(()=>{});return}
  if(afEl.paused)afEl.play().catch(()=>toast('ما قدرنا نشغّل الملف'));else afEl.pause()}
 chl.addEventListener('click',e=>{const el=e.target.closest('[data-afl]');if(!el)return;e.stopPropagation();const m=chat.find(x=>x.id===el.dataset.afl);const bar=e.target.closest('.afbar');
@@ -2843,7 +2849,10 @@ function vidMeta(file){return new Promise(res=>{const u=URL.createObjectURL(file
  const fin=(poster)=>{if(done)return;done=true;const r={dur:isFinite(v.duration)?v.duration:0,w:v.videoWidth||0,h:v.videoHeight||0,poster:poster||'',url:u};try{v.removeAttribute('src');v.load()}catch(x){}res(r)};
  const grab=()=>{try{const W=v.videoWidth,Hh=v.videoHeight;if(!W||!Hh)return fin('');const sc=Math.min(1,480/Math.max(W,Hh)),c=document.createElement('canvas');c.width=Math.round(W*sc);c.height=Math.round(Hh*sc);c.getContext('2d').drawImage(v,0,0,c.width,c.height);fin(c.toDataURL('image/jpeg',.72))}catch(x){fin('')}};
  v.onloadeddata=()=>{try{v.currentTime=Math.min(.15,(v.duration||1)/2)}catch(x){grab()}};v.onseeked=grab;v.onerror=()=>fin('');setTimeout(()=>fin(''),6000);v.src=u;try{v.load()}catch(x){}})}
-function vidUpload(file,onp){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',PUSH_URL+'/vid');x.setRequestHeader('content-type',file.type||'video/mp4');x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded/e.total)};x.onload=()=>{try{if(x.status===200)res(JSON.parse(x.responseText).id);else rej(new Error(x.status===413?'size':'http'))}catch(e){rej(e)}};x.onerror=()=>rej(new Error('net'));x.send(file)})}
+/* chat videos / audio files are encrypted before they go to the courier; the ids that were are kept for chSend (m.ex) */
+const vidEnc=new Set();
+function vidUpload(file,onp){const E=E2();if(E&&E.ready())return E.blobOut(file).then(b=>vidUpload0(b,onp)).then(id=>{vidEnc.add(id);return id});return vidUpload0(file,onp)}
+function vidUpload0(file,onp){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',PUSH_URL+'/vid');x.setRequestHeader('content-type',file.type||'video/mp4');x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded/e.total)};x.onload=()=>{try{if(x.status===200)res(JSON.parse(x.responseText).id);else rej(new Error(x.status===413?'size':'http'))}catch(e){rej(e)}};x.onerror=()=>rej(new Error('net'));x.send(file)})}
 function loadMB(){return window.MBC?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='mb.js?v=1';sc.onload=()=>window.MBC?res():rej(new Error('mb'));sc.onerror=()=>rej(new Error('mb'));document.head.appendChild(sc)})}
 async function vidCompress(file,meta,onp){await loadMB();const dur=meta.dur||0;let w=meta.w,h=meta.h;const L=Math.max(w,h);
  if(L>1280){const sc=1280/L;w=Math.round(w*sc/2)*2;h=Math.round(h*sc/2)*2}else{w=Math.round(w/2)*2;h=Math.round(h/2)*2}
@@ -2866,7 +2875,8 @@ async function sendVideo(file,cap){if(needMe()||!db)return;
   const id=await vidUpload(blob,p=>setP(base+p*(1-base)));try{window.__hkMedia&&window.__hkMedia.put(id,blob,blob.type||file.type).catch(()=>{})}catch(x){}chat=chat.filter(x=>x!==tmp);try{URL.revokeObjectURL(meta.url)}catch(x){}
   await chSend(cap||'',meta.poster||'',{vid:id,vt:blob.type||file.type||'video/mp4',vdur:Math.round(meta.dur||0),iw:meta.w,ih:meta.h})}
  catch(e){chat=chat.filter(x=>x!==tmp);renderChat();toast(e&&e.message==='size'?'الفيديو كبير كتير وما قدرنا نضغطه، جرّب فيديو أقصر':'ما انبعت الفيديو، جرّب كمان مرة')}}
-function vidOpen(m){if(!m||!m.vid||m.vid==='local')return;try{if(auEl&&!auEl.paused)auEl.pause()}catch(x){}const v=$('#vvv');v.onerror=()=>{if(window.__hkMedia)window.__hkMedia.miss(m.vid)};v.src=window.__hkMedia?window.__hkMedia.src(m.vid):PUSH_URL+'/vid/'+encodeURIComponent(m.vid);if(m.img)v.poster=m.img;$('#vview').hidden=false;v.play().catch(()=>{})}
+function vidOpen(m){if(!m||!m.vid||m.vid==='local')return;try{if(auEl&&!auEl.paused)auEl.pause()}catch(x){}const v=$('#vvv');v.onerror=()=>{if(window.__hkMedia)window.__hkMedia.miss(m.vid)};const u0=window.__hkMedia?window.__hkMedia.src(m.vid):PUSH_URL+'/vid/'+encodeURIComponent(m.vid);if(m.img)v.poster=m.img;$('#vview').hidden=false;
+ if(m.ex&&E2()&&/^https?:/.test(u0)){v.removeAttribute('src');E2().plainUrl(u0,m.vt).then(u=>{if(!$('#vview').hidden){v.src=u;v.play().catch(()=>{})}}).catch(()=>{if(window.__hkMedia)window.__hkMedia.miss(m.vid)})}else{v.src=u0;v.play().catch(()=>{})}}
 function vidClose(){const v=$('#vvv');try{v.pause()}catch(x){}v.removeAttribute('src');v.removeAttribute('poster');try{v.load()}catch(x){}$('#vview').hidden=true}
 $('#vvx').onclick=vidClose;
 chl.addEventListener('click',e=>{const el=e.target.closest('[data-cvid]');if(!el)return;e.stopPropagation();vidOpen(chat.find(x=>x.id===el.dataset.cvid))});
@@ -2882,7 +2892,7 @@ async function chSendImgs(fs,cap){
   try{const full=await shrink(fs[i],1600,.82,850000,false),th=await shrink(fs[i],520,.7,90000,false);const dim=await new Promise(r=>{const im=new Image();im.onload=()=>r([im.naturalWidth,im.naturalHeight]);im.onerror=()=>r([0,0]);im.src=th});
    const H=window.__hkMedia;if(H&&H.canLocal()){let cid='';try{cid=await H.sendFile(await (await fetch(full)).blob(),'image/jpeg',await (await fetch(th)).blob())}catch(x){cid=''}
     if(cid){chStick=true;await chSend(i===0?cap:'',(await H.tiny(th))||th,{ifile:cid,iw:dim[0],ih:dim[1]});continue}}
-   const ref=db.collection('chatimg').doc();await ref.set({data:full});chStick=true;await chSend(i===0?cap:'',th,{imgId:ref.id,iw:dim[0],ih:dim[1]})}
+   const ref=db.collection('chatimg').doc();await ref.set({data:E2()&&E2().ready()?await E2().dataOut(full):full});chStick=true;await chSend(i===0?cap:'',th,{imgId:ref.id,iw:dim[0],ih:dim[1]})}
   catch(x){toast(x&&x.code==='permission-denied'?'لازم نزيد «chatimg» لقواعد Firestore':'ما قدرنا نبعت هالصورة')}}}
 
 
@@ -3155,7 +3165,7 @@ async function finishRec(){if(!recMR)return;const dict=recDict;recDict=false;if(
  {const H=window.__hkMedia;if(H&&H.canLocal()){const at=String(blob.type||'audio/mp4').split(';')[0];let cid='';try{cid=await H.sendFile(blob,at)}catch(x){cid=''}
   if(cid){try{chStick=true;await chSend('',null,{aud:cid,al:1,at,dur:Math.round(dur)})}catch(x){toast('ما انبعت الصوت، جرّب كمان مرة')}return}}}
  const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});
- try{const ref=db.collection('chataudio').doc(),CH=900000,n=Math.ceil(data.length/CH);for(let i=0;i<n;i++)await db.doc('chataudio/'+(i?ref.id+'_'+i:ref.id)).set({data:data.slice(i*CH,(i+1)*CH),i,n});chAud[ref.id]=data;chStick=true;await chSend('',null,{aud:ref.id,dur:Math.round(dur),parts:n})}
+ try{const ref=db.collection('chataudio').doc(),pa=E2()&&E2().ready()?await E2().audOut(data):null,CH=900000,n=pa?pa.length:Math.ceil(data.length/CH);for(let i=0;i<n;i++)await db.doc('chataudio/'+(i?ref.id+'_'+i:ref.id)).set({data:pa?pa[i]:data.slice(i*CH,(i+1)*CH),i,n});chAud[ref.id]=data;chStick=true;await chSend('',null,{aud:ref.id,dur:Math.round(dur),parts:n})}
  catch(x){toast(x&&x.code==='permission-denied'?'لازم نزيد «chataudio» لقواعد Firestore':'ما انبعت الصوت، جرّب كمان مرة')}}
 chl.addEventListener('click',e=>{const b=e.target.closest('.cau .sp');if(!b)return;e.stopPropagation();
  auRate=AU_RATES[(AU_RATES.indexOf(auRate)+1)%AU_RATES.length];try{localStorage.setItem('hl-au-rate',auRate)}catch(x){}
@@ -3176,7 +3186,7 @@ async function playAud(id,frac,toggle){const w=chl.querySelector('[data-aud="'+C
  if(auEl&&auId===id){if(frac!=null){const D=isFinite(auEl.duration)?auEl.duration:(m.dur||1);auEl.currentTime=Math.min(D-.05,frac*D);if(auEl.paused)auEl.play().catch(()=>{});auUI(id,!auEl.paused,frac);return}if(toggle){if(auEl.paused)auEl.play();else auEl.pause()}return}
  if(auEl){auEl.pause();const old=auId;const om=chat.find(x=>x.id===old);auUI(old,false,0);if(om){const ow=chl.querySelector('[data-aud="'+CSS.escape(old)+'"] .du');if(ow)ow.textContent=fmtDur(om.dur)}}
  let d=chAud[m.aud];const HM=window.__hkMedia;if(!d&&HM&&(HM.has(HM.audK(m))||HM.audLoc(m))){b.innerHTML=IC_LOAD;try{d=await HM.fullUrl(m,'a',me)}catch(y){d=''}if(!d){b.innerHTML=IC_PLAY;return}}
- if(!d){b.innerHTML=IC_LOAD;try{const n=m.parts||1,ps=await Promise.all([...Array(n)].map((_,i)=>db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).get()));if(ps.every(x=>x.exists)){d=ps.map(x=>x.data().data).join('');chAud[m.aud]=d}}catch(y){}}
+ if(!d){b.innerHTML=IC_LOAD;try{const n=m.parts||1,ps=await Promise.all([...Array(n)].map((_,i)=>db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).get()));if(ps.every(x=>x.exists)){d=await e2Aud(ps.map(x=>x.data().data));chAud[m.aud]=d}}catch(y){}}
  if(!d){b.innerHTML=IC_PLAY;toast('ما قدرنا نجيب الصوت');return}
  const nat=!!(call&&call.nat&&NPL()&&!/^blob:/.test(d)&&playAud._noNat!==id),ru=playAud._reuse;playAud._reuse=null;
  auEl=nat?new NatAu():(ru instanceof HTMLMediaElement?ru:null)||new Audio();auEl.src=d;auId=id;auAct(id);auEl.preservesPitch=true;auEl.webkitPreservesPitch=true;auEl.playbackRate=auRate;auEl.defaultPlaybackRate=auRate;auEl.onplay=()=>auUI(id,true,auEl.currentTime/(auEl.duration||m.dur||1));auEl.onpause=()=>auUI(id,false,auEl.currentTime/(auEl.duration||m.dur||1));
@@ -3214,7 +3224,7 @@ chl.addEventListener('click',async e=>{const i=e.target.closest('[data-cimg]');i
  const v=document.createElement('div');v.className='chimgv';v.innerHTML='<button class="vbtn" style="inset-inline-start:14px" aria-label="سكّر">✕</button><button class="vbtn" style="inset-inline-end:14px" aria-label="نزّل">⬇️</button><img alt="" src="'+esc(chTh(m)||m.img||'')+'">';document.body.appendChild(v);
  const bs=v.querySelectorAll('button'),vi=v.querySelector('img');let src=chTh(m)||m.img||'';bs[0].onclick=()=>v.remove();zoomable(v,vi,()=>v.remove(),()=>i);
  if(HM&&(HM.has(HM.imgK(m))||HM.imgLoc(m))){try{const u=await HM.fullUrl(m,'i',me);if(u)src=vi.src=u}catch(y){}}
- else if(m.imgId){if(chFull[m.imgId]){src=vi.src=chFull[m.imgId]}else{try{const d=await db.doc('chatimg/'+m.imgId).get();const x=d.exists&&d.data().data;if(x){chFull[m.imgId]=x;src=vi.src=x}}catch(y){}}}
+ else if(m.imgId){if(chFull[m.imgId]){src=vi.src=chFull[m.imgId]}else{try{const d=await db.doc('chatimg/'+m.imgId).get();const x=d.exists&&await e2Data(d.data().data);if(x){chFull[m.imgId]=x;src=vi.src=x}}catch(y){}}}
  bs[1].onclick=async()=>{if(!/^data:/.test(src)){try{const b=await (await fetch(src)).blob();src=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result));fr.onerror=rej;fr.readAsDataURL(b)})}catch(x){}}try{saveFiles([dataToFile(src,'hassan-leen-chat-'+(m.t||0)+'.jpg')])}catch(x){toast('ما قدرنا ننزّلها')}}});
 function zoomable(box,im,onClose,getThumb){let sc=1,tx=0,ty=0,st=null,lastTap=0,moved=false,raf=0,anim=false;im.style.touchAction='none';box.style.touchAction='none';im.style.transformOrigin='0 0';im.style.willChange='transform';im.style.backfaceVisibility='hidden';
  const paint=()=>{raf=0;im.style.transition=anim?'transform .3s cubic-bezier(.2,.85,.25,1)':'none';im.style.transform='translate3d('+tx+'px,'+ty+'px,0) scale('+sc+')'};
@@ -3256,7 +3266,7 @@ function chInfo(m){const o=other(me),on=WHO[o]||'',mine=m.by===me,rd=(chMeta[o]|
  else if(m.aud)rows.push(['🎧 إنت سمعتها',m.played?chWhen(m.played):'لسّا'])
  return '<div class="inf">'+rows.map(r=>'<div><span>'+r[0]+'</span><b class="'+(/لسّا/.test(r[1])?'no':'')+'">'+esc(r[1])+'</b></div>').join('')+'</div>'}
 async function chDelMsg(m){const HM=window.__hkMedia,dk=[];if(HM){const ik=HM.imgK(m),ak=HM.audK(m);if(ik)dk.push(ik,'r'+ik);if(ak)dk.push(ak)}
- await db.collection('chat').doc(m.id).update({del:true,text:'',img:'',aud:'',reply:null,react:{},...(dk.length?{dk}:{})});if(HM)dk.forEach(k=>HM.drop(k).catch(()=>{}));
+ await db.collection('chat').doc(m.id).update({del:true,text:'',img:'',aud:'',reply:null,react:{},e:null,...(dk.length?{dk}:{})});if(HM)dk.forEach(k=>HM.drop(k).catch(()=>{}));
  if(m.imgId)db.doc('chatimg/'+m.imgId).delete().catch(()=>{});if(m.aud&&!m.al)for(let i=0;i<(m.parts||1);i++)db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).delete().catch(()=>{})}
 /* select several of my messages and delete them together */
 let chSel=null;
@@ -3277,7 +3287,7 @@ function chMenu(id){const m=chat.find(x=>x.id===id);if(!m||m.del||!m.id||m._p)re
  w.innerHTML='<div class="rx">'+CREACT.map(r=>'<button data-r="'+r+'" class="'+(r===my?'on':'')+'">'+r+'</button>').join('')+'</div><div class="pv">'+(m.stk?'🌟 ستيكر ':'')+(m.aud?'🎤 رسالة صوتية ':'')+(m.afile?'🎵 '+esc(m.aname||'ملف صوتي')+' ':'')+(m.img?'📷 صورة ':'')+(m.loc?'📍 موقع ':'')+(m.live?'📡 موقع مباشر ':'')+esc((m.text||'').slice(0,200))+'</div>'+chInfo(m)+'<div class="ac"><button data-a="reply">↩️ ردّ</button><button data-a="fav">'+((m.fav||{})[me]?'⭐ شيل من المفضّلة':'⭐ مفضّلة')+'</button>'+(m.text?'<button data-a="copy">📋 انسخ</button>':'')+(mine&&m.text&&!m.aud&&!m.stk?'<button data-a="edit">✏️ عدّل</button>':'')+'<button data-a="sel">☑️ تحديد</button>'+(mine?'<button data-a="del" class="dl">🗑️ احذف</button>':'')+'</div>';
  document.body.appendChild(w);['contextmenu','selectstart'].forEach(n=>w.addEventListener(n,e=>e.preventDefault()));
  w.onclick=async e=>{const r=e.target.closest('[data-r]'),a=e.target.closest('[data-a]');
-  if(r){w.remove();const nv=r.dataset.r===my?'':r.dataset.r;m.react={...(m.react||{}),[me]:nv};renderChat();try{CSnd.react()}catch(x){}try{await db.collection('chat').doc(m.id).update({['react.'+me]:nv})}catch(x){try{await db.collection('chat').doc(m.id).update({react:m.react})}catch(y){}}return}
+  if(r){w.remove();const nv=r.dataset.r===my?'':r.dataset.r;m.react={...(m.react||{}),[me]:nv};renderChat();try{CSnd.react()}catch(x){}try{const v=E2()?await E2().reactS(nv,m.id,me):nv;await db.collection('chat').doc(m.id).update({['react.'+me]:v})}catch(x){}return}
   if(a){w.remove();if(a.dataset.a==='reply'){setReply(m);chin.focus()}
    else if(a.dataset.a==='fav'){const on=!(m.fav||{})[me],tv=on?Date.now():0;m.fav={...(m.fav||{}),[me]:tv};renderChat();try{on?CSnd.react():CSnd.tap()}catch(x){}toast(on?'⭐ انضافت للمفضّلة':'انشالت من المفضّلة');try{await db.collection('chat').doc(m.id).update({['fav.'+me]:tv})}catch(x){try{await db.collection('chat').doc(m.id).update({fav:m.fav})}catch(y){}}}
    else if(a.dataset.a==='edit'){setEdit(m)}
@@ -3344,8 +3354,10 @@ function pnLog(s){try{let a=[];try{a=JSON.parse(localStorage.getItem('hl-pnlog')
 function notifyOther(title,body,tag,target,kind){const K=kind&&kind.call?'call':String(tag||'chat').split('-')[0];return(async()=>{try{const o=other(me),ps=pushSubs[o];if(!ps||!ps.sub||!PUSH_URL.startsWith('https')){pnLog(K+' no address for '+o);return}/* a call always goes out (the partner may have closed the app a moment ago). The iPhone app (record has fgq) hides
    notifications by itself while it is open, so it always gets them: no guessing from "was in the app N s ago" */if(!(kind&&kind.call)&&!(ps.fcm&&ps.fgq)){const om=chMeta[o]||{},n=Date.now();if((om.fg&&n-om.fg<75000)||(om.seen&&n-om.seen<20000&&om.fg!==0)){pnLog(K+' skip: '+o+' in app '+Math.round((n-Math.max(om.fg||0,om.seen||0))/1000)+'s ago');return}}
  const en=ps.lang==='en',nm=WHO[me]||'';const P=window.__pushText;if(P&&kind){const t=P(kind,en,nm,G[me]==='f',G[o]==='f');if(t){title=t[0];body=t[1]}}
+ /* encrypted chat: the text goes encrypted (only the partner's phone opens it); the readable body is just "new message" */
+ let enc;const E=E2();if(kind&&kind.chat&&E&&E.on()){try{if(E.ready())enc=await E.sealS(JSON.stringify({t:String(title||'').slice(0,80),b:String(body||'').slice(0,160)}),'n')}catch(x){}body=E.nb(ps.lang)}
  const tok=await window.__idToken();
- const r=await fetch(PUSH_URL+'/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({subs:[ps.sub],title,body,tag:tag||'chat',url:(en?'./en.html':'./')+'?open='+encodeURIComponent(target||'chat')}),keepalive:true});
+ const r=await fetch(PUSH_URL+'/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({subs:[ps.sub],title,body,enc,tag:tag||'chat',url:(en?'./en.html':'./')+'?open='+encodeURIComponent(target||'chat')}),keepalive:true});
  const j=await r.json().catch(()=>({}));pnLog(K+' -> '+o+' http '+r.status+' '+JSON.stringify(j).slice(0,220));if(j&&j.gone&&j.gone.length)pushDropDead(o,ps,j.gone);return true}catch(x){pnLog(K+' error '+String(x&&x.message||x).slice(0,120));return false}})()}
 /* the push service said some of the partner's addresses are dead: remove only those. Deleting the whole record also threw
    away the partner's working iPhone address, so nothing arrived until they opened the app again */
@@ -4110,7 +4122,7 @@ async function chFavOpen(){if(needMe()||!db)return;const ov=document.createEleme
    try{await db.collection('chat').doc(id).update({['fav.'+me]:0})}catch(x){}return}
   const it=e.target.closest('[data-fid]');if(it){shut();setTimeout(()=>chGoMsg(it.dataset.fid),180)}};
  let list=chat.filter(m=>!m.del&&(m.fav||{})[me]);
- try{const sn=await db.collection('chat').where('fav.'+me,'>',0).get();const mp={};list.forEach(m=>mp[m.id]=m);sn.docs.forEach(d=>{const m={...d.data(),id:d.id};if(!m.del)mp[m.id]=mp[m.id]||m});list=Object.values(mp).filter(m=>(m.fav||{})[me])}catch(x){}
+ try{const sn=await db.collection('chat').where('fav.'+me,'>',0).get();const mp={};list.forEach(m=>mp[m.id]=m);const fl=sn.docs.map(d=>({...d.data(),id:d.id}));if(E2()&&E2().need(fl))await E2().inn(fl);fl.forEach(m=>{if(!m.del)mp[m.id]=mp[m.id]||m});list=Object.values(mp).filter(m=>(m.fav||{})[me])}catch(x){}
  list.sort((a,b)=>(b.fav[me]||0)-(a.fav[me]||0));
  const FL=ov.querySelector('.favl');
  if(!list.length){FL.innerHTML='<div class="favem"><div style="font-size:44px">⭐</div><b>لسّا ما في رسائل مفضّلة</b><span>ضل ضاغط على أي رسالة بتحبها واختار «⭐ مفضّلة»</span></div>';return}
@@ -4122,9 +4134,9 @@ $('#chfav').onclick=chFavOpen;
 async function chBackup(withAud){if(needMe()||!db)return;
  const ov=document.createElement('div');ov.className='bakov';ov.innerHTML='<div class="bakp"><div class="bakr"><i></i></div><b id="bakt">عم نجهّز النسخة…</b><span id="baks">لا تسكّر التطبيق</span><div class="bakbtns" id="bakbtns" hidden></div></div>';document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add('on'));
  const st=(a,b)=>{$('#bakt').textContent=a;if(b!=null)$('#baks').textContent=b};const done=()=>{ov.classList.remove('on');setTimeout(()=>ov.remove(),250)};
- try{const sn=await db.collection('chat').orderBy('t').get();const all=sn.docs.map(d=>({...d.data(),id:d.id})).filter(m=>!m.del);
+ try{const sn=await db.collection('chat').orderBy('t').get();const all=sn.docs.map(d=>({...d.data(),id:d.id})).filter(m=>!m.del);if(E2()&&E2().need(all))await E2().inn(all);
   st('عم نجمع '+arN(all.length,'رسالة','رسايل','رسالتين')+'…','');
-  const auds={};if(withAud){const L=all.filter(m=>m.aud);let k=0;for(const m of L){k++;st('عم نجمع الرسائل الصوتية…',k+' من '+L.length);try{const HM=window.__hkMedia;if(chAud[m.aud])auds[m.aud]=chAud[m.aud];else if(HM&&HM.has(HM.audK(m)))auds[m.aud]=await HM.dataUrl(HM.audK(m));else if(HM&&HM.audLoc(m)){}else{let d='';const n=m.parts||1;for(let i=0;i<n;i++){const x=await db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).get();d+=(x.data()||{}).data||''}if(d)auds[m.aud]=d}}catch(x){}}}
+  const auds={};if(withAud){const L=all.filter(m=>m.aud);let k=0;for(const m of L){k++;st('عم نجمع الرسائل الصوتية…',k+' من '+L.length);try{const HM=window.__hkMedia;if(chAud[m.aud])auds[m.aud]=chAud[m.aud];else if(HM&&HM.has(HM.audK(m)))auds[m.aud]=await HM.dataUrl(HM.audK(m));else if(HM&&HM.audLoc(m)){}else{const pa=[];const n=m.parts||1;for(let i=0;i<n;i++){const x=await db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).get();pa.push((x.data()||{}).data||'')}const d=await e2Aud(pa);if(d)auds[m.aud]=d}}catch(x){}}}
   const nm=w=>WHO[w]||w,E=t=>esc(String(t||'')),tm=t=>new Date(t).toLocaleTimeString('ar',{hour:'numeric',minute:'2-digit'}),dy=t=>new Date(t).toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   let last='',body='';
   for(const m of all){const d=new Date(m.t).toDateString();if(d!==last){last=d;body+='<div class="d"><span>'+dy(m.t)+'</span></div>'}
@@ -4482,7 +4494,8 @@ render();
  subChat();
  db.collection('stickers').onSnapshot(s=>onStickers(s.docs.map(d=>({...d.data(),id:d.id}))),()=>{});
  db.collection('push').onSnapshot(s=>onPushDocs(s.docs.map(d=>({...d.data(),id:d.id}))),()=>{});
- db.collection('chatmeta').onSnapshot(s=>onChatMeta(s.docs.map(d=>({...d.data(),id:d.id}))),()=>{});
+ {let ms=0;db.collection('chatmeta').onSnapshot(s=>{const docs=s.docs.map(d=>({...d.data(),id:d.id})),E=E2(),my=++ms;
+  if(E&&E.liveNeed(docs))E.liveIn(docs).then(()=>{if(my===ms)onChatMeta(docs)},()=>{if(my===ms)onChatMeta(docs)});else onChatMeta(docs)},()=>{})}
  db.collection('drawlive').onSnapshot(s=>{drawLive={};s.docs.forEach(d=>drawLive[d.id]=d.data());onDrawLive()},()=>{});
  db.collection('touch').onSnapshot(s=>{touchDocs={};s.docs.forEach(d=>touchDocs[d.id]=d.data());onTouchDocs()},err);
  db.collection('kisses').onSnapshot(s=>{kisses=s.docs.map(d=>({...d.data(),id:d.id}));if(!s.metadata.fromCache)kissLoaded=true;queueFeed();checkKisses()},err);
@@ -4499,7 +4512,7 @@ render();
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,deleteUser,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {initializeFirestore,getFirestore,persistentLocalCache,terminate,collection,doc,getDoc,getDocs,onSnapshot,setDoc,updateDoc,deleteDoc,addDoc,query,orderBy,limitToLast,where} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {initializeFirestore,getFirestore,persistentLocalCache,terminate,collection,doc,getDoc,getDocs,onSnapshot,setDoc,updateDoc,deleteDoc,addDoc,query,orderBy,limitToLast,where,limit,runTransaction,writeBatch,Bytes} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const firebaseConfig={
   apiKey:"AIzaSyCgwIW5RBVR1dRdBviCg5We6g1vCsP8Jgg",
   authDomain:"hikayatna-app.firebaseapp.com",
@@ -4525,6 +4538,11 @@ const mkDoc=r=>({id:r.id,get:()=>getDoc(r).then(wd),set:d=>authed.then(()=>setDo
 const mkCol=(r,q)=>({get:()=>getDocs(q||r).then(s=>({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()}))})),doc:id=>mkDoc(id?doc(r,id):doc(r)),add:d=>authed.then(()=>addDoc(r,d)),orderBy:(f,dir)=>mkCol(r,query(q||r,orderBy(f,dir||'asc'))),limitToLast:n=>mkCol(r,query(q||r,limitToLast(n))),where:(f,o,v)=>mkCol(r,query(q||r,where(f,o,v))),
  onSnapshot:(n,e)=>onSnapshot(q||r,{includeMetadataChanges:true},s=>n({docs:s.docs.map(d=>({id:d.id,data:()=>d.data(),pending:d.metadata.hasPendingWrites})),metadata:s.metadata}),e)});
 const db={uid:null,base:'',collection:p=>mkCol(collection(fs,db.base+p)),doc:p=>mkDoc(doc(fs,db.base+p))};
+/* chat encryption (e2e.js) needs a few Firestore tools the wrapper above doesn't have */
+window.__e2eCreate=async(p,d)=>{await authed;const r=doc(fs,db.base+p);return runTransaction(fs,async tx=>{const s=await tx.get(r);if(s.exists())return s.data();tx.set(r,d);return null})};
+window.__e2eBatch=async(c,ups)=>{await authed;const b=writeBatch(fs);ups.forEach(u=>b.update(doc(fs,db.base+c+'/'+u.id),u.up));await b.commit()};
+window.__e2ePage=(c,after,n)=>getDocs(query(collection(fs,db.base+c),where('t','>=',after),orderBy('t'),limit(n))).then(s=>s.docs.map(d=>({...d.data(),id:d.id})));
+window.__e2eBytes={from:u=>Bytes.fromUint8Array(u),is:v=>v instanceof Bytes};
 const L=document.getElementById('login'),err=document.getElementById('l-err');
 window.__logout=()=>signOut(auth).then(()=>{try{localStorage.removeItem('hl-couple');localStorage.removeItem('hl-me-cache');localStorage.removeItem('hk-last')}catch(x){}location.reload()});
 let ready=false;

@@ -20,7 +20,8 @@ final class HKLoc: NSObject, WKScriptMessageHandlerWithReply, CLLocationManagerD
     private var onceWait: [(CLLocation?, String?) -> Void] = []
     private var onceTimer: Timer?
 
-    private struct Live { let until: Date; let k: String; let doc: String; let rt: String; let key: String }
+    /// ek: the encrypted chat's key id (e2e.js): the position is then written encrypted (p), never as lat / lng
+    private struct Live { let until: Date; let k: String; let doc: String; let rt: String; let key: String; var ek = ""; var me = "" }
     private var live: Live?
     private var lastSent: CLLocation?
     private var lastSentAt = Date.distantPast
@@ -186,7 +187,8 @@ final class HKLoc: NSObject, WKScriptMessageHandlerWithReply, CLLocationManagerD
             guard ok else { reply(["ok": false, "err": "denied"]); return }
             if self.live?.k != k { self.lastSent = nil; self.lastSentAt = .distantPast }
             self.live = Live(until: Date(timeIntervalSince1970: until / 1000), k: k,
-                             doc: "projects/\(pj)/databases/(default)/documents/\(base)chatmeta/live_\(me)", rt: rt, key: key)
+                             doc: "projects/\(pj)/databases/(default)/documents/\(base)chatmeta/live_\(me)", rt: rt, key: key,
+                             ek: b["ek"] as? String ?? "", me: me)
             self.lm.allowsBackgroundLocationUpdates = true
             self.lm.showsBackgroundLocationIndicator = true
             self.lm.pausesLocationUpdatesAutomatically = false
@@ -243,12 +245,19 @@ final class HKLoc: NSObject, WKScriptMessageHandlerWithReply, CLLocationManagerD
         sending = true
         lastSent = l
         lastSentAt = Date()
-        let f: [String: Any] = [
+        var f: [String: Any] = [
             "lat": ["doubleValue": l.coordinate.latitude], "lng": ["doubleValue": l.coordinate.longitude],
             "acc": ["integerValue": String(Int(l.horizontalAccuracy.rounded()))],
             "t": ["integerValue": String(Int64(Date().timeIntervalSince1970 * 1000))],
             "until": ["integerValue": String(Int64(lv.until.timeIntervalSince1970 * 1000))],
             "on": ["booleanValue": true], "k": ["stringValue": lv.k]]
+        // encrypted chat: only the partner's phone can read where we are (same format as e2e.js liveOut)
+        if !lv.ek.isEmpty {
+            let pos = String(format: "{\"lat\":%.7f,\"lng\":%.7f,\"acc\":%d}", l.coordinate.latitude, l.coordinate.longitude, Int(l.horizontalAccuracy.rounded()))
+            guard let p = HKE2E.seal(pos, kid: lv.ek, aad: "live|\(lv.me)") else { sending = false; return }
+            f["lat"] = nil; f["lng"] = nil; f["acc"] = nil
+            f["p"] = ["stringValue": p]
+        }
         write(lv, fields: f, mask: nil) { [weak self] _ in
             guard let self = self else { return }
             self.sending = false

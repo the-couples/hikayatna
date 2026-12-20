@@ -32,6 +32,7 @@ rep("'عم يتصل فيك'+(G[me]==='f'?'ي':'')","'عم يتصل فيك'")
 css=open(D+'/features.css',encoding='utf-8').read()+'\n'+open(D+'/paywall.css',encoding='utf-8').read()+'\n'+open(D+'/couple.css',encoding='utf-8').read();js=open(D+'/features.js',encoding='utf-8').read()+'\n'+open(D+'/paywall.js',encoding='utf-8').read()+'\n'+open(D+'/couple.js',encoding='utf-8').read()
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/pushtext.js',encoding='utf-8').read())
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/media.js',encoding='utf-8').read())
+js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/e2e.js',encoding='utf-8').read())
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/autosave.js',encoding='utf-8').read())
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/socialauth.js',encoding='utf-8').read())
 i=s.rfind('</style>',0,s.find('</head>'));s=s[:i]+css+s[i:]
@@ -152,15 +153,16 @@ i=s.rfind('</style>',0,s.find('</head>'));s=s[:i]+"\nhtml[dir=ltr] [data-chs=clo
 # (old spicy female dares CMD.df are no longer drawn: bold cards come from cmGen since 2026-12-10)
 # ---- video / audio-file messages need the push worker's /vid route (R2 binding VID):
 # uploads carry the Firebase token; the options stay hidden until the worker reports vid:true
-rep("function vidUpload(file,onp){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',PUSH_URL+'/vid');",
-    "function vidUpload(file,onp){return Promise.resolve(window.__idToken?window.__idToken().catch(()=>''):'').then(tok=>new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',PUSH_URL+'/vid?tmp=1');if(tok)x.setRequestHeader('Authorization','Bearer '+tok);")
+rep("function vidUpload0(file,onp){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',PUSH_URL+'/vid');",
+    "function vidUpload0(file,onp){return Promise.resolve(window.__idToken?window.__idToken().catch(()=>''):'').then(tok=>new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',PUSH_URL+'/vid?tmp=1');if(tok)x.setRequestHeader('Authorization','Bearer '+tok);")
 rep("x.send(file)})}","x.send(file)}))}")
 rep("const PUSH_URL='","const PUSH_URL=window.__PUSH_URL='")
 rep('<input type="file" id="chcamf" accept="image/*,video/*"','<input type="file" id="chcamf" accept="image/*"')
 # ---- sign in with Google / Apple (socialauth.js uses these through window.__fb)
 rep("deleteUser,signOut}","deleteUser,signOut,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,GoogleAuthProvider,OAuthProvider,signInWithCredential,signInWithPopup,reauthenticateWithCredential,reauthenticateWithPopup,revokeAccessToken}")
 rep("const app=initializeApp(firebaseConfig),auth=getAuth(app);","const app=initializeApp(firebaseConfig),auth=(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())?initializeAuth(app,{persistence:[browserLocalPersistence,indexedDBLocalPersistence]}):getAuth(app);window.__fb={auth,GoogleAuthProvider,OAuthProvider,signInWithCredential,signInWithPopup,reauthenticateWithCredential,reauthenticateWithPopup,revokeAccessToken};")
-rep("window.__logout=()=>signOut(auth)","window.__logout=()=>Promise.resolve(window.__socialSignOut&&window.__socialSignOut()).then(()=>signOut(auth))")
+# signing out: the encrypted chat's keys leave this device first (e2e.js wipe), then the social sign-out
+rep("window.__logout=()=>signOut(auth)","window.__logout=()=>Promise.race([Promise.resolve(window.__e2e&&window.__e2e.wipe()).catch(()=>{}),new Promise(r=>setTimeout(r,800))]).then(()=>window.__socialSignOut&&window.__socialSignOut()).then(()=>signOut(auth))")
 rep("window.__deleteAccount=async()=>{const u=auth.currentUser;if(!u)return;try{","window.__deleteAccount=async()=>{await authed;const u=auth.currentUser;if(!u)return;try{if(window.__socialReauth)await window.__socialReauth(u);")
 rep("}catch(x){alert(x&&x.code==='auth/requires-recent-login'","}catch(x){if(x&&x.code==='reauth'){if(x.m)alert(x.m);return}alert(x&&x.code==='auth/requires-recent-login'")
 # ---- auto-save received media (store app): hand the partner's fresh messages to autosave.js

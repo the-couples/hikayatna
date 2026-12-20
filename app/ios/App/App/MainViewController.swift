@@ -62,6 +62,8 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         // photos/videos shared to حكايتنا from other apps' share sheet (HKShareIn.swift, HKShare extension)
         wv.configuration.userContentController.addScriptMessageHandler(HKShareIn.shared, contentWorld: .page, name: "hkshare")
         HKShareIn.shared.webView = wv
+        // end-to-end encrypted chat: its keys in the Keychain, shared with the notification extension (HKE2E.swift)
+        wv.configuration.userContentController.addScriptMessageHandler(HKE2E.shared, contentWorld: .page, name: "hke2e")
         #if targetEnvironment(simulator)
         // a simulator must never save its notification / call addresses: it would replace the account's real iPhone,
         // whose calls and notifications would then go to the simulator (native.js save() checks this flag)
