@@ -2,6 +2,10 @@
 (function(){
   var C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform())return;
   var P=C.Plugins||{},App=P.App,Push=P.PushNotifications;
+  /* an app page never zooms: no pinch and no double-tap zoom (a double tap on a chat message zoomed the whole app,
+     2026-12-20). The app's web view honours this (Safari does not); taps also reach the page at once. The photo and
+     video viewers do their own zooming. */
+  var vp=document.querySelector('meta[name=viewport]');if(vp&&!/user-scalable/.test(vp.content))vp.setAttribute('content',vp.content+',maximum-scale=1,user-scalable=no');
   var css=document.createElement('style');
   css.textContent='#inst,.inst{display:none!important}'+
     /* feel like an app, not a web page: no long-press link/image previews, no grey tap flash, no double-tap zoom delay, no accidental text selection on controls */

@@ -575,7 +575,7 @@ textarea.in{min-height:84px;resize:vertical}
 .crx{bottom:-15px;z-index:1;color:initial;font-style:normal;line-height:1.4}
 .cb.stk .crx{bottom:30px}
 .cm.hasr .cb.stk{margin-bottom:4px}
-.cm.hasr{margin-bottom:16px}
+.cm.hasr{margin-bottom:0;padding-bottom:16px}
 .chbar{background:var(--card);border-top:1px solid var(--line);padding:8px 8px max(6px,calc(env(safe-area-inset-bottom) - 12px))}
 .chreply{display:flex;align-items:center;gap:8px;padding:6px 10px;margin-bottom:6px;border-radius:12px;background:var(--soft);font-size:14px}
 .chreply div{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;padding:4px 0}.chreply b{color:var(--rose)}
@@ -1012,12 +1012,10 @@ body.chat-still #sky,body.chat-still #sky *,#sky.off,#sky.off *{animation-play-s
 mark.srm{background:#ffd54a;color:#1a1300;border-radius:4px;padding:0 1px}
 .cb.srcur{box-shadow:0 0 0 3px #ffd54a}
 #chlist .cb{touch-action:manipulation}
-.dbh{position:fixed;z-index:90;width:110px;height:110px;margin:-55px 0 0 -55px;pointer-events:none;transform:scale(0);animation:dbh .9s cubic-bezier(.2,1.3,.4,1) forwards}
+.dbh{position:fixed;z-index:90;width:110px;height:110px;margin:-55px 0 0 -55px;pointer-events:none;opacity:0;will-change:transform,opacity}
 .dbh svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 8px 16px rgba(225,29,72,.45))}
-.dbp{position:fixed;z-index:90;width:18px;height:18px;margin:-9px 0 0 -9px;pointer-events:none;animation:dbp .7s cubic-bezier(.2,.8,.3,1) forwards}
+.dbp{position:fixed;z-index:90;width:18px;height:18px;margin:-9px 0 0 -9px;pointer-events:none;opacity:0;will-change:transform,opacity}
 .dbp svg{width:100%;height:100%}
-@keyframes dbp{0%{transform:translate(0,0) scale(.3);opacity:0}20%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1);opacity:0}}
-@keyframes dbh{0%{transform:scale(0) rotate(-12deg);opacity:0}22%{transform:scale(1.18) rotate(4deg);opacity:1}40%{transform:scale(.94) rotate(0)}55%{transform:scale(1.02)}75%{transform:scale(1);opacity:1}100%{transform:translateY(-38px) scale(.7);opacity:0}}
 
 .chinw{flex:1;min-width:0;position:relative;display:flex}
 .chdict{display:none!important}
@@ -1071,6 +1069,9 @@ body.chsel #chlist .cm.sel{background:color-mix(in srgb,var(--gold,#f5c26b) 22%,
    made the list wider than the screen, and on the iPhone (right-to-left page) the rows after it slid sideways with it
    (Hassan's video 2026-12-20). Up/down stays visible (reactions hang below the bubble). */
 #chlist .cm{margin-inline:-12px;padding-inline:12px;overflow-x:clip}
+/* the space for a reaction badge is inside the row (padding, not margin): while a row moves (it gets its own layer) the
+   iPhone clips that layer up/down too, and the badges under the bubbles were cut off. Same gaps as before. */
+#chlist .cm.hasr+*{margin-top:0}
 .pt .body{min-width:0;flex:1;overflow-wrap:break-word}
 .pt .body .small{overflow-wrap:break-word}
 .card,.sec,.note,.small{overflow-wrap:break-word}
@@ -2221,7 +2222,15 @@ function chMsgHtml(m,prevBy,oread){const mine=m.by===me;let inner='';
 let chUnreadKey='',chTypingShown='',chRecIv=0;
 function chRecPing(on){clearInterval(chRecIv);chRecIv=0;if(!db||!me)return;const w=()=>{try{db.doc('chatmeta/'+me).set({...(chMeta[me]||{}),rec:on?Date.now():0,typing:0})}catch(x){}};w();if(on)chRecIv=setInterval(w,3000)}
 const kOf=m=>m.cid||m.id;
-function chMk(it){const t=document.createElement('template');t.innerHTML=it.h;const el=t.content.firstElementChild;el.dataset.k=it.k;el.__h=it.h;return el}
+/* a reaction badge that was just added springs in (also when its row is rebuilt half way: negative delay). Only standard
+   cubic-bezier curves: the iPhone runs those on its own animation thread; a linear() spring ran on the page and stalled. */
+const dtPop={};
+function chMk(it){const t=document.createElement('template');t.innerHTML=it.h;const el=t.content.firstElementChild;el.dataset.k=it.k;el.__h=it.h;
+ for(const id in dtPop){const a=Date.now()-dtPop[id];if(a>520){delete dtPop[id];continue}const q='[data-chm="'+CSS.escape(id)+'"]';if(!(el.matches(q)||el.querySelector(q)))continue;
+  /* the row still belongs to the <template>'s inert document, whose clock never runs: an animation started there stays
+     at its first frame (the badge stayed invisible). Adopt it into the page first. */
+  const rx=el.querySelector('.crx');if(rx){document.adoptNode(el);rx.animate([{transform:'scale(0)',opacity:0,easing:'cubic-bezier(.2,.8,.3,1)'},{transform:'scale(1.22)',opacity:1,offset:.42,easing:'cubic-bezier(.45,0,.55,1)'},{transform:'scale(.93)',opacity:1,offset:.7,easing:'cubic-bezier(.45,0,.55,1)'},{transform:'scale(1)',opacity:1}],{duration:520,delay:-a,fill:'backwards'})}break}
+ return el}
 function chPatch(items,anim){
  [...chl.children].forEach(el=>{if(!el.dataset.k)el.remove()});
  const old=new Map();for(const el of chl.children)old.set(el.dataset.k,el);
@@ -2251,9 +2260,15 @@ const CSnd=(()=>{let c=null,out=null,last={};
   recv:()=>go('recv',t=>{tone(988,0,t,.2,.16,'sine',.35);tone(1480,0,t+.085,.28,.14,'sine',.3)},400),
   react:()=>go('react',t=>{[1568,2093,2637].forEach((f,i)=>tone(f,0,t+i*.055,.3,.075,'triangle'))}),
   tap:()=>go('tap',t=>tone(1500,1100,t,.05,.05,'sine'),40)}})();
-function chSlide(d){try{const kids=chl.children,n=kids.length,top=chl.getBoundingClientRect().top-40;
- for(let i=n-1,c=0;i>=0&&c<24;i--){const el=kids[i];if(el.classList.contains('hkin'))continue;const r=el.getBoundingClientRect();if(r.bottom<top)break;c++;
-  el.animate([{transform:'translateY('+d+'px)'},{transform:'none'}],{duration:320,easing:'cubic-bezier(.22,1,.36,1)'})}}catch(x){}}
+/* rows on screen glide from where they were to where they are now (a reaction badge that makes a row taller, a new
+   message at the bottom), each by its own distance: the old slide moved every row by the same amount, so the rows under
+   a row that grew jumped down and came back (2026-12-20) */
+function chFlipPre(){const m=new Map();if(document.hidden)return m;try{const kids=chl.children,r0=chl.getBoundingClientRect(),top=r0.top-40,bot=r0.bottom+80;
+ for(let i=kids.length-1,c=0;i>=0&&c<30;i--){const el=kids[i],k=el.dataset.k;if(!k)continue;const r=el.getBoundingClientRect();if(r.bottom<top)break;if(r.top>bot)continue;c++;m.set(k,r.top)}}catch(x){}return m}
+function chFlip(pre){if(!pre||!pre.size||document.hidden)return;try{const by=new Map();for(const el of chl.children)if(el.dataset.k)by.set(el.dataset.k,el);
+ for(const [k,y0] of pre){const el=by.get(k);if(!el||el.classList.contains('hkin'))continue;el.getAnimations().forEach(a=>{if(a.id==='hkfl')a.cancel()});
+  const d=y0-el.getBoundingClientRect().top;if(Math.abs(d)<.5||Math.abs(d)>chl.clientHeight*.9||k.slice(0,2)!=='m:'&&Math.abs(d)>60)continue;
+  el.animate([{transform:'translateY('+d.toFixed(1)+'px)'},{transform:'none'}],{duration:340,easing:'cubic-bezier(.22,1,.36,1)'}).id='hkfl'}}catch(x){}}
 function chE2eNote(){const E=E2();return E&&E.on()&&E.note?'<button type="button" class="che2e" id="che2en">'+esc(E.note())+'</button>':''}
 function renderChat(){chBadge();if(!chOpen)return;if(swBusy){swPend=true;return}
  const o=other(me);$('#chnm').textContent=WHO[o]||'';$('#chav').textContent=(WHO[o]||'?').charAt(0);avPaint($('#chav'),o);chStatus(true);
@@ -2271,16 +2286,21 @@ function renderChat(){chBadge();if(!chOpen)return;if(swBusy){swPend=true;return}
   items.push({k:'m:'+k,h:chMsgHtml(m,prevBy,oread),a:1});
   if(lastRead&&m===lastRead)items.push({k:'read',h:'<div class="chread">'+(m.aud?(m.played?'Görüldü ve dinlendi ✓✓':'Görüldü ✓✓ · henüz dinlenmedi'):'Görüldü ✓✓')+'</div>',a:1});prevBy=m.by});
  if(chTypingShown)items.push({k:'typing',h:chTypingShown==='rec'?'<div class="cm cot tyrow"><div class="cb tyb recb"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>'+(G[other(me)]==='f'?'Sesli mesaj kaydediyor…':'Sesli mesaj kaydediyor…')+'</span><i></i><i></i><i></i></div></div>':'<div class="cm cot tyrow"><div class="cb tyb"><i></i><i></i><i></i></div></div>',a:1});
- const first=chFirst,oldH=chl.scrollHeight;chGrowTop=false;
+ const first=chFirst;chGrowTop=false;
  /* الرسالة اللي عم تشوفها بتضل بمكانها مهما انضاف فوقها: الفرق بينمسح من المساحة الفاضية، فما منغيّر مكان التمرير (وما بيوقف السحب) */
  let ak=null,ay=0;if(!first&&!near&&!chKeep){const st=chl.scrollTop;for(const el of chl.children){const k=el.dataset.k;if(!k||k.slice(0,2)!=='m:')continue;if(el.offsetTop+el.offsetHeight>st){ak=k;ay=el.offsetTop;break}}}
+ const pre=first||chKeep?null:chFlipPre();
  chPatch(items,!first);if(chSel)chSelPaint();try{locPaint()}catch(x){}
  const pd=chPadEl();if(pd&&pd.__ph==null){pd.__ph=0;if(first){pd.__ph=CH_PAD;pd.style.height=CH_PAD+'px'}}
  const ae=ak&&chl.querySelector('[data-k="'+CSS.escape(ak)+'"]');
- if(ae){const d=ae.offsetTop-ay;if(d){let r=d;if(pd){const np=Math.max(0,pd.__ph-d);r=d-(pd.__ph-np);pd.__ph=np;pd.style.height=np+'px'}if(r)chl.scrollTop=chl.scrollTop+r}}
+ if(ae){const d=ae.offsetTop-ay;if(d){let r=d;if(pd){const np=Math.max(0,pd.__ph-d);r=d-(pd.__ph-np);pd.__ph=np;pd.style.height=np+'px'}if(r)chl.scrollTop=chl.scrollTop+r}chFlip(pre)}
  else if(chKeep){chl.scrollTop=chl.scrollHeight-chKeep;chKeep=0}
  else if(first){chFirst=false;chNew=0;const u=chUnreadKey&&chl.querySelector('[data-k="unread"]');if(u&&u.offsetTop>chl.clientHeight*.5){chl.scrollTop=u.offsetTop-70;chStick=false}else chl.scrollTop=chl.scrollHeight}
- else if(near){const dlt=chl.scrollHeight-oldH;chl.scrollTop=chl.scrollHeight;if(dlt>0&&dlt<chl.clientHeight*.9&&!document.hidden)chSlide(dlt)}else if(chl.scrollTop!==prevTop)chl.scrollTop=prevTop;
+ else if(near){const want=chl.scrollHeight-chl.clientHeight,gap=want-chl.scrollTop;
+  /* stuck to the bottom and the list grew a little (a reaction badge, a new message): rows stay where they are and the list
+     scrolls smoothly to the new bottom (the iPhone runs that itself). Setting the position at once made the rows jump:
+     the iPhone shows the new position a frame before any slide can start. */
+  if(gap>.5&&gap<chl.clientHeight*.9&&!document.hidden&&!chTouch)chl.scrollTo({top:want,behavior:'smooth'});else chl.scrollTop=chl.scrollHeight;chFlip(pre)}else if(chl.scrollTop!==prevTop)chl.scrollTop=prevTop;
  jumpUI();try{chDayStick()}catch(x){}if(auEl&&auId)auUI(auId,!auEl.paused,auEl.currentTime/(isFinite(auEl.duration)?auEl.duration:1));
  chMarkRead()}
 window.__hkRender=()=>{try{renderChat()}catch(x){}};function jumpUI(){const j=$('#chjump');const far=chl.scrollHeight-chl.scrollTop-chl.clientHeight>300;if(j.hidden!==!far)j.hidden=!far;const h='⬇️'+(chNew&&far?'<span>'+chNew+'</span>':'');if(j.__h!==h){j.__h=h;j.innerHTML=h}}
@@ -2328,14 +2348,35 @@ $('#chsq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault()
 $('#chsup').addEventListener('click',()=>{if(!srHits.length)return;srI=Math.min(srHits.length-1,srI+1);srShow()});
 $('#chsdn').addEventListener('click',()=>{if(!srHits.length)return;srI=Math.max(0,srI-1);srShow()});
 {const _rc=renderChat;renderChat=function(){const r=_rc.apply(this,arguments);if(srQ&&!$('#chsr').hidden)try{srMark()}catch(x){}return r}}
-let dtLast={id:'',t:0,x:0,y:0};
-chl.addEventListener('click',e=>{const cb=e.target.closest('[data-chm]');if(!cb||e.target.closest('.cau,a,[data-goto],[data-cimg],[data-cvid],[data-doc],.crx'))return;const id=cb.dataset.chm,now=Date.now();
- if(dtLast.id===id&&now-dtLast.t<350&&Math.hypot(e.clientX-dtLast.x,e.clientY-dtLast.y)<30){dtLast={id:'',t:0,x:0,y:0};dtHeart(id,e.clientX,e.clientY)}else dtLast={id,t:now,x:e.clientX,y:e.clientY}});
-function dtHeart(id,x,y){const m=chat.find(z=>z.id===id);if(!m||m.del||m._p||!db)return;const HP='<path d="M12 21.2s-8.6-5.3-8.6-11.4A4.9 4.9 0 0 1 12 6.9a4.9 4.9 0 0 1 8.6 2.9c0 6.1-8.6 11.4-8.6 11.4z"/>';
- const h=document.createElement('div');h.className='dbh';h.innerHTML='<svg viewBox="0 0 24 24"><defs><linearGradient id="dbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5c8a"/><stop offset="1" stop-color="#e11d48"/></linearGradient></defs><path fill="url(#dbg)" d="M12 21.2s-8.6-5.3-8.6-11.4A4.9 4.9 0 0 1 12 6.9a4.9 4.9 0 0 1 8.6 2.9c0 6.1-8.6 11.4-8.6 11.4z"/><ellipse cx="8.2" cy="9.4" rx="2.1" ry="1.3" fill="#fff" opacity=".45" transform="rotate(-30 8.2 9.4)"/></svg>';h.style.left=x+'px';h.style.top=y+'px';document.body.appendChild(h);setTimeout(()=>h.remove(),950);
- for(let k=0;k<7;k++){const p=document.createElement('div'),a=k/7*Math.PI*2+Math.random()*.5,r=62+Math.random()*26;p.className='dbp';p.style.left=x+'px';p.style.top=y+'px';p.style.setProperty('--dx',Math.cos(a)*r+'px');p.style.setProperty('--dy',Math.sin(a)*r+'px');p.style.animationDelay=(.12+Math.random()*.06)+'s';p.innerHTML='<svg viewBox="0 0 24 24" fill="'+['#ff5c8a','#fb7185','#f43f5e','#fda4af'][k%4]+'">'+HP+'</svg>';document.body.appendChild(p);setTimeout(()=>p.remove(),1000)}
- try{navigator.vibrate&&navigator.vibrate(12)}catch(z){}if((m.react||{})[me]==='❤️')return;m.react={...(m.react||{}),[me]:'❤️'};renderChat();try{CSnd.react()}catch(z){}
- Promise.resolve(E2()?E2().reactS('❤️',m.id,me):'❤️').then(v=>db.collection('chat').doc(m.id).update({['react.'+me]:v})).catch(()=>{})}
+/* double-tap heart. iOS turns two quick taps into one double-tap gesture and hands the page ONE click (+ a dblclick),
+   so counting clicks missed fast double taps (2026-12-20). The taps are now counted from the touches and the heart pops
+   as the 2nd finger lifts; clicks are only counted for a mouse. */
+const DT_X='.cau,a,[data-goto],[data-cimg],[data-cvid],[data-doc],.crx';
+let dtLast={id:'',t:0,x:0,y:0},dtS=null,dtTouch=0;
+function dtHit(id,x,y,now){if(dtLast.id===id&&now-dtLast.t<380&&Math.hypot(x-dtLast.x,y-dtLast.y)<34){dtLast={id:'',t:0,x:0,y:0};dtHeart(id,x,y);return true}dtLast={id,t:now,x,y};return false}
+chl.addEventListener('touchstart',e=>{dtS=null;hkPrep();if(chSel||e.touches.length>1)return;const t=e.target,cb=t.closest&&t.closest('[data-chm]');if(!cb||t.closest(DT_X))return;const p=e.touches[0];dtS={id:cb.dataset.chm,x:p.clientX,y:p.clientY,t:Date.now()}},{passive:true});
+chl.addEventListener('touchmove',e=>{if(!dtS)return;const p=e.touches[0];if(Math.abs(p.clientX-dtS.x)>10||Math.abs(p.clientY-dtS.y)>10)dtS=null},{passive:true});
+chl.addEventListener('touchend',e=>{dtTouch=Date.now();const s=dtS;dtS=null;if(!s)return;if(e.touches.length||dtTouch-s.t>320){dtLast={id:'',t:0,x:0,y:0};return}
+ if(dtHit(s.id,s.x,s.y,dtTouch)&&e.cancelable)e.preventDefault()},{passive:false});
+chl.addEventListener('touchcancel',()=>{dtS=null},{passive:true});
+chl.addEventListener('click',e=>{if(Date.now()-dtTouch<900)return;const cb=e.target.closest('[data-chm]');if(!cb||chSel||e.target.closest(DT_X))return;dtHit(cb.dataset.chm,e.clientX,e.clientY,Date.now())});
+/* the pop: transform/opacity only (Web Animations, run by the compositor); the list redraw and the write wait 170 ms so
+   they never steal the first frames; the badge on the bubble springs in (chMk) */
+let dtN=0;
+function dtHeart(id,x,y){const m=chat.find(z=>z.id===id);if(!m||m.del||m._p||!db)return;const now=Date.now();if(now-(dtHeart._t||0)<400)return;dtHeart._t=now;
+ const HP='<path d="M12 21.2s-8.6-5.3-8.6-11.4A4.9 4.9 0 0 1 12 6.9a4.9 4.9 0 0 1 8.6 2.9c0 6.1-8.6 11.4-8.6 11.4z"/>',g='dbg'+(++dtN);
+ const h=document.createElement('div');h.className='dbh';h.innerHTML='<svg viewBox="0 0 24 24"><defs><linearGradient id="'+g+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5c8a"/><stop offset="1" stop-color="#e11d48"/></linearGradient></defs><path fill="url(#'+g+')" d="M12 21.2s-8.6-5.3-8.6-11.4A4.9 4.9 0 0 1 12 6.9a4.9 4.9 0 0 1 8.6 2.9c0 6.1-8.6 11.4-8.6 11.4z"/><ellipse cx="8.2" cy="9.4" rx="2.1" ry="1.3" fill="#fff" opacity=".45" transform="rotate(-30 8.2 9.4)"/></svg>';
+ h.style.left=x+'px';h.style.top=y+'px';document.body.appendChild(h);
+ const T=(sc,r,ty)=>'translateY('+(ty||0)+'px) scale('+sc+') rotate('+r+'deg)',IO='cubic-bezier(.45,0,.55,1)';
+ h.animate([{transform:T(.3,-14),easing:'cubic-bezier(.2,.8,.3,1)'},{transform:T(1.14,3),offset:.17,easing:IO},{transform:T(.95,-1),offset:.31,easing:IO},{transform:T(1,0),offset:.43},{transform:T(1,0),offset:.66,easing:'cubic-bezier(.5,0,.75,.4)'},{transform:T(.78,0,-38)}],{duration:1000,fill:'forwards'});
+ h.animate([{opacity:0},{opacity:1,offset:.07},{opacity:1,offset:.7},{opacity:0}],{duration:1000,fill:'forwards'}).onfinish=()=>h.remove();
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){const C4=['#ff5c8a','#fb7185','#f43f5e','#fda4af'];
+  for(let k=0;k<8;k++){const p=document.createElement('div'),a=k/8*Math.PI*2+Math.random()*.4-.2,r=60+Math.random()*28,dx=Math.cos(a)*r,dy=Math.sin(a)*r-8,sc=.55+Math.random()*.45;
+   p.className='dbp';p.style.left=x+'px';p.style.top=y+'px';p.innerHTML='<svg viewBox="0 0 24 24" fill="'+C4[k%4]+'">'+HP+'</svg>';document.body.appendChild(p);
+   p.animate([{transform:'translate3d(0,0,0) scale(.2)',opacity:0},{opacity:1,offset:.16},{transform:'translate3d('+dx.toFixed(1)+'px,'+dy.toFixed(1)+'px,0) scale('+sc.toFixed(2)+')',opacity:0}],{duration:760,delay:80+Math.random()*60,easing:'cubic-bezier(.16,1,.3,1)',fill:'both'}).onfinish=()=>p.remove()}}
+ try{hkTick('m')}catch(z){}if((m.react||{})[me]==='❤️')return;try{CSnd.react()}catch(z){}
+ setTimeout(()=>{const mm=chat.find(z=>z.id===id)||m;if((mm.react||{})[me]==='❤️'||mm.del)return;dtPop[id]=Date.now();mm.react={...(mm.react||{}),[me]:'❤️'};renderChat();
+  Promise.resolve(E2()?E2().reactS('❤️',id,me):'❤️').then(v=>db.collection('chat').doc(id).update({['react.'+me]:v})).catch(()=>{})},170)}
 /* ---- voice calls (v62) ---- */
 let call=null,callLastId='',callIceC=null,callAudioEl=null;
 window.__hkNatCall=()=>!!(call&&call.nat);
@@ -3418,7 +3459,9 @@ const skEnd=()=>{if(!skW)return;const w=skW;skW=null;w.classList.remove('seeking
 chl.addEventListener('pointerup',skEnd);chl.addEventListener('pointercancel',()=>{if(skW){skW.classList.remove('seeking');skW=null}});
 /* long press menu */
 /* swipe-to-reply: 56 px is enough (was 70 with the bubble at 70% of the finger: short swipes did nothing, 2026-12-20) */
-const SW_HIT=56;function hkTick(){try{const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.hkhap;if(h)h.postMessage(1);else if(navigator.vibrate)navigator.vibrate(12)}catch(x){}}
+/* the iPhone keeps one vibration ready per strength; 'p' warms it up when a finger lands on the chat */
+let hkPrT=0;function hkPrep(){const n=Date.now();if(n-hkPrT<1500)return;hkPrT=n;try{const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.hkhap;if(h)h.postMessage('p')}catch(x){}}
+const SW_HIT=56;function hkTick(st){try{const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.hkhap;if(h)h.postMessage(st||1);else if(navigator.vibrate)navigator.vibrate(12)}catch(x){}}
 let lpT=0,lpX=0,lpY=0,swB=null,swEls=[],swMode='',swDx=0,swIc=null,swBusy=false,swPend=false;
 function swReset(anim){if(swB&&swB._raf){cancelAnimationFrame(swB._raf);swB._raf=0}swEls.forEach(x=>{x.style.transition=anim?'transform .25s cubic-bezier(.2,.8,.2,1)':'';x.style.transform=''});if(swIc){const ic=swIc;ic.style.transition='opacity .2s';ic.style.opacity='0';setTimeout(()=>ic.remove(),250)}swIc=null;swEls=[];swB=null;swMode='';swBusy=false;if(swPend){swPend=false;setTimeout(renderChat,260)}}
 chl.addEventListener('touchstart',e=>{if(chSel)return;let b=e.target.closest('[data-chm]');let rowOnly=false;if(!b){const row=e.target.closest('.cm');if(row&&!e.target.closest('.chday,.chunread')){b=row.querySelector('[data-chm]');rowOnly=!!b}}if(!b||e.touches.length>1||e.target.closest('.cau .wv,.cau .sp,.cau .pl')||e.touches[0].clientX>innerWidth-26)return;lpX=e.touches[0].clientX;lpY=e.touches[0].clientY;swB=b;swMode='';swDx=0;

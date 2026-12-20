@@ -18,6 +18,8 @@ import QuickLook
 /// the WebView from scrolling the whole page up to reveal the text field.
 class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     private var pinDoc = false
+    private lazy var hapLight = UIImpactFeedbackGenerator(style: .light)
+    private lazy var hapMed = UIImpactFeedbackGenerator(style: .medium)
     private var kbHeight: CGFloat = -1
     private var kbObserver: NSObjectProtocol?
     private var bgFlushObserver: NSObjectProtocol?
@@ -135,7 +137,13 @@ if self?.callOn == true {
         if message.name == "hkrtc", let body = message.body as? [String: Any] { HKCall.shared.handle(body); return }
         if message.name == "hkck", let body = message.body as? [String: Any] { HKCallKit.shared.handle(body); return }
         if message.name == "hkhap" {
-            let g = UIImpactFeedbackGenerator(style: .light); g.impactOccurred(); return
+            // One generator per strength, kept and warmed up ahead ("p" when a finger lands on the chat): a new generator
+            // on every tap held the main thread, and the web view's screen with it (~0.5 s freeze in the simulator).
+            // "m": a fuller tap (double-tap heart); anything else: the light tick (swipe-to-reply)
+            let s = message.body as? String
+            if s == "p" { hapLight.prepare(); hapMed.prepare(); return }
+            let g = s == "m" ? hapMed : hapLight
+            g.impactOccurred(); g.prepare(); return
         }
         if message.name == "hkdoc", let body = message.body as? [String: Any],
            let path = body["path"] as? String {
