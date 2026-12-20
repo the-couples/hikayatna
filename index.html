@@ -1750,7 +1750,11 @@ function unlockAudio(){try{if(actx&&actx.state==='closed'){actx=null;kissBuf=nul
   actx.decodeAudioData(u.buffer,buf=>{kissBuf=buf},()=>{decoding=false})}}catch(x){}}
 let audHidAt=0,audStale=false;
 function rebuildAudio(){audStale=false;try{Music.reset()}catch(x){}try{if(actx)actx.close().catch(()=>{})}catch(x){}actx=null;kissBuf=null;decoding=false;unlockAudio()}
-function onAudioTouch(){if(audStale||(actx&&actx.state==='closed')){rebuildAudio();return}unlockAudio();
+/* 2026-12-21: every touch woke the page's audio, also the touch on "send" while a voice note was recording: WebKit then
+   took the iPhone's audio from the recorder (log: "interruption began" ~0.2 s before the stop) and the last second of
+   the note was lost. The page leaves the audio alone while the microphone is on and for the mic / record bar's touches */
+const recTouch=e=>!!(window.__hkRecOn||(e&&e.target&&e.target.closest&&e.target.closest('#chmic,#chdict,#chrec')));
+function onAudioTouch(e){if(recTouch(e))return;if(audStale||(actx&&actx.state==='closed')){rebuildAudio();return}unlockAudio();
  if(actx&&actx.state!=='running'){const c=actx;setTimeout(()=>{if(actx===c&&c.state!=='running')audStale=true},350)}}
 ['pointerdown','touchstart','touchend','click'].forEach(n=>document.addEventListener(n,onAudioTouch,{passive:true,capture:true}));
 document.addEventListener('visibilitychange',()=>{
@@ -1759,7 +1763,7 @@ document.addEventListener('visibilitychange',()=>{
  if(Date.now()-audHidAt>2000){rebuildAudio()}else{try{actx.resume().catch(()=>{audStale=true})}catch(x){audStale=true}}
  setTimeout(()=>{if(actx&&actx.state!=='running')audStale=true},600)});
 window.addEventListener('pageshow',e=>{if(e.persisted)audStale=true});
-function kissSound(){try{if(navigator.vibrate)navigator.vibrate(30);
+function kissSound(){try{if(navigator.vibrate)navigator.vibrate(30);if(window.__hkRecOn)return;
  if(actx&&kissBuf){if(actx.state==='suspended')actx.resume();const src=actx.createBufferSource(),g=actx.createGain();g.gain.value=1;src.buffer=kissBuf;src.connect(g).connect(actx.destination);src.start()}
  else{const a=new Audio(KISS_SND);a.__hkFx=1;a.play().catch(()=>{})}}catch(x){}}
 const HC=['#ff4d79','#ff8fab','#ffd166','#ffffff','#e0336a','#f1cf83'];
@@ -2831,7 +2835,9 @@ $('#callmute').addEventListener('click',e=>{const btn=e.currentTarget,m=btn.getA
 function chMarkRead(){if(!chOpen||document.hidden||!me||!db)return;const last=chat.filter(m=>m.by!==me).reduce((a,m)=>Math.max(a,m.t||0),0);const cur=(chMeta[me]||{}).read||0;
  if(last>cur&&Date.now()-chReadT>800){chReadT=Date.now();chMeta[me]={...(chMeta[me]||{}),read:last};db.doc('chatmeta/'+me).set({...(chMeta[me]||{}),read:last,seen:Date.now()}).catch(()=>{});chBadge()}}
 let chOlder=[],chLive=[],chNoMore=false,chOldBusy=false;
-function chMerge(){const mp=new Map();chOlder.forEach(m=>mp.set(m.id,m));chLive.forEach(m=>mp.set(m.id,m));return [...mp.values()].sort((a,b)=>(a.t||0)-(b.t||0))}
+/* voice notes already sent by the user whose sound is still being finished (stopRec -> finishRec): drawn at once */
+let chPh=[];
+function chMerge(){const mp=new Map();chOlder.forEach(m=>mp.set(m.id,m));chLive.forEach(m=>mp.set(m.id,m));chPh.forEach(m=>mp.set(m.id,m));return [...mp.values()].sort((a,b)=>(a.t||0)-(b.t||0))}
 function onChat(docs){const before=chSeenIds;chLive=docs;if(!chOlder.length)chNoMore=docs.length<chLimit;chat=chMerge();try{window.__hkKeep&&setTimeout(()=>window.__hkKeep(chat,me),0)}catch(x){}
  if(before){const fresh=chat.filter(m=>!before.has(m.id)&&m.by&&m.by!==me&&!m.del&&(m.t||0)>chLoadT);
   if(fresh.length){try{window.__autoSave&&window.__autoSave(fresh,db)}catch(x){}try{CSnd.recv()}catch(x){}if(chOpen&&!chStick)chNew+=fresh.length;const m=fresh[fresh.length-1];
@@ -3388,7 +3394,7 @@ NatAu.prototype={
 const chFull={},chAud={};let recMR=null,recChunks=[],recT0=0,recTick=0,recStream=null,recAn=null,recCancel=false,auEl=null,auId='';
 const fmtDur=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function audBars(id){let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;const o=[];for(let i=0;i<28;i++){h=(h*1103515245+12345)>>>0;o.push(25+((h>>16)%75))}return o}
-function audHtml(m){return '<div class="cau'+(auEl&&auId===m.id?' act':'')+'" data-aud="'+esc(m.id)+'"><button class="pl" aria-label="شغّل">'+IC_PLAY+'</button><span class="wv">'+audBars(m.id).map(v=>'<i style="height:'+v+'%"></i>').join('')+'</span><span class="du">'+fmtDur(m.dur||0)+'</span><span class="aus"><span class="aum'+(m.played?' on':m.by!==me?' nw':'')+'"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><button class="sp'+(auRate!==1?' on':'')+'" aria-label="سرعة التشغيل">'+spTxt(auRate)+'</button></span></div>'}
+function audHtml(m){return '<div class="cau'+(auEl&&auId===m.id?' act':'')+'" data-aud="'+esc(m.id)+'"><button class="pl" aria-label="شغّل">'+IC_PLAY+'</button><span class="wv">'+audBars(m.cid||m.id).map(v=>'<i style="height:'+v+'%"></i>').join('')+'</span><span class="du">'+fmtDur(m.dur||0)+'</span><span class="aus"><span class="aum'+(m.played?' on':m.by!==me?' nw':'')+'"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><button class="sp'+(auRate!==1?' on':'')+'" aria-label="سرعة التشغيل">'+spTxt(auRate)+'</button></span></div>'}
 /* only the voice message being listened to (playing or paused half-way) shows the speed chip, like WhatsApp;
    the chosen speed is remembered and used for the next message played */
 function auAct(id){chl.querySelectorAll('.cau.act').forEach(x=>{if(x.dataset.aud!==id)x.classList.remove('act')});if(!id)return;const w=chl.querySelector('[data-aud="'+CSS.escape(id)+'"]');if(!w)return;const s=w.querySelector('.sp');if(s){s.textContent=spTxt(auRate);s.classList.toggle('on',auRate!==1)}w.classList.add('act')}
@@ -3503,10 +3509,21 @@ async function chDictate(blob){const btn=$('#chdict'),ph=chin.placeholder;dictBu
  finally{dictBusy=false;btn.classList.remove('busy');chin.placeholder=ph}}
 $('#chdict').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(dictBusy||recMR)return;chin.blur();startRec(true)});
 function stopRec(cancel){const mr=recMR;if(!mr||mr._st)return;mr._st=1;const ctx=mr._ctx;ctx.cancel=!!cancel;ctx.t1=Date.now();cancelAnimationFrame(recRaf);recShow(false);
+ /* "send": the note is in the chat right away (2026-12-21: it used to appear only after the recorder's last 0.4 s, the file
+    and its encryption, ~1 s later). finishRec swaps this stand-in for the real message in place (same cid / id) */
+ if(!cancel&&!ctx.dict&&(ctx.t1-ctx.t0)>=800){const t=ctx.t1,ph={by:me,text:'',t,cid:me[0]+t.toString(36)+Math.random().toString(36).slice(2,6),aud:'rec'+t,dur:Math.round((t-ctx.t0)/1000+.4),id:'tmp'+t,_p:1,_rec:1};
+  /* the reply bar closes now, like any sent message; the note keeps what it answers */
+  if(chReply){ph.reply=ctx.reply=chReply;setReply(null)}ctx.ph=ph;chPh.push(ph);chat.push(ph);chStick=true;try{renderChat()}catch(x){}}
  /* the mic button works again at once; this note finishes and goes out on its own (finishRec(ctx)) */
  recMR=null;recAn=null;recActx=null;recStream=null;recDict=false;if(!ctx.dict)chRecPing(false);clearInterval(recTick);
  try{mr.state!=='inactive'?mr.stop():finishRec(ctx)}catch(x){finishRec(ctx)}}
+/* the stand-in of a note that will not be sent (cancelled, silent, too short...) goes away; keep=true: the real message takes its row */
+function recPhOff(ctx,keep){const ph=ctx&&ctx.ph;if(!ph)return;ctx.ph=null;chPh=chPh.filter(x=>x!==ph);chat=chat.filter(x=>x!==ph);if(keep)return;
+ /* not sent: the message it was answering is chosen again */
+ if(ctx.reply&&!chReply){const mm=chat.find(x=>x.id===ctx.reply.id);if(mm)try{setReply(mm)}catch(x){}}try{renderChat()}catch(x){}}
 async function finishRec(ctx){if(!ctx||ctx.done)return;ctx.done=1;const mr=ctx.mr,dict=ctx.dict;
+ try{return await finishRec2(ctx,mr,dict)}finally{recPhOff(ctx)}}
+async function finishRec2(ctx,mr,dict){
  if(!recMR){window.__hkRecOn=false;if(mr&&mr._nat)HKAS.mic(false)}
  try{ctx.stream&&ctx.stream.getTracks().forEach(t=>t.stop())}catch(x){}try{ctx.actx&&ctx.actx.close()}catch(x){}
  const dur=mr&&mr._dur>0?mr._dur:((ctx.t1||Date.now())-ctx.t0)/1000,t=ctx.t1||Date.now();
@@ -3518,14 +3535,14 @@ async function finishRec(ctx){if(!ctx||ctx.done)return;ctx.done=1;const mr=ctx.m
  const blob=new Blob(ctx.chunks,{type:(mr&&mr.mimeType)||'audio/mp4'});if(blob.size>4000000){toast('الرسالة طويلة جدًا');return}
  /* t = when the note was stopped: notes sent back to back keep their order even if a later one is ready first */
  {const H=window.__hkMedia;if(H&&H.canLocal()){const at=String(blob.type||'audio/mp4').split(';')[0];let cid='';try{cid=await H.sendFile(blob,at)}catch(x){cid=''}
-  if(cid){try{chStick=true;await chSend('',null,{aud:cid,al:1,at,dur:Math.round(dur),t})}catch(x){toast('لم يُرسل الصوت، حاول مرة أخرى')}return}}}
+  if(cid){try{chStick=true;const pc=ctx.ph&&ctx.ph.cid;recPhOff(ctx,true);await chSend('',null,{aud:cid,al:1,at,dur:Math.round(dur),t,...(pc?{cid:pc}:{}),...(ctx.reply?{reply:ctx.reply}:{})})}catch(x){toast('لم يُرسل الصوت، حاول مرة أخرى')}return}}}
  const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});
  try{const ref=db.collection('chataudio').doc(),pa=E2()&&E2().ready()?await E2().audOut(data):null,CH=900000,n=pa?pa.length:Math.ceil(data.length/CH);
   /* the sound and then the message go out in this order without waiting for the server in between: the message shows at
      once, and the server still gets the sound first (one phone's writes reach the server in the order they were made).
      Before, the message waited for the whole upload, so notes sat unsent for seconds and back-to-back notes piled up. */
   const ws=[];for(let i=0;i<n;i++)ws.push(db.doc('chataudio/'+(i?ref.id+'_'+i:ref.id)).set({data:pa?pa[i]:data.slice(i*CH,(i+1)*CH),i,n}));
-  chAud[ref.id]=data;chStick=true;const sp=chSend('',null,{aud:ref.id,dur:Math.round(dur),parts:n,t});
+  chAud[ref.id]=data;chStick=true;const pc=ctx.ph&&ctx.ph.cid;recPhOff(ctx,true);const sp=chSend('',null,{aud:ref.id,dur:Math.round(dur),parts:n,t,...(pc?{cid:pc}:{}),...(ctx.reply?{reply:ctx.reply}:{})});
   Promise.all(ws).catch(x=>{toast(x&&x.code==='permission-denied'?'يجب إضافة «chataudio» لقواعد Firestore':'لم يُرسل الصوت، حاول مرة أخرى');
    const mm=chat.find(z=>z.aud===ref.id&&z.id&&!/^tmp/.test(z.id));if(mm)db.collection('chat').doc(mm.id).delete().catch(()=>{})});
   await sp}
@@ -3542,10 +3559,15 @@ $('#chmic').onclick=startRec;
 if(NREC)$('#chmic').addEventListener('pointerdown',e=>{if(e.button)return;startRec()});
 const recFresh=()=>Date.now()-recT0<450;
 $('#chrecx').onclick=()=>{if(recFresh())return;if(recMR)stopRec(true);else{recTok++;recShow(false)}};$('#chrecs').onclick=()=>{if(recFresh())return;if(recMR)stopRec(false);else{recTok++;recShow(false)}};
+/* 2026-12-21: send / delete act the moment the finger lifts. With the click, tapping send and right away the mic made
+   one iOS double tap: neither tap counted, the note kept recording and two notes ran into one */
+['#chrecs','#chrecx'].forEach(sel=>{const b=$(sel);b.addEventListener('touchend',e=>{if(e.touches.length||e.changedTouches.length!==1)return;
+ const t=e.changedTouches[0],r=b.getBoundingClientRect();if(t.clientX<r.left-12||t.clientX>r.right+12||t.clientY<r.top-12||t.clientY>r.bottom+12)return;
+ e.preventDefault();try{b.onclick&&b.onclick()}catch(x){}},{passive:false})});
 function auUI(id,playing,p){const w=chl.querySelector('[data-aud="'+CSS.escape(id)+'"]');if(!w)return;w.querySelector('.pl').innerHTML=playing?IC_PAUSE:IC_PLAY;w.classList.toggle('playing',!!playing);const bars=w.querySelectorAll('.wv i');const n=Math.round((p||0)*bars.length);bars.forEach((b,i)=>b.classList.toggle('on',i<n));
  if(auEl&&playing)w.querySelector('.du').textContent=fmtDur(auEl.currentTime)}
 chl.addEventListener('click',e=>{const b=e.target.closest('.cau .pl');if(!b)return;const w=b.closest('[data-aud]');playAud(w.dataset.aud,null,true)});
-async function playAud(id,frac,toggle){const w=chl.querySelector('[data-aud="'+CSS.escape(id)+'"]');const b=w&&w.querySelector('.pl');const m=chat.find(x=>x.id===id);if(!m||!m.aud||!b)return;if(m.by!==me&&!m.played&&db&&m.id){m.played=Date.now();const ai=chl.querySelector('[data-aud="'+CSS.escape(id)+'"] .aum');if(ai){ai.classList.remove('nw');ai.classList.add('on')}db.collection('chat').doc(m.id).update({played:m.played}).catch(()=>{})}
+async function playAud(id,frac,toggle){const w=chl.querySelector('[data-aud="'+CSS.escape(id)+'"]');const b=w&&w.querySelector('.pl');const m=chat.find(x=>x.id===id);if(!m||!m.aud||!b||m._rec)return;if(m.by!==me&&!m.played&&db&&m.id){m.played=Date.now();const ai=chl.querySelector('[data-aud="'+CSS.escape(id)+'"] .aum');if(ai){ai.classList.remove('nw');ai.classList.add('on')}db.collection('chat').doc(m.id).update({played:m.played}).catch(()=>{})}
  if(auEl&&auId===id){if(frac!=null){const D=isFinite(auEl.duration)?auEl.duration:(m.dur||1);auEl.currentTime=Math.min(D-.05,frac*D);if(auEl.paused)auEl.play().catch(()=>{});auUI(id,!auEl.paused,frac);return}if(toggle){if(auEl.paused)auEl.play();else auEl.pause()}return}
  if(auEl){auEl.pause();const old=auId;const om=chat.find(x=>x.id===old);auUI(old,false,0);if(om){const ow=chl.querySelector('[data-aud="'+CSS.escape(old)+'"] .du');if(ow)ow.textContent=fmtDur(om.dur)}}
  let d=chAud[m.aud];const HM=window.__hkMedia;if(!d&&HM&&(HM.has(HM.audK(m))||HM.audLoc(m))){b.innerHTML=IC_LOAD;try{d=await HM.fullUrl(m,'a',me)}catch(y){d=''}if(!d){b.innerHTML=IC_PLAY;return}}
@@ -3838,7 +3860,7 @@ const Music=(()=>{
  function hush(h){if(hushed===h)return;hushed=h;if(on)fade(level(),.5);napCheck()}
  let napT=0;function napCheck(){if(!ctx)return;clearTimeout(napT);const quiet=!on||level()===0;if(quiet){if(timer){clearInterval(timer);timer=0}napT=setTimeout(()=>{if((!on||level()===0)&&ctx.state==='running')try{ctx.suspend()}catch(x){}},1200)}else{if(ctx.state!=='running')try{ctx.resume()}catch(x){}if(on&&!timer){nextT=ctx.currentTime+.05;timer=setInterval(tick,150)}}}
  function fade(to,sec){if(!mus)return;const t=ctx.currentTime;mus.gain.cancelScheduledValues(t);mus.gain.setValueAtTime(mus.gain.value,t);mus.gain.linearRampToValueAtTime(to,t+sec)}
- function voice(f,t,dur,vol,type,cut,dest){if(dest&&dest===sfx){if(ctx.state!=='running')try{ctx.resume()}catch(x){}if(!on||level()===0){clearTimeout(napT);napT=setTimeout(napCheck,900)}}const o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();o.type=type;o.frequency.value=f;lp.type='lowpass';lp.frequency.value=cut;
+ function voice(f,t,dur,vol,type,cut,dest){if(dest&&dest===sfx){if(window.__hkRecOn)return;if(ctx.state!=='running')try{ctx.resume()}catch(x){}if(!on||level()===0){clearTimeout(napT);napT=setTimeout(napCheck,900)}}const o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();o.type=type;o.frequency.value=f;lp.type='lowpass';lp.frequency.value=cut;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(lp).connect(g);g.connect(dest||mus);g.connect(revIn);o.start(t);o.stop(t+dur+.05)}
  function pad(ch,t,dur,vol){ch.forEach(m=>{[-4,4].forEach(dt=>{const o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();o.type='sine';o.frequency.value=mf(m-12);o.detune.value=dt;lp.type='lowpass';lp.frequency.value=900;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol/ch.length,t+1.6);g.gain.setValueAtTime(vol/ch.length,t+dur-1.4);g.gain.linearRampToValueAtTime(0,t+dur+.4);o.connect(lp).connect(g);g.connect(mus);g.connect(revIn);o.start(t);o.stop(t+dur+.5)})})}
@@ -3861,7 +3883,7 @@ const Music=(()=>{
  function toggle(){const n=!pref();try{localStorage.setItem('hl-music',n?'on':'off')}catch(x){}unlockAudio();if(n)start();else stop();setBtn();toast(n?'شُغّلت الموسيقى':'أُطفئت الموسيقى')}
  function setPhase(p){if(!P[p]||p===phase)return;phase=p;if(on){fade(0,1.2);setTimeout(()=>{beat=0;fade(level(),2.5)},1300)}}
  function duck(d){if(ducked===d)return;ducked=d;if(on)fade(level(),.6);napCheck()}
- ['pointerdown','touchstart'].forEach(n=>document.addEventListener(n,()=>{if(booted&&on&&ctx.state!=='running'){try{ctx.resume()}catch(x){}}},{passive:true}));
+ ['pointerdown','touchstart'].forEach(n=>document.addEventListener(n,e=>{if(recTouch(e))return;if(booted&&on&&ctx.state!=='running'){try{ctx.resume()}catch(x){}}},{passive:true}));
  document.addEventListener('visibilitychange',()=>{if(!booted)return;if(document.hidden){if(on){fade(0,.3);setTimeout(()=>{if(document.hidden)ctx.suspend&&ctx.suspend()},350)}}else{ctx.resume&&ctx.resume();if(on)fade(level(),1.5);napCheck()}});
  /* game sfx: only while the games section (or a game window) is on screen, Hassan 2026-12-15 */
  function sf(f,t,dur,vol,type){voice(f,t,dur,vol,type||'sine',6000,sfx)}
