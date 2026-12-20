@@ -16,7 +16,10 @@
    On the device: IndexedDB 'hk-e2e' (the web app's service worker reads it to show notifications) and, in the iPhone
    app, the Keychain shared with the notification extension (hke2e bridge, HKE2E.swift).
    The recovery code (24 characters, 120 bits) is shown once to whoever's phone turns encryption on; a new one can be
-   made any time from the chat menu (🛡️). */
+   made any time from the explanation (tap the 🔒 note at the start of the chat).
+   Encryption is not a setting: it turns on by itself once both partners have a version that has it (Hassan, 2026-12-20:
+   everything in the chat, like WhatsApp). Covered: messages (text, photos, videos, voice notes, files, stickers,
+   locations, replies, edits, reactions), live location, custom stickers, and the offer/answer that set up a call. */
 (function(){
 const S=window.crypto&&crypto.subtle;
 if(!S||!window.indexedDB){window.__e2e=null;return}
@@ -25,7 +28,8 @@ const LG=(document.documentElement.lang||'ar').slice(0,2);
 const TT={
  ar:{lock:'🔒 رسالة مشفّرة، بانتظار المفتاح',nokey:'لحظة، يجري تجهيز التشفير… حاول بعد قليل',menu:'التشفير',
      onT:'محادثتكما مشفّرة من طرف إلى طرف 🔒',
-     onB:'تُشفَّر الرسائل والصور والتسجيلات الصوتية والمواقع على هاتفيكما قبل إرسالها، ولا يستطيع أحد غيركما قراءتها، ولا حتى نحن.',
+     onB:'كل ما في «محادثتنا» مشفّر تلقائيًا: الرسائل والصور والفيديوهات والتسجيلات الصوتية والملصقات والمواقع والمكالمات الصوتية ومكالمات الفيديو. يُشفَّر كل شيء على هاتفيكما قبل إرساله، ولا يستطيع أحد غيركما قراءته أو سماعه، ولا حتى نحن.',
+     note:'🔒 الرسائل والمكالمات مشفّرة من طرف إلى طرف. لا أحد غيركما يستطيع قراءتها أو سماعها، ولا حتى حكايتنا. اضغط لمعرفة المزيد.',
      waitT:'بانتظار مفتاح التشفير ⏳',waitB:'بمجرد أن يفتح شريكك التطبيق، يرسل هاتفه المفتاح إلى هذا الجهاز تلقائيًا. وإن كان معك رمز الاسترجاع، يمكنك استعادة الرسائل الآن.',
      offT:'التشفير من طرف إلى طرف',offB:'سيعمل تلقائيًا بمجرد أن يفتح شريكك النسخة الجديدة من التطبيق.',
      codeT:'رمز الاسترجاع 🔑',codeB:'أصبحت محادثتكما مشفّرة من طرف إلى طرف. احفظ هذا الرمز في مكان آمن (صوّره أو اكتبه): إن فقدتما هاتفيكما معًا، فهو الطريقة الوحيدة لاستعادة الرسائل. لا يعرفه أحد غيركما، ولا حتى نحن.',
@@ -37,7 +41,8 @@ const TT={
      nb:'رسالة جديدة 💬'},
  en:{lock:'🔒 Encrypted message, waiting for the key',nokey:'One moment, setting up encryption… try again shortly',menu:'Encryption',
      onT:'Your chat is end-to-end encrypted 🔒',
-     onB:'Messages, photos, voice notes and locations are encrypted on your phones before they leave. Nobody else can read them, not even us.',
+     onB:'Everything in your chat is encrypted automatically: messages, photos, videos, voice notes, stickers, locations, voice and video calls. It is all encrypted on your phones before it leaves, and nobody else can read or hear it, not even us.',
+     note:'🔒 Messages and calls are end-to-end encrypted. Nobody else can read or listen to them, not even Hikayatna. Tap to learn more.',
      waitT:'Waiting for the encryption key ⏳',waitB:'As soon as your partner opens the app, their phone sends the key to this device. If you have the recovery code, you can bring the messages back now.',
      offT:'End-to-end encryption',offB:'It turns on by itself as soon as your partner opens the new version of the app.',
      codeT:'Recovery code 🔑',codeB:'Your chat is now end-to-end encrypted. Keep this code somewhere safe (take a picture or write it down): if both of your phones are lost, it is the only way to get the messages back. Nobody else knows it, not even us.',
@@ -49,7 +54,8 @@ const TT={
      nb:'New message 💬'},
  tr:{lock:'🔒 Şifreli mesaj, anahtar bekleniyor',nokey:'Bir saniye, şifreleme hazırlanıyor… birazdan tekrar dene',menu:'Şifreleme',
      onT:'Sohbetiniz uçtan uca şifreli 🔒',
-     onB:'Mesajlar, fotoğraflar, sesli mesajlar ve konumlar telefonlarınızdan çıkmadan şifrelenir. Sizden başka kimse okuyamaz, biz bile.',
+     onB:'Sohbetinizdeki her şey otomatik olarak şifrelenir: mesajlar, fotoğraflar, videolar, sesli mesajlar, çıkartmalar, konumlar, sesli ve görüntülü aramalar. Hepsi telefonlarınızdan çıkmadan şifrelenir; sizden başka kimse okuyamaz ya da dinleyemez, biz bile.',
+     note:'🔒 Mesajlar ve aramalar uçtan uca şifrelidir. Sizden başka kimse okuyamaz ya da dinleyemez, Hikayatna bile. Daha fazlası için dokun.',
      waitT:'Şifreleme anahtarı bekleniyor ⏳',waitB:'Partnerin uygulamayı açar açmaz telefonu anahtarı bu cihaza gönderir. Kurtarma kodun varsa mesajları şimdi geri getirebilirsin.',
      offT:'Uçtan uca şifreleme',offB:'Partnerin uygulamanın yeni sürümünü açtığında kendiliğinden açılır.',
      codeT:'Kurtarma kodu 🔑',codeB:'Sohbetiniz artık uçtan uca şifreli. Bu kodu güvenli bir yerde sakla (fotoğrafını çek ya da yaz): iki telefon da kaybolursa mesajları geri getirmenin tek yolu bu. Senden başka kimse bilmiyor, biz bile.',
@@ -176,7 +182,7 @@ async function stepOnce(){const db=DB(),me=ME();if(st.dead||!db||!me||!st.dev||!
  if(both&&st.rec&&!(st.mig&&st.mig.done))migrate();if(both&&!filesTried){filesTried=true;setTimeout(ownFiles,20000)}}
 
 /* ---- messages ---- */
-const SF=['text','img','reply','loc','aname'];
+const SF=['text','img','reply','loc','aname','stk'];
 const aadM=m=>'m|'+(m.by||'')+'|'+(m.cid||'');
 const blank=f=>f==='reply'||f==='loc'?null:'';
 /* what goes to Firestore for a new message (m stays as it is for the screen) */
@@ -332,19 +338,18 @@ function showInfo(){const ready=st.on&&st.keys.has(st.cur);
 async function resetKey(){try{const kid='k'+rid(8),raw=rnd(32);await addKey(kid,raw,st.cid);
  await DB().doc('e2e/meta').set({kid,by:st.dev.id,t:Date.now(),prev:st.cur||''});st.cur=kid;st.meta={kid,by:st.dev.id};
  const code=await recMake();showCode(code,true);kick()}catch(x){log('reset',x);toast(T.nokey)}}
-/* chat menu: 🛡️ Encryption, under "secret chat" */
-function menu(){const sec=document.getElementById('chsec');if(!sec||document.getElementById('che2e'))return;const b=document.createElement('button');b.type='button';b.id='che2e';b.setAttribute('role','menuitem');
- b.innerHTML='<i>🛡️</i><span>'+esc(T.menu)+'</span>';sec.insertAdjacentElement('afterend',b);
- b.addEventListener('click',()=>{try{const dd=document.getElementById('chdd');if(dd)dd.hidden=true;const mb=document.getElementById('chmore');if(mb)mb.setAttribute('aria-expanded','false')}catch(x){}showInfo()})}
+/* the line at the start of the chat (drawn by renderChat) opens the explanation */
+document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#che2en'))showInfo()});
 let drawT=0;function redraw(){clearTimeout(drawT);drawT=setTimeout(()=>{try{window.__hkChatRedraw&&window.__hkChatRedraw()}catch(x){}},80)}
 
 /* ---- start for the couple that is open ---- */
 function begin(){const cid=CID(),me=ME(),db=DB();if(st.dead||!cid||!me||!db||!db.collection)return;if(st.cid===cid&&st.me===me&&st.unsub)return;
  try{st.unsub&&st.unsub()}catch(x){}st.cid=cid;st.me=me;st.meta=null;st.on=false;st.devs={};st.grants={};
- load().then(()=>{if(st.cid!==cid)return;try{st.unsub=db.collection('e2e').onSnapshot(s=>onDocs(s.docs.map(d=>({...d.data(),id:d.id}))),e=>log('listen',e&&e.code))}catch(x){log('listen',x)}});menu()}
+ load().then(()=>{if(st.cid!==cid)return;try{st.unsub=db.collection('e2e').onSnapshot(s=>onDocs(s.docs.map(d=>({...d.data(),id:d.id}))),e=>log('listen',e&&e.code))}catch(x){log('listen',x)}});}
 setInterval(begin,700);setTimeout(begin,50);setTimeout(load,0);
-document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#chmore'))setTimeout(menu,0)},true);
 
-window.__e2e={on:()=>st.on,ready:()=>st.on&&st.keys.has(st.cur),kid:()=>st.on&&st.keys.has(st.cur)?st.cur:'',out,patch,need,inn,reactS,sealS,openS,isS,dataOut,dataIn,audOut,audIn,blobOut,blobIn,plainUrl,liveOut,liveNeed,liveIn,wipe,
+function partnerReady(){if(!st.on||!st.keys.has(st.cur))return false;const o=ROLES.find(r=>r!==st.me);
+ const ds=Object.values(st.devs).filter(d=>d.role===o);return ds.length>0&&ds.every(d=>String(d.has||'').split(',').includes(st.cur))}
+window.__e2e={on:()=>st.on,partnerReady,isB,note:()=>T.note,ready:()=>st.on&&st.keys.has(st.cur),kid:()=>st.on&&st.keys.has(st.cur)?st.cur:'',out,patch,need,inn,reactS,sealS,openS,isS,dataOut,dataIn,audOut,audIn,blobOut,blobIn,plainUrl,liveOut,liveNeed,liveIn,wipe,
  nb:l=>(TT[l==='en'||l==='tr'?l:'ar']||TT.ar).nb,T,show:showInfo,load,useCode:recUse,state:()=>({on:st.on,cur:st.cur,keys:[...st.keys.keys()],dev:st.dev&&st.dev.id,devs:Object.keys(st.devs).length,mig:st.mig})};
 })();

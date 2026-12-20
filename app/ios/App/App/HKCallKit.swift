@@ -334,9 +334,21 @@ final class HKCallKit: NSObject {
                 end(); return
             }
             guard d["cid"] as? String == c.cid, d["state"] as? String == "ringing",
-                  let offer = d["offer"] as? [String: Any] else {
+                  var offer = d["offer"] as? [String: Any] else {
                 CallPip.log("HKCK answer: call already over state=\(d["state"] as? String ?? "?")")
                 end(); self.finish(c, reason: .remoteEnded); return
+            }
+            // the offer is sealed with the chat key once encryption is on (base.html cSeal): open it with the key in the
+            // Keychain; without it here, the page answers (same key store)
+            var sealKid: String? = nil
+            if let sx = offer["sx"] as? String, !sx.isEmpty {
+                guard let sdp = HKE2E.open(sx, aad: "c|\(c.cid)|offer") else {
+                    CallPip.log("HKCK answer: sealed offer, no key here")
+                    c.native = false; c.byPage = true
+                    self.js(["t": "answer", "cid": c.cid])
+                    end(); return
+                }
+                offer["sdp"] = sdp; sealKid = HKE2E.kidOf(sx)
             }
             if let f = d["from"] as? String { c.from = f }
             if let v = d["video"] as? Bool { c.video = v }
@@ -351,7 +363,13 @@ final class HKCallKit: NSObject {
                     guard let sdp = sdp, let me = self.auth?.me else { fail(err ?? "no answer"); return }
                     c.cam = cam
                     let now = Int64(Date().timeIntervalSince1970 * 1000)
-                    self.patch(["state": .s("accepted"), "answer": .m(["type": .s("answer"), "sdp": .s(sdp)]), "at": .i(now), "cam": .m([me: .b(cam)])],
+                    // a sealed offer gets a sealed answer, with the same key
+                    var ans: [String: FV] = ["type": .s("answer"), "sdp": .s(sdp)]
+                    if let k = sealKid {
+                        guard let sx = HKE2E.seal(sdp, kid: k, aad: "c|\(c.cid)|answer") else { fail("seal"); return }
+                        ans = ["type": .s("answer"), "sdp": .s(""), "sx": .s(sx)]
+                    }
+                    self.patch(["state": .s("accepted"), "answer": .m(ans), "at": .i(now), "cam": .m([me: .b(cam)])],
                                mask: ["state", "answer", "at", "cam.\(me)"], expectCid: c.cid) { ok in
                         if ok { CallPip.log("HKCK answered here"); self.sendAdopt(c); end() } else { fail("write") }
                     }

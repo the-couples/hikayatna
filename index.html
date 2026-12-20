@@ -341,22 +341,7 @@ textarea.in{min-height:84px;resize:vertical}
 .gpres i{width:9px;height:9px;border-radius:50%;background:#8a8fb0}.gpres.on i{background:#5ee08a;box-shadow:0 0 0 4px rgba(94,224,138,.25)}
 .wq{font-size:14px;opacity:.8;margin-bottom:6px}
 .wopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
-.secv{position:fixed;inset:0;z-index:82;display:flex;flex-direction:column;background:radial-gradient(80% 50% at 50% 0%,rgba(90,60,160,.35),transparent 70%),#0d0a18;color:#f2ecff;opacity:0;transform:translateY(16px);transition:opacity .22s,transform .25s cubic-bezier(.2,.9,.3,1)}
-.secv.on{opacity:1;transform:none}.secv[hidden]{display:none}
-.sectop{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 12px 10px;border-bottom:1px solid rgba(255,255,255,.08)}.sectop>div{flex:1;text-align:center}.sectop b{display:block;font-size:17px}.sectop small{font-size:12px;opacity:.65}
-.sectop .x{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);color:inherit;font-size:18px}
-.secbody{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:6px;-webkit-overflow-scrolling:touch}
-.secm{display:flex}.secm.mn{justify-content:flex-start}.secm:not(.mn){justify-content:flex-end}
-.secb{max-width:78%;padding:9px 13px 7px;border-radius:18px;background:#241c3d;font-size:16px;line-height:1.5;white-space:pre-wrap;word-wrap:break-word;animation:waIn .25s ease both}.secm.mn .secb{background:linear-gradient(150deg,#6d4bd8,#4a2fa8)}
-.secb .tm{display:block;font-size:11px;opacity:.6;margin-top:2px;text-align:end}
-.secempty{margin:auto;text-align:center;opacity:.7;line-height:2;font-size:15px}
-.secbar{display:flex;gap:8px;align-items:flex-end;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);border-top:1px solid rgba(255,255,255,.08)}.secbar[hidden]{display:none}
-.secbar textarea{flex:1;resize:none;border-radius:22px;padding:10px 16px;font:600 16px Tajawal,system-ui,sans-serif;background:rgba(255,255,255,.08);color:inherit;border:1px solid rgba(255,255,255,.12);max-height:120px}
-.secbar button{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,#7c5cf0,#4a2fa8);color:#fff;transform:scaleX(-1)}
-.secset{margin:auto;max-width:340px;text-align:center;display:flex;flex-direction:column;gap:12px;padding:20px}.secset .seclk{font-size:56px;animation:chsPulse 2s ease-in-out infinite}.secset h3{font-size:21px}.secset p{opacity:.8;line-height:1.7}.secset small{opacity:.7;line-height:1.6}
-.secset .gbtn{display:block;width:100%;min-height:50px;border-radius:16px;font:800 17px Tajawal,sans-serif;color:#fff;background:linear-gradient(150deg,#7c5cf0,#4a2fa8);box-shadow:0 8px 20px -8px rgba(124,92,240,.7)}
-.secset .in{background:rgba(255,255,255,.08);color:inherit;border:1px solid rgba(255,255,255,.15);text-align:center}
-#chmore.secdot::after{content:"";position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:#a78bfa;box-shadow:0 0 0 2px var(--card)}#chmore{position:relative}
+#chmore{position:relative}
 .uncard{background:radial-gradient(60% 60% at 15% 0%,rgba(229,57,80,.4),transparent 70%),radial-gradient(60% 60% at 90% 100%,rgba(47,125,225,.35),transparent 70%),linear-gradient(160deg,#241838,#120c1e 85%)}
 .unv{gap:8px}
 .unc{--uc:#555;position:relative;display:inline-grid;place-items:center;width:64px;height:94px;border-radius:12px;background:linear-gradient(160deg,color-mix(in srgb,var(--uc) 88%,#fff),var(--uc) 55%,color-mix(in srgb,var(--uc) 75%,#000));border:3px solid #fff;box-shadow:0 6px 14px -6px rgba(0,0,0,.6);color:#fff;font-weight:900;flex:none;user-select:none;-webkit-user-select:none}
@@ -582,7 +567,8 @@ textarea.in{min-height:84px;resize:vertical}
 .cm.hasr{margin-bottom:16px}
 .chbar{background:var(--card);border-top:1px solid var(--line);padding:8px 8px max(6px,calc(env(safe-area-inset-bottom) - 12px))}
 .chreply{display:flex;align-items:center;gap:8px;padding:6px 10px;margin-bottom:6px;border-radius:12px;background:var(--soft);font-size:14px}
-.chreply div{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.chreply b{color:var(--rose)}
+.chreply div{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;padding:4px 0}.chreply b{color:var(--rose)}
+#chrpx{flex:none;width:30px;height:30px;margin-inline-start:4px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:inherit;font-size:13px;line-height:30px;padding:0;text-align:center;cursor:pointer}
 .chquick{display:flex;gap:4px;overflow-x:auto;padding:0 2px 6px;scrollbar-width:none}.chquick::-webkit-scrollbar{display:none}
 .chquick button{flex:none;font-size:25px;width:42px;height:40px;border-radius:12px;transition:transform .12s}
 .chquick button:active{transform:scale(1.3)}
@@ -729,6 +715,9 @@ html.ipad .hero .top{margin-top:26px}
 @keyframes btnIn{from{transform:scale(.4) rotate(-40deg);opacity:0}to{transform:none;opacity:1}}
 .chlist{scroll-behavior:auto}
 .chempty{text-align:center;color:var(--mute);font-weight:600;padding:60px 20px;font-size:16px}
+/* end-to-end encryption note at the start of the chat (like WhatsApp); a tap explains it */
+.che2e{display:block;margin:10px auto 12px;max-width:min(330px,86%);padding:8px 14px;border:0;border-radius:12px;background:rgba(255,206,92,.13);color:var(--ink);opacity:.88;font:600 12.5px/1.6 inherit;font-family:inherit;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.che2e:active{opacity:.6}
 .chempty b{display:block;font-size:44px;margin-bottom:10px}
 
 .splash{position:fixed;inset:0;z-index:85;display:flex;align-items:center;justify-content:center;background:#0b0e24;color:#fff;overflow:hidden;transition:opacity .7s cubic-bezier(.32,.72,0,1),transform .7s cubic-bezier(.32,.72,0,1)}
@@ -1549,7 +1538,7 @@ html.novid #attov [data-att=vid],html.novid #attov [data-att=aud]{display:none!i
 <div class="dvidea" id="dvi" hidden></div>
 <div class="dva" id="dva"><canvas id="dvc"></canvas><canvas id="dvl"></canvas><div class="dvhint" id="dvhint">ارسما بإصبعيكما هنا، كلٌّ من هاتفه، وسيرى كلٌّ منكما رسمة الآخر وهو يرسمها ✨</div><span class="dvpen" id="dvpen"></span></div>
 <div class="dvbar"><div class="dvcols" id="dvcols"></div><div class="dvtools"><button class="sz" data-sz="0" aria-label="رفيع"><i style="width:6px;height:6px"></i></button><button class="sz" data-sz="1" aria-label="وسط"><i style="width:11px;height:11px"></i></button><button class="sz" data-sz="2" aria-label="عريض"><i style="width:18px;height:18px"></i></button><span class="sep"></span><button id="dvundo" aria-label="تراجع عن آخر خط">↩️</button><button id="dvclr" aria-label="امسح اللوحة">🗑️</button><button id="dvsave" aria-label="احفظ في ألبومنا">📸</button></div></div></div>
-<div class="ch" id="ch" aria-hidden="true"><div class="chtop"><button class="x" id="chx" aria-label="رجوع"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button><div class="chav" id="chav"></div><div class="nm"><b id="chnm"></b><span id="chst"></span></div><button class="x xi" id="chvcall" aria-label="مكالمة فيديو"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg></button><button class="x xi" id="chcall" aria-label="اتصال صوتي"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M6.6 3.5h3l1.6 4.4-2.1 1.4a11.5 11.5 0 0 0 5.6 5.6l1.4-2.1 4.4 1.6v3a2 2 0 0 1-2.1 2A16.8 16.8 0 0 1 4.6 5.6a2 2 0 0 1 2-2.1z"/></svg></button><button class="x xi" id="chmore" aria-label="المزيد" aria-haspopup="true" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg></button><div class="chdd" id="chdd" hidden role="menu"><button type="button" id="chfav" role="menuitem"><i><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></i><span>الرسائل المفضّلة</span></button><button type="button" id="chsrb" role="menuitem"><i><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></i><span>البحث في المحادثة</span></button><button type="button" id="chsec" role="menuitem"><i>🔒</i><span>المحادثة السرية</span></button><button type="button" class="chbell" id="chbell" role="menuitem"><i id="chbelli"></i><span id="chbelll">الإشعارات</span></button></div></div><div class="chsr" id="chsr" hidden><input id="chsq" type="search" enterkeyhint="search" placeholder="ابحث في المحادثة…" autocomplete="off"><span id="chsn"></span><button class="x" id="chsup" aria-label="أقدم"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><button class="x" id="chsdn" aria-label="أحدث"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button class="x" id="chsx" aria-label="أغلق البحث">✕</button></div>
+<div class="ch" id="ch" aria-hidden="true"><div class="chtop"><button class="x" id="chx" aria-label="رجوع"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button><div class="chav" id="chav"></div><div class="nm"><b id="chnm"></b><span id="chst"></span></div><button class="x xi" id="chvcall" aria-label="مكالمة فيديو"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg></button><button class="x xi" id="chcall" aria-label="اتصال صوتي"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M6.6 3.5h3l1.6 4.4-2.1 1.4a11.5 11.5 0 0 0 5.6 5.6l1.4-2.1 4.4 1.6v3a2 2 0 0 1-2.1 2A16.8 16.8 0 0 1 4.6 5.6a2 2 0 0 1 2-2.1z"/></svg></button><button class="x xi" id="chmore" aria-label="المزيد" aria-haspopup="true" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg></button><div class="chdd" id="chdd" hidden role="menu"><button type="button" id="chfav" role="menuitem"><i><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></i><span>الرسائل المفضّلة</span></button><button type="button" id="chsrb" role="menuitem"><i><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></i><span>البحث في المحادثة</span></button><button type="button" class="chbell" id="chbell" role="menuitem"><i id="chbelli"></i><span id="chbelll">الإشعارات</span></button></div></div><div class="chsr" id="chsr" hidden><input id="chsq" type="search" enterkeyhint="search" placeholder="ابحث في المحادثة…" autocomplete="off"><span id="chsn"></span><button class="x" id="chsup" aria-label="أقدم"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><button class="x" id="chsdn" aria-label="أحدث"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button class="x" id="chsx" aria-label="أغلق البحث">✕</button></div>
 <div class="chpush" id="chpush" hidden><span>🔔</span><div id="chpusht">فعّل الإشعارات لتصلك الرسائل حتى لو كان التطبيق مغلقًا</div><button id="chpushb">فعّل</button><button class="x" id="chpushx" aria-label="لاحقًا">✕</button></div>
 <div class="chlist" id="chlist"></div>
 <div class="chbar"><div class="chselbar" id="chselbar" hidden><button type="button" class="csx" id="chselx">إلغاء</button><span class="csn"><b id="chseln">0</b> <span>محدّدة</span></span><button type="button" class="csd" id="chseld" disabled>🗑️ احذف</button></div><button class="chjump" id="chjump" hidden aria-label="إلى آخر رسالة">⬇️</button><div class="chreply" id="chrp" hidden><div id="chrpt"></div><button id="chrpx" aria-label="إلغاء الرد">✕</button></div><div class="chquick" id="chq"></div><div class="chemo" id="chemo" hidden></div><div class="chstk" id="chstk" hidden></div><input type="file" id="stkfile" accept="image/*" hidden><input type="file" id="stkimp" accept="image/png,image/webp,image/gif,image/*" multiple hidden>
@@ -2047,44 +2036,20 @@ document.addEventListener('click',e=>{const t=e.target;const a=t.closest('[data-
 let unSig='';
 
 
-/* ---- secret (end-to-end encrypted) chat ---- */
-const SEC={key:null,cache:{},open:false};
+/* ---- the old "secret chat" (its own password) is gone: the whole chat is end-to-end encrypted now (Hassan, 2026-12-20).
+   Its messages move into the chat once, on a device that kept the password key: opened with that key, sealed with the
+   chat key (only once every device of the partner holds it), saved under the same id, then removed from chatmeta. ---- */
 const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-async function secDerive(pass,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass.normalize('NFC')),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},true,['encrypt','decrypt'])}
-async function secEnc(txt,key){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key||SEC.key,new TextEncoder().encode(txt));return {iv:b64(iv),ct:b64(ct)}}
-async function secDec(o,key){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(o.iv)},key||SEC.key,ub64(o.ct));return new TextDecoder().decode(pt)}
-async function secLoadKey(){if(SEC.key)return true;try{const r=localStorage.getItem('hl-sec-key');if(!r)return false;SEC.key=await crypto.subtle.importKey('raw',ub64(r),{name:'AES-GCM'},true,['encrypt','decrypt']);return true}catch(x){return false}}
-function secMsgs(){return Object.values(chMeta||{}).filter(d=>d&&d.id&&d.id.startsWith('sx_')&&d.ct).sort((a,b)=>(a.t||0)-(b.t||0))}
-function secUnread(){const seen=+localStorage.getItem('hl-sec-seen')||0;return secMsgs().filter(m=>m.by!==me&&(m.t||0)>seen).length}
-function secBadge(){const b=$('#chmore');if(b)b.classList.toggle('secdot',!!me&&secUnread()>0);const it=$('#chsec span');if(it){const n=me?secUnread():0;it.textContent='المحادثة السرية'+(n?' ('+n+')':'')}}
-function secOpen(){if(needMe())return;if(!window.crypto||!crypto.subtle){toast('جهازك لا يدعم التشفير');return}let v=$('#secv');
- if(!v){v=document.createElement('div');v.id='secv';v.className='secv';v.innerHTML='<div class="sectop"><button class="x" data-sec="close" aria-label="رجوع"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><div><b>🔒 المحادثة السرية</b><small>مشفّرة بين الطرفين</small></div><button class="x" data-sec="lock" aria-label="قفل">🔐</button></div><div class="secbody" id="secbody"></div><div class="secbar" id="secbar"><textarea id="secin" rows="1" placeholder="رسالة سرية…"></textarea><button id="secsend" aria-label="أرسل"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg></button></div>';document.body.appendChild(v)}
- v.hidden=false;void v.offsetWidth;v.classList.add('on');SEC.open=true;secRender(true)}
-function secClose(){const v=$('#secv');if(!v)return;v.classList.remove('on');SEC.open=false;try{$('#secin').blur()}catch(x){}setTimeout(()=>{if(!SEC.open)v.hidden=true},250)}
-async function secRender(scroll){const v=$('#secv');if(!v||!SEC.open)return;const body=$('#secbody'),bar=$('#secbar');const has=await secLoadKey();const meta=chMeta.secret;
- if(!has){bar.hidden=true;const first=!meta||!meta.salt;body.innerHTML='<div class="secset"><div class="seclk">🔐</div><h3>'+(first?'اختارا كلمة سر':'اكتب'+(G[me]==='f'?'ي':'')+' كلمة المرور')+'</h3><p>'+(first?'تُشفَّر الرسائل هنا على الهاتف قبل إرسالها، ولا يستطيع أحد قراءتها غيركما. اتفقا على كلمة سر واحدة، ويكتبها كل منكما مرة واحدة على جهازه.':(WHO[meta.by]||'')+' '+(G[meta.by]==='f'?'اختارت كلمة السر':'اختار كلمة السر')+'. اكتب'+(G[me]==='f'?'ي':'')+' الكلمة نفسها لفتح المحادثة.')+'</p><input class="in" id="secp1" type="password" autocomplete="new-password" placeholder="كلمة السر (6 أحرف أو أكثر)">'+(first?'<input class="in" id="secp2" type="password" autocomplete="new-password" placeholder="أكّد كلمة السر">':'')+'<button class="gbtn" data-sec="set">'+(first?'اعتمدها':'افتح')+'</button><small>⚠️ إذا نسيتما كلمة السر، فلا توجد أي طريقة لاستعادة الرسائل السرية.</small></div>';return}
- bar.hidden=false;const list=secMsgs();const out=[];
- for(const m of list){let t=SEC.cache[m.id];if(t==null){try{t=await secDec(m)}catch(x){t=null}SEC.cache[m.id]=t}out.push([m,t])}
- const atBottom=body.scrollHeight-body.scrollTop-body.clientHeight<80;
- body.innerHTML=out.length?out.map(([m,t])=>'<div class="secm'+(m.by===me?' mn':'')+'" data-sx="'+esc(m.id)+'"><div class="secb">'+(t==null?'<i>🔒 تعذّر فك تشفيرها</i>':linkify(esc(t)))+'<span class="tm">'+hm(m.t)+'</span></div></div>').join(''):'<div class="secempty">🔒<br>لا توجد رسائل سرية بعد.<br>كل ما تكتبانه هنا مشفّر.</div>';
- if(scroll||atBottom)body.scrollTop=body.scrollHeight;
- const last=list.length?list[list.length-1].t:0;if(last){try{localStorage.setItem('hl-sec-seen',String(last))}catch(x){}}secBadge()}
-async function secSet(){const meta=chMeta.secret,p1=($('#secp1').value||'').trim();if(p1.length<6){toast('يجب أن تتكون كلمة السر من 6 أحرف أو أكثر');return}
- try{if(!meta||!meta.salt){if(p1!==($('#secp2').value||'').trim()){toast('الكلمتان غير متطابقتين');return}const salt=crypto.getRandomValues(new Uint8Array(16));const key=await secDerive(p1,salt);const chk=await secEnc('hikayatna-ok',key);
-   const nd={salt:b64(salt),chk,by:me,t:Date.now()};await db.doc('chatmeta/secret').set(nd);chMeta.secret=nd;SEC.key=key}
-  else{const key=await secDerive(p1,ub64(meta.salt));let ok=false;try{ok=(await secDec(meta.chk,key))==='hikayatna-ok'}catch(x){}if(!ok){toast('كلمة السر خاطئة');const i=$('#secp1');i.animate([{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'none'}],{duration:250});return}SEC.key=key}
-  localStorage.setItem('hl-sec-key',b64(await crypto.subtle.exportKey('raw',SEC.key)));SEC.cache={};toast('🔓 فُتحت المحادثة السرية');secRender(true)}catch(x){toast('لم ينجح، حاول مرة أخرى')}}
-async function secSend(){const i=$('#secin'),t=i.value.trim();if(!t||!SEC.key)return;i.value='';i.style.height='';
- try{const o=await secEnc(t);const id='sx_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const d={id,...o,by:me,t:Date.now()};chMeta[id]=d;SEC.cache[id]=t;secRender(true);try{CSnd.send()}catch(x){}
-  await db.doc('chatmeta/'+id).set({iv:o.iv,ct:o.ct,by:me,t:d.t});try{notifyOther('🔒 '+(WHO[me]||''),'رسالة سرية جديدة','secret','secret',{secret:1})}catch(x){}}catch(x){toast('لم تُرسل، حاول مرة أخرى')}}
-document.addEventListener('click',e=>{const a=e.target.closest('[data-sec]');if(a){const k=a.dataset.sec;
- if(k==='close')secClose();else if(k==='set')secSet();
- else if(k==='lock'){if(!SEC.key){secClose();return}if(confirm('هل تريد قفل المحادثة السرية على هذا الجهاز؟ ستحتاج إلى كلمة السر لفتحها مرة أخرى.')){SEC.key=null;SEC.cache={};try{localStorage.removeItem('hl-sec-key')}catch(x){}secRender(true)}}return}
- if(e.target.closest('#secsend'))secSend();if(e.target.closest('#chsec')){chDD(false);secOpen()}});
-document.addEventListener('input',e=>{if(e.target.id==='secin'){const t=e.target;t.style.height='';t.style.height=Math.min(120,t.scrollHeight)+'px'}});
-document.addEventListener('keydown',e=>{if(e.target.id==='secin'&&e.key==='Enter'&&!e.shiftKey&&!('ontouchstart' in window)){e.preventDefault();secSend()}if((e.target.id==='secp1'||e.target.id==='secp2')&&e.key==='Enter')secSet()});
-(function(){let t=0,el=null;document.addEventListener('touchstart',e=>{const m=e.target.closest('#secbody .secm.mn');if(!m)return;el=m;t=setTimeout(()=>{if(!el)return;const id=el.dataset.sx;toast('هل تريد حذف هذه الرسالة السرية؟','احذف',()=>{delete chMeta[id];secRender();db.doc('chatmeta/'+id).delete().catch(()=>{})})},550)},{passive:true});['touchend','touchmove'].forEach(ev=>document.addEventListener(ev,()=>{clearTimeout(t);el=null},{passive:true}))})();
-let secSig='';
+let secMoving=false;
+async function secMove(){const E=E2();if(secMoving||!E||!E.partnerReady()||!db||!me)return;let raw=null;try{raw=localStorage.getItem('hl-sec-key')}catch(x){}
+ const list=Object.values(chMeta||{}).filter(d=>d&&d.id&&d.id.startsWith('sx_')&&d.ct&&d.iv);if(!raw||!list.length)return;secMoving=true;let left=0;
+ try{const key=await crypto.subtle.importKey('raw',ub64(raw),{name:'AES-GCM'},false,['decrypt']);
+  for(const d of list){let t=null;try{t=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(d.iv)},key,ub64(d.ct)))}catch(x){}
+   if(t==null||!t){left++;continue}
+   const m={by:d.by,text:t,t:d.t||Date.now(),cid:'s'+d.id.slice(3)};
+   await db.collection('chat').doc(d.id).set(await E.out(m));await db.doc('chatmeta/'+d.id).delete()}
+  if(!left){db.doc('chatmeta/secret').delete().catch(()=>{});try{localStorage.removeItem('hl-sec-key');localStorage.removeItem('hl-sec-seen')}catch(x){}}}
+ catch(x){}secMoving=false}
 
 let cmSig='',cmFirstRid=undefined,cmLastRid0=false,cmLastHtml='',cmEl=null;setTimeout(()=>{cmLastRid0=true;cmFirstRid=(cmDoc()||{}).rid},1500);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-cm]');if(!b||!me||!db)return;cmAct(b.dataset.cm,b.dataset.c)});
@@ -2179,7 +2144,8 @@ let chLimit=120,chUnsub=null,chStick=true,chNew=0,chKeep=0;
    so everything below keeps reading m.text / m.img / m.reply / m.loc as before. A newer snapshot wins over a slower older one */
 const E2=()=>window.__e2e||null;let chDecSeq=0;
 const e2Aud=v=>E2()?E2().audIn(v):Promise.resolve(v.join('')),e2Data=v=>E2()&&v?E2().dataIn(v):Promise.resolve(v);
-window.__hkChatRedraw=()=>{try{if(db&&chUnsub)subChat()}catch(x){}};
+let chMetaRaw=null,chMetaFeed=null;
+window.__hkChatRedraw=()=>{try{if(db&&chUnsub)subChat()}catch(x){}try{stkFeed();chMetaFeed&&chMetaFeed();e2eTidy()}catch(x){}};
 function subChat(){if(!db)return;try{chUnsub&&chUnsub()}catch(x){}let q=db.collection('chat');if(q.orderBy){q=q.orderBy('t');if(q.limitToLast)q=q.limitToLast(chLimit)}
  chUnsub=q.onSnapshot(sn=>{const docs=sn.docs.map(d=>({...d.data(),id:d.id,_p:d.pending?1:0})),E=E2(),my=++chDecSeq;
   if(E&&E.need(docs))E.inn(docs).then(()=>{if(my===chDecSeq)onChat(docs)},()=>{if(my===chDecSeq)onChat(docs)});else onChat(docs)},()=>{})}
@@ -2260,17 +2226,18 @@ const CSnd=(()=>{let c=null,out=null,last={};
 function chSlide(d){try{const kids=chl.children,n=kids.length,top=chl.getBoundingClientRect().top-40;
  for(let i=n-1,c=0;i>=0&&c<24;i--){const el=kids[i];if(el.classList.contains('hkin'))continue;const r=el.getBoundingClientRect();if(r.bottom<top)break;c++;
   el.animate([{transform:'translateY('+d+'px)'},{transform:'none'}],{duration:320,easing:'cubic-bezier(.22,1,.36,1)'})}}catch(x){}}
+function chE2eNote(){const E=E2();return E&&E.on()&&E.note?'<button type="button" class="che2e" id="che2en">'+esc(E.note())+'</button>':''}
 function renderChat(){chBadge();if(!chOpen)return;if(swBusy){swPend=true;return}
  const o=other(me);$('#chnm').textContent=WHO[o]||'';$('#chav').textContent=(WHO[o]||'?').charAt(0);avPaint($('#chav'),o);chStatus(true);
  const near=chStick,prevTop=chl.scrollTop;
- if(!chat.length){chGrowTop=false;chl.innerHTML='<div class="chempty"><b>💌</b>أول رسالة بينكما هنا، هيا '+(G[me]==='f'?'أرسلي له':'أرسل لها')+' شيئًا جميلًا</div>';return}
+ if(!chat.length){chGrowTop=false;chl.innerHTML=chE2eNote()+'<div class="chempty"><b>💌</b>أول رسالة بينكما هنا، هيا '+(G[me]==='f'?'أرسلي له':'أرسل لها')+' شيئًا جميلًا</div>';return}
  const oread=(chMeta[o]||{}).read||0,items=[];let lastDay='',prevBy='';
  const lastRead=[...chat].reverse().find(m=>m.by===me&&!m.del&&!m._p&&(m.t||0)<=oread);
  let start=Math.max(0,chat.length-chShow);if(chUnreadKey){const ui=chat.findIndex(m=>kOf(m)===chUnreadKey);if(ui>=0&&ui<start+3)start=Math.min(start,Math.max(0,ui-6,chat.length-200))}chStart=start;
  const more=start>0||!chNoMore&&chat.length>=Math.min(chLimit,60),pd0=chPadEl();
  /* مساحة فاضية فوق الرسائل: لما تنضاف رسائل أقدم منصغّرها بنفس المقدار، فمكان التمرير ما بيتغيّر وما بيوقف السحب */
  if(more||(pd0&&pd0.__ph>0))items.push({k:'pad',h:'<div class="chpad" aria-hidden="true"></div>'});
- if(more)items.push({k:'older',h:'<button class="cholder" id="cholder">⬆️ رسائل أقدم</button>'});
+ if(more)items.push({k:'older',h:'<button class="cholder" id="cholder">⬆️ رسائل أقدم</button>'});else if(chE2eNote())items.push({k:'e2e',h:chE2eNote()});
  (start?chat.slice(start):chat).forEach(m=>{if(window.__hkHide&&window.__hkHide(m))return;const d=dayLbl(m.t||0);if(d!==lastDay){items.push({k:'day:'+d,h:'<div class="chday"><span>'+d+'</span></div>'});lastDay=d;prevBy=''}
   const k=kOf(m);if(chUnreadKey&&k===chUnreadKey)items.push({k:'unread',h:'<div class="chunread"><span>رسائل جديدة</span></div>'});
   items.push({k:'m:'+k,h:chMsgHtml(m,prevBy,oread),a:1});
@@ -2350,6 +2317,9 @@ async function callIce(){if(callIceC&&Date.now()-callIceC.t<3*3600e3)return call
  callIceC={t:Date.now(),s};return s}
 function iceDone(pc,ms){return new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const f=()=>{if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',f);r()}};pc.addEventListener('icegatheringstatechange',f);setTimeout(r,ms||2000)})}
 const callDoc=()=>db.doc('chatmeta/call');
+const cAad=(id,w)=>'c|'+id+'|'+w;
+async function cSeal(d,id,w,force){const E=E2();if(!E||!(force?E.ready():E.partnerReady()))return {type:d.type,sdp:d.sdp};return {type:d.type,sdp:'',sx:await E.sealS(d.sdp,cAad(id,w))}}
+async function cOpen(d,id,w){if(!d||!d.sx)return d;const E=E2();if(!E)throw new Error('e2e');return {type:d.type,sdp:await E.openS(d.sx,cAad(id,w))}}
 function toneUrl(kind){const sr=8000,len=kind==='back'?sr*4:sr*3,b=new Float32Array(len);
  const seg=(f1,f2,s,e,v)=>{for(let i=Math.floor(s*sr);i<Math.min(len,e*sr);i++){const t=i/sr,a=Math.min(1,(t-s)*40,(e-t)*40)*v;b[i]+=a*(Math.sin(2*Math.PI*f1*t)+(f2?Math.sin(2*Math.PI*f2*t):0))*(f2?.5:1)}};
  if(kind==='back')seg(440,480,0,1.2,.35);else{[[0,880],[.18,1108],[.36,1318],[.62,880],[.8,1108],[.98,1318]].forEach(([s,f])=>seg(f,0,s,s+.16,.5))}
@@ -2498,7 +2468,7 @@ async function callStart(video){if(needMe()||call||!db)return;const o=other(me);
  if(!call)return;callPreApply();callLocalPrev();if(!call.nat)callPrepAudio();try{Music.hush(true)}catch(x){}if(CALL_NA())callRoute(callSpk,true);
  try{const pc=call.pc=call.nat?nrPc():new RTCPeerConnection({iceServers:await callIce()});callWire(pc);if(!call.nat)callAddTracks(pc);
   await pc.setLocalDescription(await pc.createOffer());await iceDone(pc);if(!call||call.pc!==pc)return;
-  await callDoc().set({cid:call.id,from:me,to:o,state:'ringing',video,cam:{[me]:!!call.stream.getVideoTracks().length&&!call.camOff},offer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp},t:Date.now()});
+  await callDoc().set({cid:call.id,from:me,to:o,state:'ringing',video,cam:{[me]:!!call.stream.getVideoTracks().length&&!call.camOff},offer:await cSeal(pc.localDescription,call.id,'offer'),t:Date.now()});
   call.state='ringing';callTxt('جارٍ الاتصال…');ringPlay('back');
   notifyOther((video?'📹 ':'📞 ')+(WHO[me]||''),(video?'مكالمة فيديو · ':'')+(G[me]==='f'?'تتصل بك، اضغط للرد':'يتصل بك، اضغطي للرد'),'call','call',{call:1,video,cid:call.id});
   call.to=setTimeout(()=>{if(call&&call.state!=='connected'){callDoc().update({state:'missed'}).catch(()=>{});callLog('missed');callEnd(G[o]==='f'?'لم تردّ':'لم يردّ')}},45000)}
@@ -2507,8 +2477,8 @@ async function callAccept(){if(!call||call.role!=='in'||call.state!=='incoming')
  if(!await callOpenMedia(call.video,()=>{toast('يجب السماح للتطبيق باستخدام الميكروفون');callDecline()}))return;
  if(!call)return;callPreApply();callLocalPrev();if(!call.nat)callPrepAudio();try{Music.hush(true)}catch(x){}if(CALL_NA())callRoute(callSpk,true);
  try{const pc=call.pc=call.nat?nrPc():new RTCPeerConnection({iceServers:await callIce()});callWire(pc);if(!call.nat)callAddTracks(pc);
-  await pc.setRemoteDescription(call.offer);await pc.setLocalDescription(await pc.createAnswer());await iceDone(pc);if(!call||call.pc!==pc)return;
-  await callDoc().update({state:'accepted',['cam.'+me]:!!call.stream.getVideoTracks().length&&!call.camOff,answer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp},at:Date.now()})}
+  await pc.setRemoteDescription(await cOpen(call.offer,call.id,'offer'));await pc.setLocalDescription(await pc.createAnswer());await iceDone(pc);if(!call||call.pc!==pc)return;
+  await callDoc().update({state:'accepted',['cam.'+me]:!!call.stream.getVideoTracks().length&&!call.camOff,answer:call.offer&&call.offer.sx?await cSeal(pc.localDescription,call.id,'answer',true):{type:pc.localDescription.type,sdp:pc.localDescription.sdp},at:Date.now()})}
  catch(x){callHang('لم ينجح الاتصال، حاول مرة أخرى')}}
 /* mute / camera pressed while the call was still getting ready: apply them once the mic and camera are open */
 function callPreApply(){if(!call||!call.stream)return;const m=$('#callmute').getAttribute('aria-pressed')==='true',a=call.stream.getAudioTracks()[0],v=call.stream.getVideoTracks()[0];if(a&&m)a.enabled=false;if(v&&call.camOff)v.enabled=false;call.stream.getTracks().forEach(t=>{t.addEventListener('mute',()=>callNlog('track mute '+t.kind));t.addEventListener('unmute',()=>{callNlog('track unmute '+t.kind);if(t.kind==='video')vidRenewSoon()});t.addEventListener('ended',()=>callNlog('track ended '+t.kind))})}
@@ -2534,7 +2504,7 @@ function callEnd(msg){if(!call)return;const v=$('#callv');v.classList.remove('mi
 function callOnDoc(d){if(!d||!d.cid||!me)return;
  if(call&&d.cid===call.id){try{callOnExtra(d)}catch(x){}
   if(call.role==='out'){if(d.rung&&!call.rung&&call.state==='ringing'){call.rung=1;callTxt('يرنّ…')}
-   if(d.state==='accepted'&&d.answer&&!call.ans&&call.pc){call.ans=1;ringStop();callTxt('جارٍ الاتصال…');call.pc.setRemoteDescription(d.answer).catch(()=>callHang('لم ينجح الاتصال'))}
+   if(d.state==='accepted'&&d.answer&&!call.ans&&call.pc){call.ans=1;ringStop();callTxt('جارٍ الاتصال…');const cp=call.pc;cOpen(d.answer,call.id,'answer').then(a=>cp.setRemoteDescription(a)).catch(()=>callHang('لم ينجح الاتصال'))}
    else if(d.state==='declined'){callLog('missed');callEnd(G[other(me)]==='f'?'رُفضت المكالمة':'رفض المكالمة')}
    else if(d.state==='ended'&&call.state!=='ended'){callLog('done',d.dur||(call.t0?Math.round((Date.now()-call.t0)/1000):0));callEnd('انتهت المكالمة')}}
   else if(['ended','cancelled','missed'].includes(d.state))callEnd(d.state==='ended'?'انتهت المكالمة':'أُلغيت المكالمة');
@@ -2707,13 +2677,13 @@ function callOnExtra(d){const o=other(me);call.remMute=!!(d.mute&&d.mute[o]);
  if(d.away&&call.state==='connected'){if(d.away[o])callAway(true,o);else if(call.pc&&call.pc.connectionState==='connected')callAway(false)}
  if(call.video){const v=$('#callv'),ro=!!(d.cam&&d.cam[o]===false);if(ro&&call.sw){call.sw=false;callVids()}v.classList.toggle('rvoff',ro)}
  // ICE restart signalling: caller makes offers, callee answers; callee asks via rr
- if(call.role==='in'&&d.re&&d.re.n>call.reSeen&&d.re.offer&&call.pc){call.reSeen=d.re.n;(async()=>{try{const pc=call.pc;await pc.setRemoteDescription(d.re.offer);await pc.setLocalDescription(await pc.createAnswer());await iceDone(pc,1500);if(!call||call.pc!==pc)return;await callDoc().update({rea:{n:d.re.n,answer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}}})}catch(x){callDbg('reAnsErr',String(x))}})()}
- if(call.role==='out'&&d.rea&&d.rea.n===call.reN&&!call.reDone&&call.pc){call.reDone=1;call.pc.setRemoteDescription(d.rea.answer).catch(x=>callDbg('reSetErr',String(x)))}
+ if(call.role==='in'&&d.re&&d.re.n>call.reSeen&&d.re.offer&&call.pc){call.reSeen=d.re.n;(async()=>{try{const pc=call.pc,cid=call.id;await pc.setRemoteDescription(await cOpen(d.re.offer,cid,'re'+d.re.n));await pc.setLocalDescription(await pc.createAnswer());await iceDone(pc,1500);if(!call||call.pc!==pc)return;await callDoc().update({rea:{n:d.re.n,answer:d.re.offer.sx?await cSeal(pc.localDescription,cid,'rea'+d.re.n,true):{type:pc.localDescription.type,sdp:pc.localDescription.sdp}}})}catch(x){callDbg('reAnsErr',String(x))}})()}
+ if(call.role==='out'&&d.rea&&d.rea.n===call.reN&&!call.reDone&&call.pc){call.reDone=1;const cp=call.pc;cOpen(d.rea.answer,call.id,'rea'+d.rea.n).then(a=>cp.setRemoteDescription(a)).catch(x=>callDbg('reSetErr',String(x)))}
  if(call.role==='out'&&d.rr&&d.rr>call.rrSeen){call.rrSeen=d.rr;callRestart()}}
 let callReT=0;async function callRestart(){if(!call||!call.pc||call.state!=='connected')return;if(Date.now()-callReT<4000)return;callReT=Date.now();
  if(call.role==='in'){callDoc().update({rr:Date.now()}).catch(()=>{});return}
  try{const pc=call.pc;if(pc.signalingState!=='stable')return;call.reN=(call.reN||0)+1;call.reDone=0;await pc.setLocalDescription(await pc.createOffer({iceRestart:true}));await iceDone(pc,1500);if(!call||call.pc!==pc)return;
-  await callDoc().update({re:{n:call.reN,offer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}}})}catch(x){callDbg('reErr',String(x))}}
+  await callDoc().update({re:{n:call.reN,offer:await cSeal(pc.localDescription,call.id,'re'+call.reN)}})}catch(x){callDbg('reErr',String(x))}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&call&&call.state==='connected'&&!call.nat&&db)callDoc().update({['away.'+me]:true}).catch(()=>{})});
 addEventListener('pagehide',()=>{if(call&&call.state==='connected'&&!call.nat&&db)callDoc().update({['away.'+me]:true}).catch(()=>{})});
 $('#callcam').addEventListener('click',e=>{if(call&&call.video&&!call.stream){call.camOff=!call.camOff;$('#callcam').setAttribute('aria-pressed',String(call.camOff));$('#callv').classList.toggle('camoff',call.camOff);return}if(!call||!call.video||!call.stream)return;const off=!call.camOff;
@@ -2738,7 +2708,7 @@ function onChat(docs){const before=chSeenIds;chLive=docs;if(!chOlder.length)chNo
    if(!chOpen)toast('💬 '+(WHO[m.by]||'')+': '+(m.loc?'📍 موقع':m.live?'📡 موقع مباشر':m.stk?'🌟 ملصق':m.aud?'🎤 رسالة صوتية':m.afile?'🎵 ملف صوتي':m.img?'📷 صورة':(m.text||'').slice(0,40)),'افتح',openChat)}}
  chSeenIds=new Set(chat.map(m=>m.id));renderChat()}
 let chMetaSig='';
-function onChatMeta(docs){chMeta={};docs.forEach(d=>chMeta[d.id]=d);try{if(chOpen)locPaint();liveResume()}catch(x){}try{ckReady()}catch(x){}try{window.__hkMeta&&window.__hkMeta(chMeta,me)}catch(x){}try{const ss=secMsgs().map(m=>m.id).join(',')+'|'+((chMeta.secret||{}).salt||'');if(ss!==secSig){secSig=ss;secBadge();if(SEC.open)secRender()}}catch(x){}try{avRender()}catch(x){}try{moodRender()}catch(x){}try{whOnMeta()}catch(x){}try{if(chMeta.call)callOnDoc(chMeta.call)}catch(x){}try{const us=JSON.stringify(chMeta.uno||null);if(us!==unSig){const first=!unSig;unSig=us;if(!first){renderGames();if(unView)unRender()}}}catch(x){}try{const ds=JSON.stringify(chMeta.dama||null);if(ds!==dmSig){const first=!dmSig;dmSig=ds;if(!first){renderGames();if(dmView)dmRender()}}}catch(x){}try{const ks=JSON.stringify(chMeta.chess||null);if(ks!==chsSig){const first=!chsSig;chsSig=ks;if(!first){renderGames();if(chsView)chsRender()}}}catch(x){}try{const cs=JSON.stringify(chMeta.cm||null);if(cs!==cmSig){const first=!cmSig;cmSig=cs;if(!first||chMeta.cm)renderGames()}}catch(x){}if(chOpen){chStatus();const sg=((chMeta[other(me)]||{}).read||0)+'|'+chAct();if(sg!==chMetaSig){chMetaSig=sg;renderChat()}}else{chMetaSig='';chBadge()}navAct()}
+function onChatMeta(docs){chMeta={};docs.forEach(d=>chMeta[d.id]=d);try{if(chOpen)locPaint();liveResume()}catch(x){}try{ckReady()}catch(x){}try{window.__hkMeta&&window.__hkMeta(chMeta,me)}catch(x){}try{if(!secMoving&&docs.some(d=>d.id&&d.id.startsWith('sx_')))setTimeout(secMove,1500)}catch(x){}try{avRender()}catch(x){}try{moodRender()}catch(x){}try{whOnMeta()}catch(x){}try{if(chMeta.call)callOnDoc(chMeta.call)}catch(x){}try{const us=JSON.stringify(chMeta.uno||null);if(us!==unSig){const first=!unSig;unSig=us;if(!first){renderGames();if(unView)unRender()}}}catch(x){}try{const ds=JSON.stringify(chMeta.dama||null);if(ds!==dmSig){const first=!dmSig;dmSig=ds;if(!first){renderGames();if(dmView)dmRender()}}}catch(x){}try{const ks=JSON.stringify(chMeta.chess||null);if(ks!==chsSig){const first=!chsSig;chsSig=ks;if(!first){renderGames();if(chsView)chsRender()}}}catch(x){}try{const cs=JSON.stringify(chMeta.cm||null);if(cs!==cmSig){const first=!cmSig;cmSig=cs;if(!first||chMeta.cm)renderGames()}}catch(x){}if(chOpen){chStatus();const sg=((chMeta[other(me)]||{}).read||0)+'|'+chAct();if(sg!==chMetaSig){chMetaSig=sg;renderChat()}}else{chMetaSig='';chBadge()}navAct()}
 let fitRaf=0,fitH=0,fitT=-1,maxVH=window.innerHeight;
 addEventListener('resize',()=>{maxVH=Math.max(maxVH,window.innerHeight)});
 /* iOS بيزحّ الصفحة الحقيقية لفوق لما يفتح الكيبورد؛ window.scrollTo صار يحرّك حاوية التمرير، فمنرجّع الصفحة الحقيقية هون */
@@ -2845,6 +2815,8 @@ function clrDraft(){chin.value='';chGrow();chDraftSave()}
 function setEdit(m){if(Date.now()-m.t>=18e5){toast(window.__editExpired?window.__editExpired():'');return}chReply=null;chEdit=m;$('#chrp').hidden=false;$('#chrpt').innerHTML='<b>✏️ تعديل الرسالة</b> · '+esc((m.text||'').slice(0,80));chin.value=m.text||'';chGrow();chin.focus();try{chin.setSelectionRange(chin.value.length,chin.value.length)}catch(x){}}
 function setReply(m){if(chEdit){chEdit=null;clrDraft()}chReply=m?{id:m.id,by:m.by,text:m.loc?'📍 موقع':m.live?'📡 موقع مباشر':m.stk?'🌟 ملصق':m.aud?'🎤 رسالة صوتية':m.afile?'🎵 '+(m.aname||'ملف صوتي'):m.img&&!m.text?'📷 صورة':(m.text||'').slice(0,120)}:null;$('#chrp').hidden=!chReply;if(chReply)$('#chrpt').innerHTML='<b>ردّ على '+esc(WHO[m.by]||'')+'</b> · '+esc(chReply.text)}
 $('#chrpx').onclick=()=>{if(chEdit){chEdit=null;$('#chrp').hidden=true;clrDraft()}else setReply(null)};
+/* a tap on the preview shows the message being answered (and the phone no longer moves a tap near the ✕ onto it) */
+$('#chrpt').onclick=()=>{const m=chEdit||chReply;if(m&&m.id)chGoMsg(m.id)};
 /* the box grows with the text: measured once per key, and shrunk first only when text was removed */
 let chGH=0,chGL=0,chGHas=null;function chGrow(){const v=chin.value;let h=44;
  if(v){if(v.length<chGL||!chGH){chin.style.height='44px';chGH=44}const sh=chin.scrollHeight;h=sh?Math.min(120,sh+2):44}chGL=v.length;
@@ -3154,6 +3126,19 @@ function renderStk(){setTimeout(stkSegSync,0);const el=$('#chstk');if(!el||el.hi
  const segFrom=window.__stkSegPrev||stkTab;window.__stkSegPrev=stkTab;
  el.innerHTML='<div class="tabs"><div class="stkseg" data-on="'+segFrom+'"><i class="ind"></i><button data-st="b" aria-pressed="'+(stkTab==='b')+'"><span>✨</span>ملصقاتنا</button><button data-st="c" aria-pressed="'+(stkTab==='c')+'"><span>📸</span>أنجزناها'+(stkCustom.length?'<em>'+stkCustom.length+'</em>':'')+'</button></div><button class="stkplus" id="stkplus" aria-label="ملصق جديد"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div><div class="stkgrid">'+
  (stkTab==='b'?STK.map((_,i)=>'<button data-sk="b:'+i+'">'+stkSvg(i)+'</button>').join(''):'<button class="add" id="stkplus2"><b>＋</b>ملصق جديد</button>'+stkCustom.map(c=>'<button data-sk="c:'+esc(c.id)+'" data-skc="'+esc(c.id)+'"><img alt="" src="'+esc(c.data)+'"></button>').join(''))+'</div>'}
+/* the chat key seals the custom stickers too (their pictures become Firestore Bytes) */
+async function e2eData(v){const E=E2();return E&&E.ready()&&v?await E.dataOut(v):v}
+const e2eMemo=new Map();
+async function e2eOpenData(v,k){const E=E2();if(!E||!E.isB(v))return v;const m=e2eMemo.get(k);if(m&&m.v===v)return m.p;
+ let p;try{p=await E.dataIn(v)}catch(x){return ''}e2eMemo.set(k,{v,p});return p}
+let stkRaw=null,stkSeq=0;
+function stkFeed(){if(!stkRaw)return;const L=stkRaw.map(x=>({...x})),E=E2(),my=++stkSeq;
+ if(!E||!L.some(x=>E.isB(x.data))){onStickers(L);e2eTidy();return}
+ Promise.all(L.map(async x=>{x.data=await e2eOpenData(x.data,'stk:'+x.id)})).then(()=>{if(my===stkSeq){onStickers(L);e2eTidy()}})}
+/* once both partners' devices hold the key: seal the stickers saved before encryption (a few writes, once) */
+let e2eTidied=false;
+async function e2eTidy(){const E=E2();if(e2eTidied||!E||!E.partnerReady()||!db||!me||!stkRaw)return;e2eTidied=true;
+ try{for(const x of stkRaw)if(typeof x.data==='string'&&x.data)await db.collection('stickers').doc(x.id).update({data:await E.dataOut(x.data)})}catch(x){e2eTidied=false}}
 function onStickers(docs){stkAll=docs.sort((a,b)=>(b.t||0)-(a.t||0));try{const k=JSON.parse(localStorage.getItem('hl-stkc')||'{}');stkAll.forEach(x=>{if(x.data&&!k[x.id])k[x.id]=x.data});localStorage.setItem('hl-stkc',JSON.stringify(k))}catch(x){}stkCustom=stkAll.filter(x=>!x.hidden);renderStk();if(chOpen&&chat.some(m=>m.stk&&m.stk.startsWith('c:')))renderChat()}
 $('#chstkb').onclick=()=>{const p=$('#chstk'),op=pOpen(p);panelAnim($('#chemo'),false);if(!op){chin.blur();p.hidden=false;renderStk();p.scrollTop=0;p.hidden=true}panelAnim(p,!op)};
 let skLp=0;
@@ -3182,7 +3167,7 @@ function stkLoadImg(f){return new Promise((r,j)=>{const u=URL.createObjectURL(f)
 function stkFit(img,S){S=S||320;const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');const sc=Math.min(S/img.width,S/img.height),w=img.width*sc,h=img.height*sc;g.drawImage(img,(S-w)/2,(S-h)/2,w,h);return c}
 function stkHasAlpha(c){try{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let t=0;for(let i=3;i<d.length;i+=16)if(d[i]<250)t++;return t>d.length/16*.04}catch(x){return false}}
 function stkData(c){if(WEBP_OK){const w=c.toDataURL('image/webp',.86);if(w.length<120000)return w}let q=c.toDataURL('image/png');if(q.length>150000){const s2=stkFit(c,220);q=s2.toDataURL('image/png')}return q}
-async function stkImport(files,sendFirst){let n=0,firstId=null;for(const f of files.slice(0,30)){try{const img=await stkLoadImg(f);let data=null;if(/gif|webp/i.test(f.type||f.name||'')&&f.size<700000){data=await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=j;fr.readAsDataURL(f)})}if(!data)data=stkData(stkFit(img));const ref=db.collection('stickers').doc();await ref.set({data,by:me,t:Date.now()});stkCustom.unshift({id:ref.id,data,by:me,t:Date.now()});stkAll.unshift(stkCustom[0]);if(!firstId)firstId=ref.id;n++}catch(x){if(x&&x.code==='permission-denied'){toast('يجب إضافة «stickers» لقواعد Firestore');return}}}
+async function stkImport(files,sendFirst){let n=0,firstId=null;for(const f of files.slice(0,30)){try{const img=await stkLoadImg(f);let data=null;if(/gif|webp/i.test(f.type||f.name||'')&&f.size<700000){data=await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=j;fr.readAsDataURL(f)})}if(!data)data=stkData(stkFit(img));const ref=db.collection('stickers').doc();await ref.set({data:await e2eData(data),by:me,t:Date.now()});stkCustom.unshift({id:ref.id,data,by:me,t:Date.now()});stkAll.unshift(stkCustom[0]);if(!firstId)firstId=ref.id;n++}catch(x){if(x&&x.code==='permission-denied'){toast('يجب إضافة «stickers» لقواعد Firestore');return}}}
  stkTab='c';renderStk();if(!n){toast('تعذّرت إضافة الملصق');return}
  if(sendFirst&&firstId){chStick=true;await chSend('',null,{stk:'c:'+firstId})}else toast(n>1?'أُضيف '+n+' ملصقات 🌟':'أُضيف الملصق 🌟')}
 $('#stkimp').onchange=e=>{const fs=[...(e.target.files||[])];e.target.value='';if(fs.length)stkImport(fs,false)};
@@ -3204,7 +3189,7 @@ $('#stkfile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.tar
  try{await document.fonts.load('800 30px Tajawal')}catch(x){}draw();
  w.onclick=async ev=>{const a=ev.target.closest('[data-a]');if(!a){if(ev.target===w)w.remove();return}if(a.dataset.a==='x'){w.remove();return}
   const data=cv.toDataURL('image/png');w.remove();
-  try{const ref=db.collection('stickers').doc();await ref.set({data,by:me,t:Date.now()});stkCustom.unshift({id:ref.id,data,by:me,t:Date.now()});stkAll.unshift(stkCustom[0]);stkTab='c';renderStk();
+  try{const ref=db.collection('stickers').doc();await ref.set({data:await e2eData(data),by:me,t:Date.now()});stkCustom.unshift({id:ref.id,data,by:me,t:Date.now()});stkAll.unshift(stkCustom[0]);stkTab='c';renderStk();
    if(a.dataset.a==='send'){chStick=true;await chSend('',null,{stk:'c:'+ref.id})}else toast('حُفظ الملصق 🌟')}
   catch(x){toast(x&&x.code==='permission-denied'?'يجب إضافة «stickers» لقواعد Firestore':'لم يُحفظ الملصق')}}};
 
@@ -3365,6 +3350,8 @@ chl.addEventListener('pointermove',e=>{if(!skW)return;skF=skFrac(skW,e.clientX);
 const skEnd=()=>{if(!skW)return;const w=skW;skW=null;w.classList.remove('seeking');playAud(w.dataset.aud,skF,false)};
 chl.addEventListener('pointerup',skEnd);chl.addEventListener('pointercancel',()=>{if(skW){skW.classList.remove('seeking');skW=null}});
 /* long press menu */
+/* swipe-to-reply: 56 px is enough (was 70 with the bubble at 70% of the finger: short swipes did nothing, 2026-12-20) */
+const SW_HIT=56;function hkTick(){try{const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.hkhap;if(h)h.postMessage(1);else if(navigator.vibrate)navigator.vibrate(12)}catch(x){}}
 let lpT=0,lpX=0,lpY=0,swB=null,swEls=[],swMode='',swDx=0,swIc=null,swBusy=false,swPend=false;
 function swReset(anim){if(swB&&swB._raf){cancelAnimationFrame(swB._raf);swB._raf=0}swEls.forEach(x=>{x.style.transition=anim?'transform .25s cubic-bezier(.2,.8,.2,1)':'';x.style.transform=''});if(swIc){const ic=swIc;ic.style.transition='opacity .2s';ic.style.opacity='0';setTimeout(()=>ic.remove(),250)}swIc=null;swEls=[];swB=null;swMode='';swBusy=false;if(swPend){swPend=false;setTimeout(renderChat,260)}}
 chl.addEventListener('touchstart',e=>{if(chSel)return;let b=e.target.closest('[data-chm]');let rowOnly=false;if(!b){const row=e.target.closest('.cm');if(row&&!e.target.closest('.chday,.chunread')){b=row.querySelector('[data-chm]');rowOnly=!!b}}if(!b||e.touches.length>1||e.target.closest('.cau .wv,.cau .sp,.cau .pl')||e.touches[0].clientX>innerWidth-26)return;lpX=e.touches[0].clientX;lpY=e.touches[0].clientY;swB=b;swMode='';swDx=0;
@@ -3372,11 +3359,12 @@ chl.addEventListener('touchstart',e=>{if(chSel)return;let b=e.target.closest('[d
 chl.addEventListener('touchmove',e=>{if(!swB)return;const dx=e.touches[0].clientX-lpX,dy=e.touches[0].clientY-lpY;
  if(!swMode){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.3){swMode='h';swBusy=true;clearTimeout(lpT);const row=swB.closest('.cm');swEls=[swB,...row.querySelectorAll(':scope > .crx')];swEls.forEach(x=>x.style.transition='');swB.style.transform='';
    swIc=document.createElement('span');swIc.className='swr';swIc.textContent='↩️';const r0=swB.getBoundingClientRect(),rr0=row.getBoundingClientRect();swIc._l=r0.left-rr0.left;swIc._r=r0.right-rr0.left;swIc.style.left=(dx>0?Math.max(2,swIc._l+2):swIc._r-32)+'px';swIc.style.opacity='0';row.insertBefore(swIc,row.firstChild);swIc._dir=Math.sign(dx)}
-  else if(Math.abs(dy)>8||Math.abs(dx)>8){clearTimeout(lpT);swB.style.transform='';swB=null;return}else return}
- if(swMode!=='h')return;e.preventDefault();const d2=swIc._dir>0?Math.max(0,dx):Math.min(0,dx);const lim=Math.sign(d2)*Math.min(90,Math.abs(d2)*.7);swDx=d2;
- if(!swB._raf){swB._raf=requestAnimationFrame(()=>{if(!swB)return;swB._raf=0;const L=Math.sign(swDx)*Math.min(90,Math.abs(swDx)*.7);swEls.forEach(x=>x.style.transform='translate3d('+L+'px,0,0)');const p=Math.min(1,Math.abs(swDx)/70);swIc.style.opacity=p;swIc.style.transform='translateY(-50%) scale('+(.5+p*.6)+')'})}
- if(Math.abs(dx)>=70&&!swIc.dataset.hit){swIc.dataset.hit=1;try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}}},{passive:false});
-chl.addEventListener('touchend',()=>{clearTimeout(lpT);if(swMode==='h'&&swB){const hit=Math.abs(swDx)>=70,id=swB.dataset.chm;swReset(true);if(hit){const m=chat.find(x=>x.id===id);if(m&&!m.del&&m.id&&!m._p){setReply(m);try{CSnd.tap()}catch(x){}chin.focus()}}return}
+  /* only an up/down move gives the touch to the scroll: a slow sideways drag passed 9-10 px here and lost the reply */
+  else if(Math.abs(dy)>8){clearTimeout(lpT);swB.style.transform='';swB=null;return}else{if(Math.abs(dx)>6)clearTimeout(lpT);return}}
+ if(swMode!=='h')return;e.preventDefault();const d2=swIc._dir>0?Math.max(0,dx):Math.min(0,dx);swDx=d2;
+ if(!swB._raf){swB._raf=requestAnimationFrame(()=>{if(!swB)return;swB._raf=0;const a=Math.abs(swDx),L=Math.sign(swDx)*(a<=SW_HIT?a:Math.min(96,SW_HIT+(a-SW_HIT)*.35));swEls.forEach(x=>x.style.transform='translate3d('+L+'px,0,0)');const p=Math.min(1,a/SW_HIT);swIc.style.opacity=p;swIc.style.transform='translateY(-50%) scale('+(.5+p*.6)+')'})}
+ if(Math.abs(d2)>=SW_HIT&&!swIc.dataset.hit){swIc.dataset.hit=1;hkTick()}else if(Math.abs(d2)<SW_HIT-12&&swIc.dataset.hit)delete swIc.dataset.hit},{passive:false});
+chl.addEventListener('touchend',()=>{clearTimeout(lpT);if(swMode==='h'&&swB){const hit=Math.abs(swDx)>=SW_HIT,id=swB.dataset.chm;swReset(true);if(hit){const m=chat.find(x=>x.id===id);if(m&&!m.del&&m.id&&!m._p){setReply(m);try{CSnd.tap()}catch(x){}chin.focus()}}return}
  if(swB){swB.style.transform=''}swB=null;swMode=''});
 chl.addEventListener('touchcancel',()=>{clearTimeout(lpT);swReset(true)});
 chl.addEventListener('contextmenu',e=>{const b=e.target.closest('[data-chm]');if(b){e.preventDefault();if(!chSel)chMenu(b.dataset.chm)}});
@@ -4473,7 +4461,7 @@ function goTarget(t){t=String(t||'');const i=t.indexOf(':'),a=i<0?t:t.slice(0,i)
   case 'dama':goTab('games');setTimeout(dmOpen,400);return;
   case 'uno':goTab('games');setTimeout(unOpen,400);return;
   case 'wheel':goTab('games');flashTo(()=>$('#whcard'));return;
-  case 'secret':setTimeout(secOpen,300);return;
+  case 'secret':try{openChat()}catch(x){}return;
   case 'moment':goTab('moments');if(id)flashTo(()=>{const b=document.querySelector('#v-moments [data-edit="'+CSS.escape(id)+'"]');return b&&(b.closest('article,.card')||b)});return;
   case 'weight':goTab('fit');return;
   case 'plan':goTab('plans');if(id)flashTo(()=>{const b=document.querySelector('#v-plans [data-tog="'+CSS.escape(id)+'"],#v-plans [data-edit="'+CSS.escape(id)+'"]');return b&&(b.closest('article,.card')||b)});return;
@@ -4660,10 +4648,11 @@ render();
  db.doc('wyr/current').onSnapshot(s=>{wyr=s.exists?{...s.data()}:null;wyrMaybeLog();renderGames()},err);
  db.collection('wyrlog').onSnapshot(s=>{wyrLog=s.docs.map(d=>({...d.data(),id:d.id}));renderGames()},err);
  subChat();
- db.collection('stickers').onSnapshot(s=>onStickers(s.docs.map(d=>({...d.data(),id:d.id}))),()=>{});
+ db.collection('stickers').onSnapshot(s=>{stkRaw=s.docs.map(d=>({...d.data(),id:d.id}));stkFeed()},()=>{});
  db.collection('push').onSnapshot(s=>onPushDocs(s.docs.map(d=>({...d.data(),id:d.id}))),()=>{});
- {let ms=0;db.collection('chatmeta').onSnapshot(s=>{const docs=s.docs.map(d=>({...d.data(),id:d.id})),E=E2(),my=++ms;
-  if(E&&E.liveNeed(docs))E.liveIn(docs).then(()=>{if(my===ms)onChatMeta(docs)},()=>{if(my===ms)onChatMeta(docs)});else onChatMeta(docs)},()=>{})}
+ {let ms=0;const feed=()=>{const docs=(chMetaRaw||[]).map(d=>({...d})),E=E2(),my=++ms;
+  if(E&&E.liveNeed(docs))E.liveIn(docs).then(()=>{if(my===ms)onChatMeta(docs)},()=>{if(my===ms)onChatMeta(docs)});else onChatMeta(docs)};
+  chMetaFeed=feed;db.collection('chatmeta').onSnapshot(s=>{chMetaRaw=s.docs.map(d=>({...d.data(),id:d.id}));feed();e2eTidy()},()=>{})}
  db.collection('drawlive').onSnapshot(s=>{drawLive={};s.docs.forEach(d=>drawLive[d.id]=d.data());onDrawLive()},()=>{});
  db.collection('touch').onSnapshot(s=>{touchDocs={};s.docs.forEach(d=>touchDocs[d.id]=d.data());onTouchDocs()},err);
  db.collection('kisses').onSnapshot(s=>{kisses=s.docs.map(d=>({...d.data(),id:d.id}));if(!s.metadata.fromCache)kissLoaded=true;queueFeed();checkKisses()},err);
@@ -5871,7 +5860,10 @@ window.__hkMedia={ok,src,put,drop,ensure,miss,dataUrl,addPhoto,canLocal,exportAl
    On the device: IndexedDB 'hk-e2e' (the web app's service worker reads it to show notifications) and, in the iPhone
    app, the Keychain shared with the notification extension (hke2e bridge, HKE2E.swift).
    The recovery code (24 characters, 120 bits) is shown once to whoever's phone turns encryption on; a new one can be
-   made any time from the chat menu (🛡️). */
+   made any time from the explanation (tap the 🔒 note at the start of the chat).
+   Encryption is not a setting: it turns on by itself once both partners have a version that has it (Hassan, 2026-12-20:
+   everything in the chat, like WhatsApp). Covered: messages (text, photos, videos, voice notes, files, stickers,
+   locations, replies, edits, reactions), live location, custom stickers, and the offer/answer that set up a call. */
 (function(){
 const S=window.crypto&&crypto.subtle;
 if(!S||!window.indexedDB){window.__e2e=null;return}
@@ -5880,7 +5872,8 @@ const LG=(document.documentElement.lang||'ar').slice(0,2);
 const TT={
  ar:{lock:'🔒 \u0631\u0633\u0627\u0644\u0629 \u0645\u0634\u0641\u0651\u0631\u0629\u060c \u0628\u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u0645\u0641\u062a\u0627\u062d',nokey:'\u0644\u062d\u0638\u0629\u060c \u064a\u062c\u0631\u064a \u062a\u062c\u0647\u064a\u0632 \u0627\u0644\u062a\u0634\u0641\u064a\u0631… \u062d\u0627\u0648\u0644 \u0628\u0639\u062f \u0642\u0644\u064a\u0644',menu:'\u0627\u0644\u062a\u0634\u0641\u064a\u0631',
      onT:'\u0645\u062d\u0627\u062f\u062b\u062a\u0643\u0645\u0627 \u0645\u0634\u0641\u0651\u0631\u0629 \u0645\u0646 \u0637\u0631\u0641 \u0625\u0644\u0649 \u0637\u0631\u0641 🔒',
-     onB:'\u062a\u064f\u0634\u0641\u064e\u0651\u0631 \u0627\u0644\u0631\u0633\u0627\u0626\u0644 \u0648\u0627\u0644\u0635\u0648\u0631 \u0648\u0627\u0644\u062a\u0633\u062c\u064a\u0644\u0627\u062a \u0627\u0644\u0635\u0648\u062a\u064a\u0629 \u0648\u0627\u0644\u0645\u0648\u0627\u0642\u0639 \u0639\u0644\u0649 \u0647\u0627\u062a\u0641\u064a\u0643\u0645\u0627 \u0642\u0628\u0644 \u0625\u0631\u0633\u0627\u0644\u0647\u0627\u060c \u0648\u0644\u0627 \u064a\u0633\u062a\u0637\u064a\u0639 \u0623\u062d\u062f \u063a\u064a\u0631\u0643\u0645\u0627 \u0642\u0631\u0627\u0621\u062a\u0647\u0627\u060c \u0648\u0644\u0627 \u062d\u062a\u0649 \u0646\u062d\u0646.',
+     onB:'\u0643\u0644 \u0645\u0627 \u0641\u064a «\u0645\u062d\u0627\u062f\u062b\u062a\u0646\u0627» \u0645\u0634\u0641\u0651\u0631 \u062a\u0644\u0642\u0627\u0626\u064a\u064b\u0627: \u0627\u0644\u0631\u0633\u0627\u0626\u0644 \u0648\u0627\u0644\u0635\u0648\u0631 \u0648\u0627\u0644\u0641\u064a\u062f\u064a\u0648\u0647\u0627\u062a \u0648\u0627\u0644\u062a\u0633\u062c\u064a\u0644\u0627\u062a \u0627\u0644\u0635\u0648\u062a\u064a\u0629 \u0648\u0627\u0644\u0645\u0644\u0635\u0642\u0627\u062a \u0648\u0627\u0644\u0645\u0648\u0627\u0642\u0639 \u0648\u0627\u0644\u0645\u0643\u0627\u0644\u0645\u0627\u062a \u0627\u0644\u0635\u0648\u062a\u064a\u0629 \u0648\u0645\u0643\u0627\u0644\u0645\u0627\u062a \u0627\u0644\u0641\u064a\u062f\u064a\u0648. \u064a\u064f\u0634\u0641\u064e\u0651\u0631 \u0643\u0644 \u0634\u064a\u0621 \u0639\u0644\u0649 \u0647\u0627\u062a\u0641\u064a\u0643\u0645\u0627 \u0642\u0628\u0644 \u0625\u0631\u0633\u0627\u0644\u0647\u060c \u0648\u0644\u0627 \u064a\u0633\u062a\u0637\u064a\u0639 \u0623\u062d\u062f \u063a\u064a\u0631\u0643\u0645\u0627 \u0642\u0631\u0627\u0621\u062a\u0647 \u0623\u0648 \u0633\u0645\u0627\u0639\u0647\u060c \u0648\u0644\u0627 \u062d\u062a\u0649 \u0646\u062d\u0646.',
+     note:'🔒 \u0627\u0644\u0631\u0633\u0627\u0626\u0644 \u0648\u0627\u0644\u0645\u0643\u0627\u0644\u0645\u0627\u062a \u0645\u0634\u0641\u0651\u0631\u0629 \u0645\u0646 \u0637\u0631\u0641 \u0625\u0644\u0649 \u0637\u0631\u0641. \u0644\u0627 \u0623\u062d\u062f \u063a\u064a\u0631\u0643\u0645\u0627 \u064a\u0633\u062a\u0637\u064a\u0639 \u0642\u0631\u0627\u0621\u062a\u0647\u0627 \u0623\u0648 \u0633\u0645\u0627\u0639\u0647\u0627\u060c \u0648\u0644\u0627 \u062d\u062a\u0649 \u062d\u0643\u0627\u064a\u062a\u0646\u0627. \u0627\u0636\u063a\u0637 \u0644\u0645\u0639\u0631\u0641\u0629 \u0627\u0644\u0645\u0632\u064a\u062f.',
      waitT:'\u0628\u0627\u0646\u062a\u0638\u0627\u0631 \u0645\u0641\u062a\u0627\u062d \u0627\u0644\u062a\u0634\u0641\u064a\u0631 ⏳',waitB:'\u0628\u0645\u062c\u0631\u062f \u0623\u0646 \u064a\u0641\u062a\u062d \u0634\u0631\u064a\u0643\u0643 \u0627\u0644\u062a\u0637\u0628\u064a\u0642\u060c \u064a\u0631\u0633\u0644 \u0647\u0627\u062a\u0641\u0647 \u0627\u0644\u0645\u0641\u062a\u0627\u062d \u0625\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u062c\u0647\u0627\u0632 \u062a\u0644\u0642\u0627\u0626\u064a\u064b\u0627. \u0648\u0625\u0646 \u0643\u0627\u0646 \u0645\u0639\u0643 \u0631\u0645\u0632 \u0627\u0644\u0627\u0633\u062a\u0631\u062c\u0627\u0639\u060c \u064a\u0645\u0643\u0646\u0643 \u0627\u0633\u062a\u0639\u0627\u062f\u0629 \u0627\u0644\u0631\u0633\u0627\u0626\u0644 \u0627\u0644\u0622\u0646.',
      offT:'\u0627\u0644\u062a\u0634\u0641\u064a\u0631 \u0645\u0646 \u0637\u0631\u0641 \u0625\u0644\u0649 \u0637\u0631\u0641',offB:'\u0633\u064a\u0639\u0645\u0644 \u062a\u0644\u0642\u0627\u0626\u064a\u064b\u0627 \u0628\u0645\u062c\u0631\u062f \u0623\u0646 \u064a\u0641\u062a\u062d \u0634\u0631\u064a\u0643\u0643 \u0627\u0644\u0646\u0633\u062e\u0629 \u0627\u0644\u062c\u062f\u064a\u062f\u0629 \u0645\u0646 \u0627\u0644\u062a\u0637\u0628\u064a\u0642.',
      codeT:'\u0631\u0645\u0632 \u0627\u0644\u0627\u0633\u062a\u0631\u062c\u0627\u0639 🔑',codeB:'\u0623\u0635\u0628\u062d\u062a \u0645\u062d\u0627\u062f\u062b\u062a\u0643\u0645\u0627 \u0645\u0634\u0641\u0651\u0631\u0629 \u0645\u0646 \u0637\u0631\u0641 \u0625\u0644\u0649 \u0637\u0631\u0641. \u0627\u062d\u0641\u0638 \u0647\u0630\u0627 \u0627\u0644\u0631\u0645\u0632 \u0641\u064a \u0645\u0643\u0627\u0646 \u0622\u0645\u0646 (\u0635\u0648\u0651\u0631\u0647 \u0623\u0648 \u0627\u0643\u062a\u0628\u0647): \u0625\u0646 \u0641\u0642\u062f\u062a\u0645\u0627 \u0647\u0627\u062a\u0641\u064a\u0643\u0645\u0627 \u0645\u0639\u064b\u0627\u060c \u0641\u0647\u0648 \u0627\u0644\u0637\u0631\u064a\u0642\u0629 \u0627\u0644\u0648\u062d\u064a\u062f\u0629 \u0644\u0627\u0633\u062a\u0639\u0627\u062f\u0629 \u0627\u0644\u0631\u0633\u0627\u0626\u0644. \u0644\u0627 \u064a\u0639\u0631\u0641\u0647 \u0623\u062d\u062f \u063a\u064a\u0631\u0643\u0645\u0627\u060c \u0648\u0644\u0627 \u062d\u062a\u0649 \u0646\u062d\u0646.',
@@ -5892,7 +5885,8 @@ const TT={
      nb:'\u0631\u0633\u0627\u0644\u0629 \u062c\u062f\u064a\u062f\u0629 💬'},
  en:{lock:'🔒 Encrypted message, waiting for the key',nokey:'One moment, setting up encryption… try again shortly',menu:'Encryption',
      onT:'Your chat is end-to-end encrypted 🔒',
-     onB:'Messages, photos, voice notes and locations are encrypted on your phones before they leave. Nobody else can read them, not even us.',
+     onB:'Everything in your chat is encrypted automatically: messages, photos, videos, voice notes, stickers, locations, voice and video calls. It is all encrypted on your phones before it leaves, and nobody else can read or hear it, not even us.',
+     note:'🔒 Messages and calls are end-to-end encrypted. Nobody else can read or listen to them, not even Hikayatna. Tap to learn more.',
      waitT:'Waiting for the encryption key ⏳',waitB:'As soon as your partner opens the app, their phone sends the key to this device. If you have the recovery code, you can bring the messages back now.',
      offT:'End-to-end encryption',offB:'It turns on by itself as soon as your partner opens the new version of the app.',
      codeT:'Recovery code 🔑',codeB:'Your chat is now end-to-end encrypted. Keep this code somewhere safe (take a picture or write it down): if both of your phones are lost, it is the only way to get the messages back. Nobody else knows it, not even us.',
@@ -5904,7 +5898,8 @@ const TT={
      nb:'New message 💬'},
  tr:{lock:'🔒 Şifreli mesaj, anahtar bekleniyor',nokey:'Bir saniye, şifreleme hazırlanıyor… birazdan tekrar dene',menu:'Şifreleme',
      onT:'Sohbetiniz uçtan uca şifreli 🔒',
-     onB:'Mesajlar, fotoğraflar, sesli mesajlar ve konumlar telefonlarınızdan çıkmadan şifrelenir. Sizden başka kimse okuyamaz, biz bile.',
+     onB:'Sohbetinizdeki her şey otomatik olarak şifrelenir: mesajlar, fotoğraflar, videolar, sesli mesajlar, çıkartmalar, konumlar, sesli ve görüntülü aramalar. Hepsi telefonlarınızdan çıkmadan şifrelenir; sizden başka kimse okuyamaz ya da dinleyemez, biz bile.',
+     note:'🔒 Mesajlar ve aramalar uçtan uca şifrelidir. Sizden başka kimse okuyamaz ya da dinleyemez, Hikayatna bile. Daha fazlası için dokun.',
      waitT:'Şifreleme anahtarı bekleniyor ⏳',waitB:'Partnerin uygulamayı açar açmaz telefonu anahtarı bu cihaza gönderir. Kurtarma kodun varsa mesajları şimdi geri getirebilirsin.',
      offT:'Uçtan uca şifreleme',offB:'Partnerin uygulamanın yeni sürümünü açtığında kendiliğinden açılır.',
      codeT:'Kurtarma kodu 🔑',codeB:'Sohbetiniz artık uçtan uca şifreli. Bu kodu güvenli bir yerde sakla (fotoğrafını çek ya da yaz): iki telefon da kaybolursa mesajları geri getirmenin tek yolu bu. Senden başka kimse bilmiyor, biz bile.',
@@ -6031,7 +6026,7 @@ async function stepOnce(){const db=DB(),me=ME();if(st.dead||!db||!me||!st.dev||!
  if(both&&st.rec&&!(st.mig&&st.mig.done))migrate();if(both&&!filesTried){filesTried=true;setTimeout(ownFiles,20000)}}
 
 /* ---- messages ---- */
-const SF=['text','img','reply','loc','aname'];
+const SF=['text','img','reply','loc','aname','stk'];
 const aadM=m=>'m|'+(m.by||'')+'|'+(m.cid||'');
 const blank=f=>f==='reply'||f==='loc'?null:'';
 /* what goes to Firestore for a new message (m stays as it is for the screen) */
@@ -6187,20 +6182,19 @@ function showInfo(){const ready=st.on&&st.keys.has(st.cur);
 async function resetKey(){try{const kid='k'+rid(8),raw=rnd(32);await addKey(kid,raw,st.cid);
  await DB().doc('e2e/meta').set({kid,by:st.dev.id,t:Date.now(),prev:st.cur||''});st.cur=kid;st.meta={kid,by:st.dev.id};
  const code=await recMake();showCode(code,true);kick()}catch(x){log('reset',x);toast(T.nokey)}}
-/* chat menu: 🛡️ Encryption, under "secret chat" */
-function menu(){const sec=document.getElementById('chsec');if(!sec||document.getElementById('che2e'))return;const b=document.createElement('button');b.type='button';b.id='che2e';b.setAttribute('role','menuitem');
- b.innerHTML='<i>🛡️</i><span>'+esc(T.menu)+'</span>';sec.insertAdjacentElement('afterend',b);
- b.addEventListener('click',()=>{try{const dd=document.getElementById('chdd');if(dd)dd.hidden=true;const mb=document.getElementById('chmore');if(mb)mb.setAttribute('aria-expanded','false')}catch(x){}showInfo()})}
+/* the line at the start of the chat (drawn by renderChat) opens the explanation */
+document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#che2en'))showInfo()});
 let drawT=0;function redraw(){clearTimeout(drawT);drawT=setTimeout(()=>{try{window.__hkChatRedraw&&window.__hkChatRedraw()}catch(x){}},80)}
 
 /* ---- start for the couple that is open ---- */
 function begin(){const cid=CID(),me=ME(),db=DB();if(st.dead||!cid||!me||!db||!db.collection)return;if(st.cid===cid&&st.me===me&&st.unsub)return;
  try{st.unsub&&st.unsub()}catch(x){}st.cid=cid;st.me=me;st.meta=null;st.on=false;st.devs={};st.grants={};
- load().then(()=>{if(st.cid!==cid)return;try{st.unsub=db.collection('e2e').onSnapshot(s=>onDocs(s.docs.map(d=>({...d.data(),id:d.id}))),e=>log('listen',e&&e.code))}catch(x){log('listen',x)}});menu()}
+ load().then(()=>{if(st.cid!==cid)return;try{st.unsub=db.collection('e2e').onSnapshot(s=>onDocs(s.docs.map(d=>({...d.data(),id:d.id}))),e=>log('listen',e&&e.code))}catch(x){log('listen',x)}});}
 setInterval(begin,700);setTimeout(begin,50);setTimeout(load,0);
-document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#chmore'))setTimeout(menu,0)},true);
 
-window.__e2e={on:()=>st.on,ready:()=>st.on&&st.keys.has(st.cur),kid:()=>st.on&&st.keys.has(st.cur)?st.cur:'',out,patch,need,inn,reactS,sealS,openS,isS,dataOut,dataIn,audOut,audIn,blobOut,blobIn,plainUrl,liveOut,liveNeed,liveIn,wipe,
+function partnerReady(){if(!st.on||!st.keys.has(st.cur))return false;const o=ROLES.find(r=>r!==st.me);
+ const ds=Object.values(st.devs).filter(d=>d.role===o);return ds.length>0&&ds.every(d=>String(d.has||'').split(',').includes(st.cur))}
+window.__e2e={on:()=>st.on,partnerReady,isB,note:()=>T.note,ready:()=>st.on&&st.keys.has(st.cur),kid:()=>st.on&&st.keys.has(st.cur)?st.cur:'',out,patch,need,inn,reactS,sealS,openS,isS,dataOut,dataIn,audOut,audIn,blobOut,blobIn,plainUrl,liveOut,liveNeed,liveIn,wipe,
  nb:l=>(TT[l==='en'||l==='tr'?l:'ar']||TT.ar).nb,T,show:showInfo,load,useCode:recUse,state:()=>({on:st.on,cur:st.cur,keys:[...st.keys.keys()],dev:st.dev&&st.dev.id,devs:Object.keys(st.devs).length,mig:st.mig})};
 })();
 

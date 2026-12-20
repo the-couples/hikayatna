@@ -84,4 +84,21 @@ final class HKE2E: NSObject, WKScriptMessageHandlerWithReply {
         guard let k = key(kid), let box = try? AES.GCM.seal(Data(s.utf8), using: k, nonce: AES.GCM.Nonce(), authenticating: Data(aad.utf8)) else { return nil }
         return "hke1:\(kid):\(Data(box.nonce).base64EncodedString()):\((box.ciphertext + box.tag).base64EncodedString())"
     }
+
+    /// opens 'hke1:<kid>:<iv>:<ciphertext+tag>' (used for the call's offer; same format as e2e.js sealS)
+    static func open(_ s: String, aad: String) -> String? {
+        let p = s.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+        guard p.count == 4, p[0] == "hke1", let k = key(p[1]),
+              let iv = Data(base64Encoded: p[2]), let ct = Data(base64Encoded: p[3]), ct.count > 16,
+              let nonce = try? AES.GCM.Nonce(data: iv),
+              let box = try? AES.GCM.SealedBox(nonce: nonce, ciphertext: ct.prefix(ct.count - 16), tag: ct.suffix(16)),
+              let plain = try? AES.GCM.open(box, using: k, authenticating: Data(aad.utf8)) else { return nil }
+        return String(data: plain, encoding: .utf8)
+    }
+
+    /// the key id inside a sealed string
+    static func kidOf(_ s: String) -> String? {
+        let p = s.split(separator: ":", omittingEmptySubsequences: false)
+        return p.count == 4 && p[0] == "hke1" ? String(p[1]) : nil
+    }
 }

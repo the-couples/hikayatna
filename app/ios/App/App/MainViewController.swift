@@ -49,6 +49,8 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkrtc")
         // incoming calls on the system call screen (HKCallKit): VoIP address, sign-in for answering, call state
         wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkck")
+        // a light tap felt in the hand (swipe-to-reply reaching its point); the web vibration API does nothing on iPhone
+        wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkhap")
         // subscription prices / purchases straight from StoreKit when RevenueCat can't give them (HKStore.swift)
         wv.configuration.userContentController.addScriptMessageHandler(HKStore.shared, contentWorld: .page, name: "hkstore")
         // voice notes recorded natively, so AirPods don't make the recording start ~3 s late (HKRec.swift)
@@ -129,6 +131,9 @@ if self?.callOn == true {
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         if message.name == "hkrtc", let body = message.body as? [String: Any] { HKCall.shared.handle(body); return }
         if message.name == "hkck", let body = message.body as? [String: Any] { HKCallKit.shared.handle(body); return }
+        if message.name == "hkhap" {
+            let g = UIImpactFeedbackGenerator(style: .light); g.impactOccurred(); return
+        }
         if message.name == "hkpip", let body = message.body as? [String: Any] {
             if let f = body["f"] as? String { pip.frame(f); return }
             if let on = body["on"] as? Bool { if on { pip.start(in: view) } else { pip.stop() } }
