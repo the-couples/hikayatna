@@ -1042,6 +1042,10 @@ body.chsel #chlist .cm.sel{background:color-mix(in srgb,var(--gold,#f5c26b) 22%,
 .chlist{padding:10px 12px 8px}
 .cm{margin:2px 0}
 .cm.gf{margin-top:9px}
+/* each row reaches the list's edges and clips sideways: a message swiped past the screen edge (the partner's, on the left)
+   made the list wider than the screen, and on the iPhone (right-to-left page) the rows after it slid sideways with it
+   (Hassan's video 2026-12-20). Up/down stays visible (reactions hang below the bubble). */
+#chlist .cm{margin-inline:-12px;padding-inline:12px;overflow-x:clip}
 .pt .body{min-width:0;flex:1;overflow-wrap:break-word}
 .pt .body .small{overflow-wrap:break-word}
 .card,.sec,.note,.small{overflow-wrap:break-word}
@@ -2571,6 +2575,12 @@ let kbTimer=0;chin.addEventListener('focus',()=>{if(window.__hkKbN)return;clearI
    فشريط الكتابة والرسائل بيطلعوا وبينزلوا مع الكيبورد بنفس السرعة والمنحنى. أثناء الحركة: transform بس (ولا layout). ===== */
 const KBN=!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.hkkb);window.__hkKbN=KBN;
 const KBE='cubic-bezier(.38,.7,.125,1)';let kbH=0,kbPinS=null,kbEnd=null;
+/* body.kbopen hides the whole home page behind the chat: a style change for the entire page. Made in the same frame as the
+   keyboard animation's start, it delayed that frame by ~50 ms, the animation started "in the past" and the chat jumped half
+   way up in one frame (Hassan's video 2026-12-20). So the chat's own animations start first and the class follows two frames
+   later (the moving parts run on their own by then). */
+function kbCls(){requestAnimationFrame(()=>requestAnimationFrame(()=>{const o=kbH>0;document.body.classList.toggle('kbopen',o);
+ if(!o){const c=$('#ch');if(c&&chOpen&&!kbEnd)c.style.bottom=''}}))}
 function kbPin(on){on=!!on;if(!KBN||on===kbPinS)return;kbPinS=on;try{window.webkit.messageHandlers.hkkb.postMessage({pin:on})}catch(x){}}
 if(KBN){document.documentElement.classList.add('kbn');
  document.addEventListener('focusin',e=>{const t=e.target;kbPin(chOpen&&!!(t&&t.closest&&t.closest('#ch')))},true);
@@ -2586,20 +2596,22 @@ window.__hkKb=function(h,dur){h=Math.max(0,Math.round(+h||0));kbH=h;const open=h
  const O={duration:ms,easing:KBE};
  if(Math.abs(d)<1){document.body.classList.toggle('kbopen',open);fixB();return}
  if(d>0){/* طالع: منحرّك بالـ transform أوّل، وبالآخر منثبّت المكان الجديد بنفس الفريم */
-  c.style.bottom=b0+'px';document.body.classList.toggle('kbopen',open);
-  const sh=chl.scrollHeight>chl.clientHeight+1?d:0;O.fill='forwards';
+  c.style.bottom=b0+'px';
+  /* iOS announces the keyboard ~20 ms before it really starts to rise (measured frame by frame in Hassan's video: the bar
+     ran 17-27 ms ahead and left a gap); going down there is no such lag. 16 ms keeps the bar a hair ahead, never behind. */
+  const sh=chl.scrollHeight>chl.clientHeight+1?d:0;O.fill='both';O.delay=16;
   const a1=bar.animate([{transform:'none'},{transform:'translateY('+(-d)+'px)'}],O);
   const a2=sh?chl.animate([{transform:'none'},{transform:'translateY('+(-sh)+'px)'}],O):null;
   let done=false;const fin=()=>{if(done)return;done=true;if(kbEnd===fin)kbEnd=null;fixB();
    if(stick)chl.scrollTop=chl.scrollHeight;else if(sh)chl.scrollTop=st0+sh;a1.cancel();a2&&a2.cancel();try{jumpUI()}catch(x){}};
-  a1.onfinish=fin;kbEnd=fin}
+  a1.onfinish=fin;kbEnd=fin;kbCls()}
  else{/* نازل: منثبّت المكان الجديد أوّل، ومنبلّش الحركة من المكان القديم */
-  document.body.classList.toggle('kbopen',open);fixB();
+  c.style.bottom=(open?h:safeB())+'px';
   chl.scrollTop=Math.max(0,st0+d);const sh=st0-chl.scrollTop;
   const a1=bar.animate([{transform:'translateY('+d+'px)'},{transform:'none'}],O);
   const a2=sh?chl.animate([{transform:'translateY('+(-sh)+'px)'},{transform:'none'}],O):null;
-  let done=false;const fin=()=>{if(done)return;done=true;if(kbEnd===fin)kbEnd=null;a1.cancel();a2&&a2.cancel();try{jumpUI()}catch(x){}};
-  a1.onfinish=fin;kbEnd=fin}};
+  let done=false;const fin=()=>{if(done)return;done=true;if(kbEnd===fin)kbEnd=null;a1.cancel();a2&&a2.cancel();if(!open&&!kbH&&document.body.classList.contains('kbopen')===false)c.style.bottom='';try{jumpUI()}catch(x){}};
+  a1.onfinish=fin;kbEnd=fin;kbCls()}};
 /* the iPhone's bottom safe area (home indicator) in px, measured once */
 let safeBv=-1;function safeB(){if(safeBv<0){const d=document.createElement('div');d.style.cssText='position:fixed;left:0;bottom:0;width:1px;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none';document.body.appendChild(d);safeBv=d.offsetHeight||0;d.remove()}return safeBv}
 addEventListener('orientationchange',()=>{safeBv=-1});
