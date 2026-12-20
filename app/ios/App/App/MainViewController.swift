@@ -54,6 +54,9 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         // voice notes recorded natively, so AirPods don't make the recording start ~3 s late (HKRec.swift)
         wv.configuration.userContentController.addScriptMessageHandler(HKRec.shared, contentWorld: .page, name: "hkrec")
         HKRec.shared.webView = wv
+        // voice notes played during a call, inside the call's own audio (HKPlay in HKRec.swift)
+        wv.configuration.userContentController.addScriptMessageHandler(HKPlay.shared, contentWorld: .page, name: "hkplay")
+        HKPlay.shared.webView = wv
         // location in the chat: send where I am / share it live, Apple Maps pictures (HKLoc.swift)
         wv.configuration.userContentController.addScriptMessageHandler(HKLoc.shared, contentWorld: .page, name: "hkloc")
         // photos/videos shared to حكايتنا from other apps' share sheet (HKShareIn.swift, HKShare extension)
@@ -83,7 +86,11 @@ if self?.callOn == true {
             guard self?.callOn == true else { return }
             let t = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) ?? 9
             Self.logRoute("interruption type=\(t)")
-            if t == 0 { self?.keepRingback() }
+            if t == 0 {
+                self?.keepRingback()
+                // the call's audio was interrupted (another sound took over): take it back, so the partner hears us again
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self?.applyCallRoute(onlyIfWrong: false) }
+            }
         }
         // leaving the app: give the page a few seconds to save "left the app" (so the partner's messages come as
         // notifications right away) before iOS freezes it
@@ -127,7 +134,12 @@ if self?.callOn == true {
         }
         if message.name == "hkaudio", let body = message.body as? [String: Any] {
             if let line = body["log"] as? String { CallPip.log("HKLOG \(line)"); return }
-            if let t = body["as"] as? String { HKAudioMode.set(t, api: body["api"] as? Bool ?? false); return }
+            if let t = body["as"] as? String {
+                HKAudioMode.set(t, api: body["api"] as? Bool ?? false)
+                // something in the page started / stopped playing during a call: make sure the call still has its audio
+                if callOn { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.applyCallRoute(onlyIfWrong: true) } }
+                return
+            }
             if let ring = body["ring"] as? Bool {
                 ringWanted = ring
                 if ring {

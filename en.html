@@ -634,7 +634,7 @@ textarea.in{min-height:84px;resize:vertical}
 .cau .aus{flex:none;width:40px;display:grid;align-items:center;justify-items:start}
 .cau .aus>*{grid-area:1/1}.cau .aus .aum{margin:0}
 .cau .sp{opacity:0;visibility:hidden;transform:scale(.7);transition:background .2s,opacity .18s,transform .18s,visibility 0s .18s}
-.cau.act .sp{opacity:1;visibility:visible;transform:none;transition:background .2s,opacity .18s,transform .26s cubic-bezier(.3,1.4,.5,1),visibility 0s}
+.cau.act .sp{opacity:1;visibility:inherit;transform:none;transition:background .2s,opacity .18s,transform .26s cubic-bezier(.3,1.4,.5,1),visibility 0s}
 .cau.act .aum{visibility:hidden}
 .cau .du{font-size:12.5px;font-weight:700;opacity:.85;min-width:30px;font-variant-numeric:tabular-nums}
 .swr{position:absolute;top:50%;width:30px;height:30px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:15px;opacity:0;pointer-events:none}
@@ -1038,7 +1038,7 @@ html.kbn body.chat-open .chbar{padding-bottom:6px}
 html.kbn body.chat-open .bnav{transition:transform var(--kbd,250ms) cubic-bezier(.38,.7,.125,1),background-color 1.2s ease}
 .chpad{flex:none;pointer-events:none}
 #chlist{overflow-anchor:none}
-.chselbar{position:absolute;inset:0;z-index:7;visibility:visible;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px;background:var(--card,#1b1f4a);border-top:1px solid var(--line,rgba(255,255,255,.12))}
+.chselbar{position:absolute;inset:0;z-index:7;visibility:inherit;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px;background:var(--card,#1b1f4a);border-top:1px solid var(--line,rgba(255,255,255,.12))}
 .chselbar[hidden]{display:none}
 .chselbar button{border:0;border-radius:99px;padding:10px 16px;font:inherit;font-weight:700;background:color-mix(in srgb,var(--ink) 10%,transparent);color:inherit}
 .chselbar .csd{background:#e11d48;color:#fff}.chselbar .csd:disabled{opacity:.4}
@@ -1662,9 +1662,12 @@ const HKAS=(()=>{const S=navigator.audioSession,media=new Set(),live=new Set();l
  const NA=(()=>{try{return window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.hkaudio||null}catch(x){return null}})();
  function set(t){if(t===cur)return;cur=t;try{if(S&&S.type!==t)S.type=t}catch(x){}try{NA&&NA.postMessage({as:t,api:!!S})}catch(x){}}
  const own=m=>m&&!m.muted&&!m.srcObject&&!m.__hkFx;
+ /* a call in the iPhone app (HKCall) owns the audio: anything the page plays must not take it over. 'playback' made
+    WebKit's own (not mixable) audio session interrupt the call: the partner stopped hearing the user */
+ const natCall=()=>{try{return !!(window.__hkNatCall&&window.__hkNatCall())}catch(x){return false}};
  function upd(){if(!S&&!NA)return;for(const t of live)if(t.readyState!=='live')live.delete(t);if(pend>0||live.size)return;
-  for(const m of media)if(m.paused||m.ended||!own(m))media.delete(m);set(media.size?'playback':'ambient')}
- function want(m){if((!S&&!NA)||!own(m))return;media.add(m);if(!pend&&!live.size)set('playback')}
+  for(const m of media)if(m.paused||m.ended||!own(m))media.delete(m);set(media.size&&!natCall()?'playback':'ambient')}
+ function want(m){if((!S&&!NA)||!own(m))return;media.add(m);if(natCall()){set('ambient');return}if(!pend&&!live.size)set('playback')}
  if(S||NA){set('ambient');
   const P=HTMLMediaElement.prototype,op=P.play;
   P.play=function(){try{want(this)}catch(x){}return op.apply(this,arguments)};
@@ -2334,6 +2337,7 @@ function dtHeart(id,x,y){const m=chat.find(z=>z.id===id);if(!m||m.del||m._p||!db
  db.collection('chat').doc(m.id).update({['react.'+me]:'❤️'}).catch(()=>db.collection('chat').doc(m.id).update({react:m.react}).catch(()=>{}))}
 /* ---- voice calls (v62) ---- */
 let call=null,callLastId='',callIceC=null,callAudioEl=null;
+window.__hkNatCall=()=>!!(call&&call.nat);
 const CALL_STUN=[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'}];
 async function callIce(){if(callIceC&&Date.now()-callIceC.t<3*3600e3)return callIceC.s;let s=CALL_STUN;
  try{const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),2500);const r=await fetch(PUSH_URL+'/turn',{method:'POST',signal:ac.signal});clearTimeout(tm);const j=await r.json();if(j&&j.iceServers&&j.iceServers.length)s=j.iceServers.concat([CALL_STUN[1]])}catch(x){}
@@ -2447,7 +2451,7 @@ function nrStream(video,cam){const mk=k=>{let en=true;return{kind:k,nat:1,readyS
  const a=mk('audio'),v=video&&cam?mk('video'):null;return{nat:1,getAudioTracks:()=>[a],getVideoTracks:()=>v?[v]:[],getTracks:()=>v?[a,v]:[a]}}
 /* camera + microphone for the call (native in the app, getUserMedia on the web); onFail runs if they can't open */
 async function callOpenMedia(video,onFail){const c=call;
- if(NRTC()){c.nat=1;if(video)document.documentElement.classList.add('nrtc');
+ if(NRTC()){c.nat=1;try{HKAS.upd()}catch(x){}if(video)document.documentElement.classList.add('nrtc');
   try{const r=await nrtc('open',{video:!!video,face:c.face||'user',ice:await callIce()});if(call!==c){nrSend('close');return false}
    c.stream=nrStream(!!video,!!r.cam);if(video&&!r.cam)toast('Couldn’t open the camera, continuing with audio');return true}
   catch(x){if(call===c)onFail();return false}}
@@ -2478,7 +2482,7 @@ function ckAdopt(e){if(!e.cid||!me||!db)return;if(call&&call.id!==e.cid)return;
   if(call.video&&call.stream&&!!e.cam!==!!call.stream.getVideoTracks().length){call.stream=nrStream(true,!!e.cam);callPreApply();callVids();nvKick()}return}
  if(!call){call={id:e.cid,role:'in',state:'incoming',from:e.from||other(me),video:!!e.video,face:'user',reN:0,reSeen:0,rrSeen:0};callSpk=!!call.video;callShow()}
  call.ck=1;if(e.t0)call.ckT0=e.t0;ringStop();call.state='accepting';$('#callv').classList.remove('inc');callTxt('Connecting…');
- call.nat=1;if(call.video)document.documentElement.classList.add('nrtc');call.stream=nrStream(!!call.video,!!e.cam);
+ call.nat=1;try{HKAS.upd()}catch(x){}if(call.video)document.documentElement.classList.add('nrtc');call.stream=nrStream(!!call.video,!!e.cam);
  callPreApply();callLocalPrev();try{Music.hush(true)}catch(x){}if(CALL_NA())callRoute(callSpk,true);
  callWire(call.pc=nrPc());ckSend('sync');nvKick()}
 function callByeRemote(){if(!call||!call.t0)return;if(call.role==='out')callLog('done',Math.round((Date.now()-call.t0)/1000));callEnd('Call ended')}
@@ -2517,7 +2521,7 @@ function callConnected(){if(!call||call.state==='connected')return;call.state='c
 function callLog(kind,dur){try{const vd=call&&call.video;const txt=kind==='done'?(vd?'📹 Video call · ':'📞 Voice call · ')+fmtDur(dur||0):(vd?'📹 Missed video call':'📞 Missed call');
  db.collection('chat').add({by:me,text:txt,callLog:kind,t:Date.now(),cid:me[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}).catch(()=>{});
  if(kind!=='done')notifyOther('📞 '+(WHO[me]||''),'Missed call','chat','chat',{missed:1})}catch(x){}}
-function callCleanup(){const c=call;call=null;if(c&&c.ck)ckSend('end',{cid:c.id});try{pipSync()}catch(x){}try{if(c&&c.hc){c.hc.onclose=c.hc.onmessage=null;if(c.hc.readyState==='open')c.hc.send('bye')}}catch(x){}try{nvReset()}catch(x){}fxStop();try{document.pictureInPictureElement&&document.exitPictureInPicture().catch(()=>{})}catch(x){}try{$('#callfxs').hidden=true;$('#callfxb').setAttribute('aria-pressed','false');$('#callv').classList.remove('fxo');fxMark('')}catch(x){}try{$('#callsec').hidden=true}catch(x){}try{const na=CALL_NA();na&&na.postMessage({on:false})}catch(x){}if(!c)return;/* stop every camera/mic track the call touched (also the preview copies), so nothing keeps capturing after hang-up */try{['#callrv','#calllv','#callflv'].forEach(q=>{const el=$(q);if(!el)return;const so=el.srcObject;if(so&&so!==c.rStream)so.getTracks().forEach(t=>{try{t.stop()}catch(x){}});el.srcObject=null})}catch(x){}try{c.lStream&&c.lStream.getTracks().forEach(t=>t.stop())}catch(x){}clearInterval(c.sti);callLastId=c.id;clearTimeout(c.to);clearTimeout(c.dc);clearInterval(c.tm);ringStop();
+function callCleanup(){const c=call;call=null;try{if(auEl instanceof NatAu&&!auEl.paused)auEl.pause()}catch(x){}if(c&&c.ck)ckSend('end',{cid:c.id});try{pipSync()}catch(x){}try{if(c&&c.hc){c.hc.onclose=c.hc.onmessage=null;if(c.hc.readyState==='open')c.hc.send('bye')}}catch(x){}try{nvReset()}catch(x){}fxStop();try{document.pictureInPictureElement&&document.exitPictureInPicture().catch(()=>{})}catch(x){}try{$('#callfxs').hidden=true;$('#callfxb').setAttribute('aria-pressed','false');$('#callv').classList.remove('fxo');fxMark('')}catch(x){}try{$('#callsec').hidden=true}catch(x){}try{const na=CALL_NA();na&&na.postMessage({on:false})}catch(x){}if(!c)return;/* stop every camera/mic track the call touched (also the preview copies), so nothing keeps capturing after hang-up */try{['#callrv','#calllv','#callflv'].forEach(q=>{const el=$(q);if(!el)return;const so=el.srcObject;if(so&&so!==c.rStream)so.getTracks().forEach(t=>{try{t.stop()}catch(x){}});el.srcObject=null})}catch(x){}try{c.lStream&&c.lStream.getTracks().forEach(t=>t.stop())}catch(x){}clearInterval(c.sti);callLastId=c.id;clearTimeout(c.to);clearTimeout(c.dc);clearInterval(c.tm);ringStop();
  try{c.stream&&c.stream.getTracks().forEach(t=>t.stop())}catch(x){}try{c.pc&&c.pc.close()}catch(x){}try{c.wl&&c.wl.release()}catch(x){}
  if(callAudioEl){try{callAudioEl.srcObject=null}catch(x){}}try{callOut&&callOut.ctx.close()}catch(x){}callOut=null;if(callEarEl){try{callEarEl.pause();callEarEl.srcObject=null}catch(x){}}callRemote=null;if(callAudioEl)callAudioEl.muted=false;try{const S=navigator.audioSession;if(S){S.type='playback';S.type='auto'}}catch(x){}setTimeout(()=>{try{HKAS.upd()}catch(x){}},300);try{Music.hush(!!chOpen)}catch(x){}}
 function callEnd(msg){if(!call)return;const v=$('#callv');v.classList.remove('min');$('#callpill').hidden=true;callFlShow(false);callCleanup();v.classList.remove('inc','conn');v.classList.add('end');callTxt(msg||'Call ended');try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}setTimeout(()=>{if(!call){v.classList.remove('on','end');setTimeout(()=>{if(!call)v.hidden=true},300)}},900)}
@@ -3196,6 +3200,27 @@ $('#stkfile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.tar
 
 /* voice notes */
 let auRate=1;try{auRate=+localStorage.getItem('hl-au-rate')||1;if(auRate>2.5)auRate=2.5}catch(x){}const AU_RATES=[1,1.5,2,2.5];const IC_PLAY='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',IC_PAUSE='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.3"/><rect x="13.5" y="5" width="4" height="14" rx="1.3"/></svg>',IC_LOAD='<span class="ld"></span>';
+/* voice notes during a call in the iPhone app: the app plays them inside the call's own audio (HKPlay, HKRec.swift),
+   like WhatsApp. NatAu has the parts of Audio that playAud / the speed button / the seek bar use */
+const NPL=()=>{try{return window.__NATIVE&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.hkplay||null}catch(x){return null}};
+function NatAu(){this.id='n'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);this.paused=true;this.ended=false;this.duration=NaN;this.readyState=0;this.defaultPlaybackRate=1;
+ this._r=1;this._s='';this._at=0;this._t0=0;this._ld=null;this._ev={};this._tk=0;NatAu.all[this.id]=this}
+NatAu.all={};window.__hkPlayEnd=id=>{const a=NatAu.all[id];if(a)a._end()};
+NatAu.prototype={
+ get src(){return this._s},
+ set src(u){this._s=String(u||'');this.readyState=0;this.duration=NaN;this._at=0;const a=this;
+  this._ld=NPL().postMessage({op:'load',id:a.id,src:a._s}).then(r=>{if(!r||!r.ok)throw new Error('load');a.duration=r.dur||NaN;a.readyState=4;a._fire('loadedmetadata')});this._ld.catch(()=>{})},
+ get playbackRate(){return this._r},
+ set playbackRate(v){if(!this.paused){this._at=this.currentTime;this._t0=performance.now()}this._r=+v||1;if(this.readyState)NPL().postMessage({op:'rate',id:this.id,rate:this._r}).catch(()=>{})},
+ get currentTime(){return this.paused?this._at:Math.min(isFinite(this.duration)?this.duration:1e9,this._at+(performance.now()-this._t0)/1000*Math.min(2,this._r))},
+ set currentTime(v){this._at=Math.max(0,+v||0);this._t0=performance.now();if(this.readyState)NPL().postMessage({op:'seek',id:this.id,at:this._at}).catch(()=>{})},
+ play(){const a=this;return (this._ld||Promise.reject(new Error('src'))).then(()=>NPL().postMessage({op:'play',id:a.id,at:a._at,rate:a._r})).then(r=>{if(!r||!r.ok)throw new Error('play');
+  a._t0=performance.now();a.paused=false;a.ended=false;clearInterval(a._tk);a._tk=setInterval(()=>{if(!a.paused&&a.ontimeupdate)a.ontimeupdate()},250);a.onplay&&a.onplay()})},
+ pause(){if(this.paused)return;this._at=this.currentTime;this.paused=true;clearInterval(this._tk);NPL().postMessage({op:'pause',id:this.id}).catch(()=>{});this.onpause&&this.onpause()},
+ _end(){clearInterval(this._tk);if(this.paused)return;this._at=isFinite(this.duration)?this.duration:this._at;this.paused=true;this.ended=true;delete NatAu.all[this.id];this.onpause&&this.onpause();this.onended&&this.onended()},
+ addEventListener(n,f,o){(this._ev[n]=this._ev[n]||[]).push({f,once:!!(o&&o.once)})},
+ removeEventListener(n,f){this._ev[n]=(this._ev[n]||[]).filter(x=>x.f!==f)},
+ _fire(n){const L=this._ev[n]||[];this._ev[n]=L.filter(x=>!x.once);L.forEach(x=>{try{x.f()}catch(e){}})}};
 const chFull={},chAud={};let recMR=null,recChunks=[],recT0=0,recTick=0,recStream=null,recAn=null,recCancel=false,auEl=null,auId='';
 const fmtDur=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function audBars(id){let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;const o=[];for(let i=0;i<28;i++){h=(h*1103515245+12345)>>>0;o.push(25+((h>>16)%75))}return o}
@@ -3313,12 +3338,14 @@ async function playAud(id,frac,toggle){const w=chl.querySelector('[data-aud="'+C
  let d=chAud[m.aud];const HM=window.__hkMedia;if(!d&&HM&&(HM.has(HM.audK(m))||HM.audLoc(m))){b.innerHTML=IC_LOAD;try{d=await HM.fullUrl(m,'a',me)}catch(y){d=''}if(!d){b.innerHTML=IC_PLAY;return}}
  if(!d){b.innerHTML=IC_LOAD;try{const n=m.parts||1,ps=await Promise.all([...Array(n)].map((_,i)=>db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).get()));if(ps.every(x=>x.exists)){d=ps.map(x=>x.data().data).join('');chAud[m.aud]=d}}catch(y){}}
  if(!d){b.innerHTML=IC_PLAY;toast('Could not load audio');return}
- auEl=playAud._reuse||new Audio();playAud._reuse=null;auEl.src=d;auId=id;auAct(id);auEl.preservesPitch=true;auEl.webkitPreservesPitch=true;auEl.playbackRate=auRate;auEl.defaultPlaybackRate=auRate;auEl.onplay=()=>auUI(id,true,auEl.currentTime/(auEl.duration||m.dur||1));auEl.onpause=()=>auUI(id,false,auEl.currentTime/(auEl.duration||m.dur||1));
+ const nat=!!(call&&call.nat&&NPL()&&!/^blob:/.test(d)&&playAud._noNat!==id),ru=playAud._reuse;playAud._reuse=null;
+ auEl=nat?new NatAu():(ru instanceof HTMLMediaElement?ru:null)||new Audio();auEl.src=d;auId=id;auAct(id);auEl.preservesPitch=true;auEl.webkitPreservesPitch=true;auEl.playbackRate=auRate;auEl.defaultPlaybackRate=auRate;auEl.onplay=()=>auUI(id,true,auEl.currentTime/(auEl.duration||m.dur||1));auEl.onpause=()=>auUI(id,false,auEl.currentTime/(auEl.duration||m.dur||1));
  auEl.ontimeupdate=()=>{const D=isFinite(auEl.duration)?auEl.duration:(m.dur||1);auUI(id,!auEl.paused,auEl.currentTime/D)};
  auEl.onended=()=>{auUI(id,false,0);const du=chl.querySelector('[data-aud="'+CSS.escape(id)+'"] .du');if(du)du.textContent=fmtDur(m.dur);const el=auEl;auEl=null;auId='';auAct('');
   const i=chat.findIndex(x=>x.id===id),nx=i>=0?chat[i+1]:null;if(nx&&nx.aud&&!nx.del&&chOpen){playAud._reuse=el;const nw=chl.querySelector('[data-aud="'+CSS.escape(nx.id)+'"]');if(nw)nw.scrollIntoView({block:'nearest',behavior:'smooth'});playAud(nx.id)}};
  if(frac!=null){const go=()=>{const D=isFinite(auEl.duration)&&auEl.duration>0?auEl.duration:(m.dur||1);auEl.currentTime=Math.min(D-.05,frac*D)};if(auEl.readyState>=1)go();else auEl.addEventListener('loadedmetadata',go,{once:true})}
- auEl.play().catch(()=>toast('Could not play audio'))}
+ const el0=auEl;auEl.play().catch(()=>{/* the app couldn't open this note (e.g. a web recording): the page plays it */
+  if(el0 instanceof NatAu&&auEl===el0){playAud._noNat=id;auEl=null;auId='';playAud(id,frac);return}toast('Could not play audio')})}
 /* seek on waveform */
 let skW=null,skF=0;
 function skFrac(w,x){const r=w.querySelector('.wv').getBoundingClientRect(),lt=!!w.closest('.cot');return Math.max(0,Math.min(1,(lt?x-r.left:r.right-x)/r.width))}

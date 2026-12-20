@@ -207,3 +207,78 @@ final class HKRec: NSObject, WKScriptMessageHandlerWithReply {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 }
+
+/// Voice notes played while a call is on, in the iPhone app (message "hkplay"; postMessage returns a Promise).
+/// Played by the page instead, WebKit's own audio session (a separate one, not mixable) interrupted the call's session:
+/// the microphone stopped and the partner no longer heard the user, even after the note ended. Here AVAudioPlayer plays
+/// the note inside the call's own audio (like WhatsApp), through the call's speaker / earpiece / headphones.
+///   {op:"load", id, src}  -> {ok, dur}   src: a data: URL, a file of the app (capacitor://…/_capacitor_file_/…) or https
+///   {op:"play", id, at, rate} -> {ok}   {op:"pause"|"seek"|"rate"|"drop", id, at?, rate?} -> {ok}
+/// When a note reaches its end: window.__hkPlayEnd(id).
+final class HKPlay: NSObject, WKScriptMessageHandlerWithReply, AVAudioPlayerDelegate {
+    static let shared = HKPlay()
+    weak var webView: WKWebView?
+    private var players: [String: AVAudioPlayer] = [:]
+
+    private func drop(_ id: String) { if let p = players[id] { p.delegate = nil; p.stop() }; players[id] = nil }
+    private static func rate(_ v: Any?) -> Float { Float(max(0.5, min((v as? Double) ?? 1, 2))) }
+
+    func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
+        let b = message.body as? [String: Any] ?? [:]
+        let op = b["op"] as? String ?? ""
+        let id = String((b["id"] as? String ?? "").filter { $0.isLetter || $0.isNumber }.prefix(40))
+        switch op {
+        case "load":
+            for k in players.keys where k != id { drop(k) }
+            Self.bytes(b["src"] as? String ?? "") { [weak self] d in
+                DispatchQueue.main.async {
+                    guard let self = self, let d = d, let p = try? AVAudioPlayer(data: d) else { replyHandler(["ok": false, "err": "load"], nil); return }
+                    p.enableRate = true
+                    p.delegate = self
+                    p.prepareToPlay()
+                    self.drop(id)
+                    self.players[id] = p
+                    replyHandler(["ok": true, "dur": p.duration], nil)
+                }
+            }
+        case "play":
+            guard let p = players[id] else { replyHandler(["ok": false], nil); return }
+            if let at = b["at"] as? Double { p.currentTime = max(0, min(at, p.duration)) }
+            p.rate = Self.rate(b["rate"])
+            replyHandler(["ok": p.play()], nil)
+        case "pause":
+            players[id]?.pause(); replyHandler(["ok": true], nil)
+        case "seek":
+            if let p = players[id], let at = b["at"] as? Double { p.currentTime = max(0, min(at, p.duration)) }
+            replyHandler(["ok": true], nil)
+        case "rate":
+            players[id]?.rate = Self.rate(b["rate"]); replyHandler(["ok": true], nil)
+        case "drop":
+            drop(id); replyHandler(["ok": true], nil)
+        default:
+            replyHandler(["ok": false], nil)
+        }
+    }
+
+    private static func bytes(_ src: String, _ cb: @escaping (Data?) -> Void) {
+        if src.hasPrefix("data:"), let c = src.firstIndex(of: ",") {
+            let head = src[..<c], body = String(src[src.index(after: c)...])
+            DispatchQueue.global(qos: .userInitiated).async {
+                cb(head.hasSuffix(";base64") ? Data(base64Encoded: body, options: .ignoreUnknownCharacters) : body.removingPercentEncoding?.data(using: .utf8))
+            }
+            return
+        }
+        if let r = src.range(of: "/_capacitor_file_") {
+            let path = String(src[r.upperBound...]).removingPercentEncoding ?? ""
+            DispatchQueue.global(qos: .userInitiated).async { cb(FileManager.default.contents(atPath: path)) }
+            return
+        }
+        guard let u = URL(string: src), u.scheme == "https" else { cb(nil); return }
+        URLSession.shared.dataTask(with: u) { d, r, _ in cb((r as? HTTPURLResponse)?.statusCode == 200 ? d : nil) }.resume()
+    }
+
+    func audioPlayerDidFinishPlaying(_ p: AVAudioPlayer, successfully flag: Bool) {
+        guard let id = players.first(where: { $0.value === p })?.key else { return }
+        webView?.evaluateJavaScript("window.__hkPlayEnd&&window.__hkPlayEnd('\(id)')", completionHandler: nil)
+    }
+}
