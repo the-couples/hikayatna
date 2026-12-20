@@ -176,6 +176,7 @@ final class HKCall: NSObject {
         guard let pc = factory.peerConnection(with: cfg, constraints: cons, delegate: self) else { return false }
         self.pc = pc
         active = true
+        HKRec.shared.callStarting()
         state = "new"
         downSince = nil
         let asrc = factory.audioSource(with: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil))

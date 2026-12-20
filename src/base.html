@@ -604,7 +604,9 @@ textarea.in{min-height:84px;resize:vertical}
 .chmic:active{transform:scale(.88)}
 .chrec{display:flex;align-items:center;gap:8px}
 .chrec .recst{flex:1;display:flex;align-items:center;gap:10px;height:44px;border-radius:22px;background:var(--soft);padding:0 16px;font-weight:700;font-variant-numeric:tabular-nums}
-.chrec .rdot{width:12px;height:12px;border-radius:50%;background:#ff3b5c;animation:rdot 1s ease-in-out infinite}
+.chrec .rdot{width:12px;height:12px;border-radius:50%;background:#ff3b5c;animation:rdot 1s ease-in-out infinite;transition:background-color .18s,transform .32s cubic-bezier(.34,1.5,.64,1)}
+/* until the microphone really records (a few hundred ms at most): grey dot, so nobody starts talking too early */
+.chrec.wait .rdot{background:#9a93b5;animation:none;transform:scale(.7)}
 @keyframes rdot{50%{opacity:.25;transform:scale(.8)}}
 .chrec .lv{flex:1;display:flex;align-items:center;gap:2px;height:28px;overflow:hidden;justify-content:flex-end}
 .chrec .lv canvas{width:100%;height:28px;display:block;color:var(--rose)}
@@ -3198,21 +3200,39 @@ let recRaf=0,recLv=0,recBars=[],recLastPush=0,recSec=-1,recUI=false;
 /* recording bar in/out: only opacity and transform move, so nothing is laid out while it animates and the chat list
    above stays still (collapsing the emoji row's height re-laid out the whole chat every frame, a visible hitch on the
    mic press). The emoji row just fades and keeps its place. */
-let recAnims=[],recWarm=0;
+let recAnims=[],recWarm=0,recGhost=[];
+/* the bar that leaves stays where it was (taken out of the layout, taps pass through it) and fades out while the new
+   one fades in at the same place: a cross-fade instead of one bar vanishing and the other popping up */
+function recGhostOut(el,kf,dur){const op=el.offsetParent||el.parentElement,pr=op.getBoundingClientRect(),r=el.getBoundingClientRect();let gone=false;
+ el.style.position='absolute';el.style.left=(r.left-pr.left)+'px';el.style.top=(r.top-pr.top)+'px';el.style.width=r.width+'px';el.style.height=r.height+'px';
+ el.style.margin='0';el.style.pointerEvents='none';el.style.zIndex='2';
+ const a=el.animate(kf,{duration:dur,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+ const done=()=>{if(gone)return;gone=true;el.hidden=true;['position','left','top','width','height','margin','pointerEvents','zIndex'].forEach(k=>el.style[k]='');try{a.cancel()}catch(x){}};
+ a.onfinish=done;recGhost.push(done)}
 /* the first time the recording bar is shown the phone builds it from scratch (fonts, icons, the level meter): about two
    frames late on the very first mic press. Once per run, a second after the chat opens, it is drawn once, invisible */
 function recWarmUp(){if(recWarm||!chOpen||recUI)return;recWarm=1;const rec=$('#chrec');
  rec.style.cssText+=';position:absolute;left:0;right:0;top:0;opacity:.001;pointer-events:none';rec.hidden=false;rec.setAttribute('aria-hidden','true');
  requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!recUI)rec.hidden=true;rec.style.position=rec.style.left=rec.style.right=rec.style.top=rec.style.opacity=rec.style.pointerEvents='';rec.removeAttribute('aria-hidden')}))}
 function recShow(on){const rec=$('#chrec'),row=document.querySelector('.chrow'),q=$('#chq');if(on===recUI)return;recUI=on;
- recAnims.forEach(a=>{try{a.cancel()}catch(x){}});recAnims=[];
- if(on){row.hidden=true;rec.hidden=false;q.style.pointerEvents='none';q.setAttribute('aria-hidden','true');
-  recAnims.push(rec.animate([{opacity:0,transform:'translateX(-28px) scale(.97)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.85,.25,1)'}));
+ recGhost.forEach(f=>f());recGhost=[];recAnims.forEach(a=>{try{a.cancel()}catch(x){}});recAnims=[];
+ if(on){if(!row.hidden)recGhostOut(row,[{opacity:1,transform:'none'},{opacity:0,transform:'translateX(16px)'}],200);else row.hidden=true;rec.hidden=false;q.style.pointerEvents='none';q.setAttribute('aria-hidden','true');
+  /* a gentle ease-out (most of the move is NOT in the first frames, so the eye sees it glide) */
+  const E1='cubic-bezier(.25,.8,.25,1)',SP='cubic-bezier(.34,1.45,.64,1)';
+  recAnims.push(rec.animate([{opacity:0,transform:'translateX(-24px) scale(.98)'},{opacity:1,transform:'none'}],{duration:380,easing:E1}));
+  /* the mic under the finger turns into the send button */
+  const sb=$('#chrecs'),tb=$('#chrecx'),dt=rec.querySelector('.rdot');
+  if(sb)recAnims.push(sb.animate([{transform:'scale(.72)',opacity:.5},{transform:'none',opacity:1}],{duration:440,easing:SP}));
+  if(tb)recAnims.push(tb.animate([{transform:'translateX(-12px) scale(.8)',opacity:0},{transform:'none',opacity:1}],{duration:380,delay:70,easing:E1,fill:'backwards'}));
+  if(dt)recAnims.push(dt.animate([{transform:'scale(0)'},{transform:'scale(1)'}],{duration:320,delay:100,easing:SP,fill:'backwards'}));
   recAnims.push(q.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(8px) scale(.94)'}],{duration:200,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}))}
- else{rec.hidden=true;row.hidden=false;q.style.pointerEvents='';q.removeAttribute('aria-hidden');
+ else{if(!rec.hidden)recGhostOut(rec,[{opacity:1,transform:'none'},{opacity:0,transform:'translateX(-16px) scale(.98)'}],200);row.hidden=false;q.style.pointerEvents='';q.removeAttribute('aria-hidden');
   /* opacity only: the row used to slide in from 28 px to the side, so a quick tap on the mic right after sending a note
      landed beside the moving button and did nothing (2026-12-20: "the mic button lags after many voice notes") */
-  recAnims.push(row.animate([{opacity:0},{opacity:1}],{duration:180,easing:'cubic-bezier(.2,.85,.25,1)'}));
+  const E1='cubic-bezier(.25,.8,.25,1)';let k=0;
+  for(const c of row.children){if(c.hidden)continue;
+   if(c.id==='chmic'||c.id==='chsend')recAnims.push(c.animate([{transform:'scale(.8)',opacity:.3},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.34,1.45,.64,1)'}));
+   else recAnims.push(c.animate([{transform:'translateX(16px)',opacity:0},{transform:'none',opacity:1}],{duration:380,delay:60+24*k++,easing:E1,fill:'backwards'}))}
   recAnims.push(q.animate([{opacity:0,transform:'translateY(8px) scale(.94)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.85,.25,1)'}))}}
 function recDraw(){recRaf=requestAnimationFrame(recDraw);const cv=$('#chlvc');if(!cv)return;const now=performance.now();
  let cur=.08;if(recAn){const a=new Uint8Array(recAn.fftSize);recAn.getByteTimeDomainData(a);let sum=0;for(const v of a){const d=(v-128)/128;sum+=d*d}cur=Math.min(1,Math.sqrt(sum/a.length)*4.5)}
@@ -3230,22 +3250,30 @@ let recDict=false,recActx=null;
    so recording started ~3 s late; the app records with the phone's microphone at once. Same shape as a MediaRecorder. */
 const NREC=(()=>{try{return window.__NATIVE&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.hkrec||null}catch(x){return null}})();
 let recNatLv=0;window.__hkRecLv=v=>{recNatLv=+v||0};
+/* notes about a voice note go to the app's own log (Documents/hkpip.log, next to the recorder's), to explain a bad note later */
+const recLog=m=>{try{NREC&&NREC.postMessage({op:'log',m:String(m)}).catch(()=>{})}catch(x){}};
 function natRec(){const mr={state:'recording',mimeType:'audio/mp4',_nat:1,ondataavailable:null,onstop:null,onerror:null,
   stop(){if(mr.state==='inactive')return;mr.state='inactive';
-   NREC.postMessage({op:'stop',cancel:!!(mr._ctx&&mr._ctx.cancel)}).then(async r=>{if(r&&r.err==='silent')mr._silent=1;if(r&&r.dur>0)mr._dur=+r.dur;if(r&&r.b64){const b=await (await fetch('data:audio/mp4;base64,'+r.b64)).blob();mr.ondataavailable&&mr.ondataavailable({data:b})}})
+   NREC.postMessage({op:'stop',cancel:!!(mr._ctx&&mr._ctx.cancel)}).then(async r=>{if(r&&r.err==='silent')mr._silent=1;else if(r&&!r.ok&&r.err)mr._err=r.err;if(r&&r.dur>0)mr._dur=+r.dur;if(r&&r.b64){const b=await (await fetch('data:audio/mp4;base64,'+r.b64)).blob();mr.ondataavailable&&mr.ondataavailable({data:b})}})
     .catch(()=>{}).then(()=>{mr.onstop&&mr.onstop()})}};
  return mr}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&recMR&&!recDict)stopRec(false)});
 let recTok=0;
 async function startRec(dict){if(needMe()||recMR||recUI)return;const tok=++recTok;try{if(auEl&&!auEl.paused)auEl.pause()}catch(x){}recDict=dict===true;$('#chrec').classList.toggle('dict',recDict);if(!navigator.mediaDevices||!window.MediaRecorder){toast('التلفون ما بيدعم التسجيل هون');return}
- chClosePanels();recBars=[];try{$('#chlvc')._c=''}catch(x){}recLv=0;recSec=-1;$('#chrect').textContent='0:00';recT0=Date.now();recShow(true);
+ chClosePanels();recBars=[];try{const cv=$('#chlvc');cv._c='';cv.getContext('2d').clearRect(0,0,cv.width,cv.height)}catch(x){}recLv=0;recSec=-1;$('#chrect').textContent='0:00';recT0=Date.now();$('#chrec').classList.toggle('wait',!!NREC);recShow(true);
  let nat=null;
- if(NREC){window.__hkRecOn=true;try{await Promise.race([CSnd.idle(),new Promise(r=>setTimeout(r,120))])}catch(x){}HKAS.mic(true);try{nat=await NREC.postMessage({op:'start'})}catch(x){nat=null}
-  if(!(nat&&nat.ok)){HKAS.mic(false);window.__hkRecOn=false;if(nat&&nat.err==='denied'){recShow(false);toast('لازم تسمح للتطبيق يستعمل المايك');return}nat=null}
+ if(NREC){window.__hkRecOn=true;try{await Promise.race([CSnd.idle(),new Promise(r=>setTimeout(r,120))])}catch(x){}HKAS.mic(true);
+  const ns=async f=>{try{return await NREC.postMessage({op:'start',force:!!f})}catch(x){return null}};nat=await ns(false);
+  /* a call flag the app kept after a call ended must not block voice notes: the page knows whether a call is really on */
+  if(nat&&!nat.ok&&nat.err==='call'&&!call)nat=await ns(true);
+  /* 2026-12-20: when the app's recorder said no, the page used to record by itself instead. With AirPods that starts
+     ~3 s late: the start of the note was lost and a 5 s note came out "too short". In the app: say so, never fall back. */
+  if(!(nat&&nat.ok)){HKAS.mic(false);window.__hkRecOn=false;recLog('start failed '+(nat&&nat.err||'no reply'));if(tok===recTok){recTok++;recShow(false)}
+   toast(nat&&nat.err==='denied'?'لازم تسمح للتطبيق يستعمل المايك':nat&&nat.err==='call'?'ما فيك تسجّل رسالة صوتية وإنت بمكالمة':'ما اشتغل المايك، جرّب كمان مرة');return}
   /* cancelled (✕) while the recorder was starting: let it go at once */
   else if(tok!==recTok||!recUI){NREC.postMessage({op:'stop',cancel:true}).catch(()=>{}).then(()=>{if(!recMR){HKAS.mic(false);window.__hkRecOn=false}});return}}
  let mt='';
- if(nat){recStream=null;recMR=natRec()}
+ if(nat){recLog('start '+(Date.now()-recT0)+' ms after the press (app '+nat.ms+' ms)');$('#chrec').classList.remove('wait');hkTick('m');recStream=null;recMR=natRec()}
  else{
  try{recStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(x){recShow(false);toast('لازم تسمح للتطبيق يستعمل المايك');return}
  if(tok!==recTok||!recUI){try{recStream.getTracks().forEach(t=>t.stop())}catch(x){}recStream=null;return}
@@ -3285,7 +3313,11 @@ async function finishRec(ctx){if(!ctx||ctx.done)return;ctx.done=1;const mr=ctx.m
  if(!recMR){window.__hkRecOn=false;if(mr&&mr._nat)HKAS.mic(false)}
  try{ctx.stream&&ctx.stream.getTracks().forEach(t=>t.stop())}catch(x){}try{ctx.actx&&ctx.actx.close()}catch(x){}
  const dur=mr&&mr._dur>0?mr._dur:((ctx.t1||Date.now())-ctx.t0)/1000,t=ctx.t1||Date.now();
- if(!ctx.cancel&&mr&&mr._silent)toast('ما وصل صوت من المايك، سجّل كمان مرة');if(ctx.cancel||!ctx.chunks.length)return;if(dict){if(dur<0.6)return;return chDictate(new Blob(ctx.chunks,{type:(mr&&mr.mimeType)||'audio/mp4'}))}if(dur<0.8){toast('الرسالة قصيرة كتير');return}
+ const held=((ctx.t1||Date.now())-ctx.t0)/1000;
+ if(!ctx.cancel&&mr&&mr._silent)toast('ما وصل صوت من المايك، سجّل كمان مرة');
+ else if(!ctx.cancel&&mr&&mr._err){toast('ما انسجلت الرسالة، جرّب كمان مرة');recLog('stop error '+mr._err+' held '+held.toFixed(1))}
+ if(ctx.cancel||!ctx.chunks.length)return;if(dict){if(dur<0.6)return;return chDictate(new Blob(ctx.chunks,{type:(mr&&mr.mimeType)||'audio/mp4'}))}
+ if(dur<0.8){recLog('too short '+dur.toFixed(2)+'s held '+held.toFixed(1)+'s');toast('الرسالة قصيرة كتير');return}
  const blob=new Blob(ctx.chunks,{type:(mr&&mr.mimeType)||'audio/mp4'});if(blob.size>4000000){toast('الرسالة طويلة كتير');return}
  /* t = when the note was stopped: notes sent back to back keep their order even if a later one is ready first */
  {const H=window.__hkMedia;if(H&&H.canLocal()){const at=String(blob.type||'audio/mp4').split(';')[0];let cid='';try{cid=await H.sendFile(blob,at)}catch(x){cid=''}
