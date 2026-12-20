@@ -23,17 +23,17 @@ if(!S||!window.indexedDB){window.__e2e=null;return}
 const A=()=>window.__app||{},DB=()=>A().db,ME=()=>A().me||'',CID=()=>A().cid||'';
 const LG=(document.documentElement.lang||'ar').slice(0,2);
 const TT={
- ar:{lock:'🔒 رسالة مشفّرة، عم نستنى المفتاح',nokey:'لحظة، عم نجهّز التشفير… جرّب بعد شوي',menu:'التشفير',
-     onT:'محادثتكم مشفّرة من طرف لطرف 🔒',
-     onB:'الرسائل والصور والصوت والمواقع بتتشفّر على تلفونكم قبل ما تطلع، وما حدا غيركم بيقدر يقراها، ولا حتى نحنا.',
-     waitT:'عم نستنى مفتاح التشفير ⏳',waitB:'أول ما يفتح شريكك التطبيق، تلفونه بيبعت المفتاح لهالجهاز لحالو. أو إذا معك رمز الاسترجاع، فيك ترجّع الرسائل هلّق.',
-     offT:'التشفير من طرف لطرف',offB:'رح يشتغل لحالو أول ما يفتح شريكك النسخة الجديدة من التطبيق.',
-     codeT:'رمز الاسترجاع 🔑',codeB:'محادثتكم صارت مشفّرة من طرف لطرف. احفظ هالرمز بمكان آمن (صوّره أو اكتبه): إذا ضاعت تلفوناتكم التنين، هو الطريقة الوحيدة لترجع الرسائل. ما حدا غيرك بيعرفه، ولا نحنا.',
-     copy:'انسخ الرمز',copied:'انتسخ الرمز ✅',done:'حفظته ✓',newCode:'اعمل رمز استرجاع جديد',newQ:'الرمز القديم رح يبطّل يشتغل. أكيد؟',
-     enter:'عندي رمز الاسترجاع',enterT:'رجّع الرسائل',enterB:'اكتب رمز الاسترجاع (٢٤ حرف ورقم):',enterGo:'رجّع الرسائل',
-     bad:'الرمز مو صحيح، جرّب كمان مرة',back:'رجعت الرسائل 🔒',close:'تمام',noRec:'ما في رمز استرجاع محفوظ لهالمحادثة.',
-     mig:'عم نشفّر الرسائل القديمة… ',reset:'ما عندي الرمز، ابدأ مفتاح جديد',
-     resetQ:'الرسائل المشفّرة القديمة ما رح تنقرا على هالجهاز. إذا تلفون شريكك فيه المفتاح، استنّاه أحسن. أكيد بدك تبدأ مفتاح جديد؟',
+ ar:{lock:'🔒 رسالة مشفّرة، بانتظار المفتاح',nokey:'لحظة، يجري تجهيز التشفير… حاول بعد قليل',menu:'التشفير',
+     onT:'محادثتكما مشفّرة من طرف إلى طرف 🔒',
+     onB:'تُشفَّر الرسائل والصور والتسجيلات الصوتية والمواقع على هاتفيكما قبل إرسالها، ولا يستطيع أحد غيركما قراءتها، ولا حتى نحن.',
+     waitT:'بانتظار مفتاح التشفير ⏳',waitB:'بمجرد أن يفتح شريكك التطبيق، يرسل هاتفه المفتاح إلى هذا الجهاز تلقائيًا. وإن كان معك رمز الاسترجاع، يمكنك استعادة الرسائل الآن.',
+     offT:'التشفير من طرف إلى طرف',offB:'سيعمل تلقائيًا بمجرد أن يفتح شريكك النسخة الجديدة من التطبيق.',
+     codeT:'رمز الاسترجاع 🔑',codeB:'أصبحت محادثتكما مشفّرة من طرف إلى طرف. احفظ هذا الرمز في مكان آمن (صوّره أو اكتبه): إن فقدتما هاتفيكما معًا، فهو الطريقة الوحيدة لاستعادة الرسائل. لا يعرفه أحد غيركما، ولا حتى نحن.',
+     copy:'انسخ الرمز',copied:'تم نسخ الرمز ✅',done:'حفظته ✓',newCode:'أنشئ رمز استرجاع جديدًا',newQ:'سيتوقف الرمز القديم عن العمل. هل أنت متأكد؟',
+     enter:'لديّ رمز الاسترجاع',enterT:'استعادة الرسائل',enterB:'اكتب رمز الاسترجاع (٢٤ حرفًا ورقمًا):',enterGo:'استعِد الرسائل',
+     bad:'الرمز غير صحيح، حاول مرة أخرى',back:'تمت استعادة الرسائل 🔒',close:'حسنًا',noRec:'لا يوجد رمز استرجاع محفوظ لهذه المحادثة.',
+     mig:'جارٍ تشفير الرسائل القديمة… ',reset:'ليس لديّ الرمز، ابدأ بمفتاح جديد',
+     resetQ:'لن تُقرأ الرسائل المشفّرة القديمة على هذا الجهاز. إن كان المفتاح على هاتف شريكك، فالأفضل انتظاره. هل تريد فعلًا البدء بمفتاح جديد؟',
      nb:'رسالة جديدة 💬'},
  en:{lock:'🔒 Encrypted message, waiting for the key',nokey:'One moment, setting up encryption… try again shortly',menu:'Encryption',
      onT:'Your chat is end-to-end encrypted 🔒',
@@ -73,7 +73,8 @@ const log=(...a)=>{try{console.log('[e2e]',...a)}catch(x){}};
 const IDB={p:null,
  open(){return this.p||(this.p=new Promise((res,rej)=>{const r=indexedDB.open(window.__e2eIdbName||'hk-e2e',1);r.onupgradeneeded=()=>{try{r.result.createObjectStore('kv')}catch(x){}};r.onsuccess=()=>res(r.result);r.onerror=()=>{this.p=null;rej(r.error)}}))},
  async get(k){const d=await this.open();return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
- async put(k,v){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}};
+ async put(k,v){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+ async del(k){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').delete(k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}};
 const NB=(()=>{try{return window.__NATIVE&&window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.hke2e||null}catch(x){return null}})();
 const nat=(op,a)=>NB?Promise.resolve().then(()=>NB.postMessage(Object.assign({op},a||{}))).catch(()=>null):Promise.resolve(null);
 
@@ -147,7 +148,7 @@ function onDocs(docs){const devs={},grants={};let meta=null,rec=null,mig=null;
  if(st.meta)st.cur=st.meta.kid;const was=st.on;st.on=!!st.meta;if(st.on!==was)redraw();kick()}
 async function step(){if(stepBusy){stepAgain=true;return}stepBusy=true;
  try{do{stepAgain=false;await stepOnce()}while(stepAgain)}catch(x){log('step',x)}finally{stepBusy=false}}
-async function stepOnce(){const db=DB(),me=ME();if(!db||!me||!st.dev||!st.cid)return;
+async function stepOnce(){const db=DB(),me=ME();if(st.dead||!db||!me||!st.dev||!st.cid)return;
  const mine=st.devs[st.dev.id],has=[...st.keys.keys()].filter(k=>{const r=st.ring[k]||{};return !r.cid||r.cid===st.cid}).sort();
  /* 1. this device is listed, with its role and the keys it holds */
  if(!mine||mine.pub!==st.dev.pub||mine.role!==me||String(mine.has||'')!==has.join(',')){
@@ -156,9 +157,10 @@ async function stepOnce(){const db=DB(),me=ME();if(!db||!me||!st.dev||!st.cid)re
  if(!st.meta){const roles=new Set(Object.values(st.devs).map(d=>d.role));if(!ROLES.every(r=>roles.has(r)))return;
   if(!window.__e2eCreate)return;
   const kid='k'+rid(8),raw=rnd(32);await addKey(kid,raw,st.cid);
-  for(const d of Object.values(st.devs))if(d.id!==st.dev.id&&ROLES.includes(d.role)&&d.pub)try{await giveTo(d,kid)}catch(x){log('give',x)}
+  const given=[];for(const d of Object.values(st.devs))if(d.id!==st.dev.id&&ROLES.includes(d.role)&&d.pub)try{await giveTo(d,kid);given.push(d.id)}catch(x){log('give',x)}
   let other=null;try{other=await window.__e2eCreate('e2e/meta',{kid,by:st.dev.id,t:Date.now()})}catch(x){log('create',x);return}
-  if(other&&other.kid&&other.kid!==kid){/* the partner's phone was first: forget ours */st.keys.delete(kid);delete st.ring[kid];try{await IDB.put('ring',st.ring);await nat('del',{kid})}catch(x){}return}
+  if(other&&other.kid&&other.kid!==kid){/* the partner's phone was first: forget ours (and the copies of it we handed out) */st.keys.delete(kid);delete st.ring[kid];try{await IDB.put('ring',st.ring);await nat('del',{kid})}catch(x){}
+   for(const id of given)db.doc('e2e/g_'+id+'_'+kid).delete().catch(()=>{});return}
   st.meta={kid,by:st.dev.id};st.cur=kid;st.on=true;redraw();
   try{const code=await recMake();showCode(code,true)}catch(x){log('rec',x)}
   return}
@@ -267,7 +269,11 @@ async function liveIn(docs){if(!loadP)load();await loadP;
   if(!v)try{v=JSON.parse(await openS(d.p,'live|'+d.id.slice(5)));pcache.set(d.p,v);if(pcache.size>50)pcache.delete(pcache.keys().next().value)}catch(x){return}
   d.lat=v.lat;d.lng=v.lng;d.acc=v.acc}));return docs}
 /* signing out: the chat keys leave this device (they come back from the partner's phone, or with the recovery code) */
-async function wipe(){try{st.keys.clear();st.ring={};await IDB.put('ring',{})}catch(x){}try{await nat('wipe')}catch(x){}}
+async function wipe(){const db=DB(),id=st.dev&&st.dev.id,grants=st.grants||{};st.dead=true;st.dev=null;
+ try{st.unsub&&st.unsub()}catch(x){}st.unsub=null;
+ if(db&&id&&st.cid){const ops=[db.doc('e2e/dev_'+id).delete()];for(const k in grants)if(k.startsWith(id+'_'))ops.push(db.doc('e2e/g_'+k).delete());
+  await Promise.race([Promise.all(ops.map(p=>Promise.resolve(p).catch(()=>{}))),new Promise(r=>setTimeout(r,600))])}
+ try{st.keys.clear();st.ring={};await IDB.put('ring',{});await IDB.del('dev')}catch(x){}try{await nat('wipe')}catch(x){}}
 
 /* ---- media: photos / voice notes in Firestore, files through the courier ---- */
 const BY=()=>window.__e2eBytes,isB=v=>!!(v&&typeof v.toUint8Array==='function');
@@ -306,7 +312,7 @@ function sheet(html,wire){css();close();box=document.createElement('div');box.cl
 function close(){if(box){try{box.remove()}catch(x){}box=null}}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const toast=t=>{try{A().toast(t)}catch(x){}};
-function showCode(code,first){const b=sheet('<h3>'+esc(T.codeT)+'</h3><p>'+esc(T.codeB)+'</p><div class="e2ecode">'+esc(codeFmt(code))+'</div><div class="e2eb"><button type="button" data-a="copy">'+esc(T.copy)+'</button><button type="button" class="pr" data-a="ok">'+esc(T.done)+'</button></div>',b=>{
+function showCode(code,first){const b=sheet('<h3>'+esc(T.codeT)+'</h3><p>'+esc(T.codeB)+'</p><div class="e2ecode">'+codeFmt(code).split('-').map((g,i,a)=>'<span style="white-space:nowrap">'+esc(g)+(i<a.length-1?'-':'')+'</span>').join('')+'</div><div class="e2eb"><button type="button" data-a="copy">'+esc(T.copy)+'</button><button type="button" class="pr" data-a="ok">'+esc(T.done)+'</button></div>',b=>{
   b.querySelector('[data-a=copy]').onclick=async()=>{try{await navigator.clipboard.writeText(codeFmt(code));toast(T.copied)}catch(x){toast(codeFmt(code))}};
   b.querySelector('[data-a=ok]').onclick=close});if(first)b._sticky=true}
 function showEnter(){sheet('<h3>'+esc(T.enterT)+'</h3><p>'+esc(T.enterB)+'</p><input type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"><div class="e2eb"><button type="button" class="pr" data-a="go">'+esc(T.enterGo)+'</button><button type="button" data-a="x">'+esc(T.close)+'</button></div>',b=>{
@@ -333,7 +339,7 @@ function menu(){const sec=document.getElementById('chsec');if(!sec||document.get
 let drawT=0;function redraw(){clearTimeout(drawT);drawT=setTimeout(()=>{try{window.__hkChatRedraw&&window.__hkChatRedraw()}catch(x){}},80)}
 
 /* ---- start for the couple that is open ---- */
-function begin(){const cid=CID(),me=ME(),db=DB();if(!cid||!me||!db||!db.collection)return;if(st.cid===cid&&st.me===me&&st.unsub)return;
+function begin(){const cid=CID(),me=ME(),db=DB();if(st.dead||!cid||!me||!db||!db.collection)return;if(st.cid===cid&&st.me===me&&st.unsub)return;
  try{st.unsub&&st.unsub()}catch(x){}st.cid=cid;st.me=me;st.meta=null;st.on=false;st.devs={};st.grants={};
  load().then(()=>{if(st.cid!==cid)return;try{st.unsub=db.collection('e2e').onSnapshot(s=>onDocs(s.docs.map(d=>({...d.data(),id:d.id}))),e=>log('listen',e&&e.code))}catch(x){log('listen',x)}});menu()}
 setInterval(begin,700);setTimeout(begin,50);setTimeout(load,0);

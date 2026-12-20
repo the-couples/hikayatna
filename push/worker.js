@@ -130,7 +130,7 @@ async function sendFcm(token, msg, open, env) {
     body: JSON.stringify({ message: { token, notification: { title: msg.title, body: msg.body }, data: Object.assign({ open: String(open || 'chat') }, msg.enc ? { enc: msg.enc } : {}),
       android: { priority: 'high', notification: { tag: msg.tag, sound: 'default' } },
       // calls ring on iPhone for ~30 s with the app's own ringtone (ring.caf in the app bundle), even through Focus
-      apns: { headers: Object.assign({ 'apns-priority': '10' }, msg.tag ? { 'apns-collapse-id': String(msg.tag).slice(0, 64) } : {}), payload: Object.assign({ aps: open === 'call' ? { sound: 'ring.caf', 'interruption-level': 'time-sensitive' } : Object.assign({ sound: 'default' }, msg.enc ? { 'mutable-content': 1 } : {}) }, msg.enc ? { enc: msg.enc } : {}) } } }) });
+      apns: { headers: Object.assign({ 'apns-priority': '10' }, msg.tag ? { 'apns-collapse-id': String(msg.tag).slice(0, 64) } : {}), payload: { aps: open === 'call' ? { sound: 'ring.caf', 'interruption-level': 'time-sensitive' } : Object.assign({ sound: 'default' }, msg.enc ? { 'mutable-content': 1 } : {}) } } } }) });
   // FCM's answer goes back to the phone that sent it (logged there), so a missing notification can be traced
   let err = '';
   if (r.status !== 200) { try { const j = await r.json(); const e = j && j.error || {}; err = String(((e.details || []).find(d => d.errorCode) || {}).errorCode || e.status || '') + ' ' + String(e.message || '').slice(0, 80); } catch (e) { } }
