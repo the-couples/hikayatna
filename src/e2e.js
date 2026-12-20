@@ -182,7 +182,7 @@ async function stepOnce(){const db=DB(),me=ME();if(st.dead||!db||!me||!st.dev||!
  if(both&&st.rec&&!(st.mig&&st.mig.done))migrate();if(both&&!filesTried){filesTried=true;setTimeout(ownFiles,20000)}}
 
 /* ---- messages ---- */
-const SF=['text','img','reply','loc','aname','stk'];
+const SF=['text','img','reply','loc','aname','stk','dname','dt'];
 const aadM=m=>'m|'+(m.by||'')+'|'+(m.cid||'');
 const blank=f=>f==='reply'||f==='loc'?null:'';
 /* what goes to Firestore for a new message (m stays as it is for the screen) */
@@ -314,7 +314,7 @@ function css(){if(document.getElementById('e2ecss'))return;const s=document.crea
  document.head.appendChild(s)}
 let box=null;
 function sheet(html,wire){css();close();box=document.createElement('div');box.className='e2ev';box.innerHTML='<div class="e2ec" role="dialog" aria-modal="true">'+html+'</div>';
- box.addEventListener('click',e=>{if(e.target===box&&!box._sticky)close()});document.body.appendChild(box);try{wire&&wire(box)}catch(x){log(x)}return box}
+ box.addEventListener('click',e=>{if(e.target===box&&!box._sticky)close()});if(window.hkFastBg)hkFastBg(box,t=>t===box);document.body.appendChild(box);try{wire&&wire(box)}catch(x){log(x)}return box}
 function close(){if(box){try{box.remove()}catch(x){}box=null}}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const toast=t=>{try{A().toast(t)}catch(x){}};

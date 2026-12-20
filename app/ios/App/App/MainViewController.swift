@@ -4,6 +4,7 @@ import Capacitor
 import AVFoundation
 import AVKit
 import WebRTC
+import QuickLook
 
 /// Root view controller (created by SceneDelegate).
 /// The page itself scrolls inside a web container (#hkscr), which gets the
@@ -51,6 +52,8 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkck")
         // a light tap felt in the hand (swipe-to-reply reaching its point); the web vibration API does nothing on iPhone
         wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkhap")
+        // documents in the chat open in Quick Look (with its share / save button), like WhatsApp
+        wv.configuration.userContentController.add(WeakScriptHandler(self), name: "hkdoc")
         // subscription prices / purchases straight from StoreKit when RevenueCat can't give them (HKStore.swift)
         wv.configuration.userContentController.addScriptMessageHandler(HKStore.shared, contentWorld: .page, name: "hkstore")
         // voice notes recorded natively, so AirPods don't make the recording start ~3 s late (HKRec.swift)
@@ -133,6 +136,10 @@ if self?.callOn == true {
         if message.name == "hkck", let body = message.body as? [String: Any] { HKCallKit.shared.handle(body); return }
         if message.name == "hkhap" {
             let g = UIImpactFeedbackGenerator(style: .light); g.impactOccurred(); return
+        }
+        if message.name == "hkdoc", let body = message.body as? [String: Any],
+           let path = body["path"] as? String {
+            HKDoc.shared.open(path: path, name: body["name"] as? String ?? "", from: self); return
         }
         if message.name == "hkpip", let body = message.body as? [String: Any] {
             if let f = body["f"] as? String { pip.frame(f); return }
@@ -497,5 +504,52 @@ final class CallPip: NSObject, AVPictureInPictureControllerDelegate {
     func pictureInPictureControllerDidStartPictureInPicture(_ c: AVPictureInPictureController) { CallPip.log("HKPIP started") }
     func pictureInPictureController(_ c: AVPictureInPictureController, restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completionHandler: @escaping (Bool) -> Void) {
         completionHandler(true)
+    }
+}
+
+/// A document from the chat, shown with Quick Look. The page hands over the file it keeps on this phone
+/// (Library/hkmedia/<id>.<ext>, see media.js); a copy under its real name goes to tmp/hkdoc so that "Save to Files"
+/// and sharing keep the name the sender gave it.
+final class HKDoc: NSObject, QLPreviewControllerDataSource {
+    static let shared = HKDoc()
+    private var item: URL?
+
+    func open(path: String, name: String, from vc: UIViewController) {
+        let fm = FileManager.default
+        guard let src = URL(string: path), src.isFileURL,
+              let lib = fm.urls(for: .libraryDirectory, in: .userDomainMask).first else { return }
+        // only files the app itself keeps for the chat
+        let root = lib.appendingPathComponent("hkmedia", isDirectory: true).resolvingSymlinksInPath().path + "/"
+        let file = src.resolvingSymlinksInPath()
+        guard file.path.hasPrefix(root), !file.path.contains("/../"), fm.fileExists(atPath: file.path) else { return }
+        var nm = name.components(separatedBy: CharacterSet(charactersIn: "/\\:\u{0}")).joined(separator: "-")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if nm.isEmpty || nm.hasPrefix(".") { nm = "file" + nm }
+        if (nm as NSString).pathExtension.isEmpty, !file.pathExtension.isEmpty, file.pathExtension != "bin" {
+            nm += "." + file.pathExtension
+        }
+        if nm.count > 120 {
+            let e = (nm as NSString).pathExtension
+            nm = String(nm.prefix(110)) + (e.isEmpty ? "" : "." + e)
+        }
+        let dir = fm.temporaryDirectory.appendingPathComponent("hkdoc", isDirectory: true)
+        try? fm.removeItem(at: dir)
+        let sub = dir.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let dst = sub.appendingPathComponent(nm)
+        do {
+            try fm.createDirectory(at: sub, withIntermediateDirectories: true)
+            try fm.copyItem(at: file, to: dst)
+        } catch { return }
+        item = dst
+        let ql = QLPreviewController()
+        ql.dataSource = self
+        var top: UIViewController = vc
+        while let p = top.presentedViewController { top = p }
+        top.present(ql, animated: true)
+    }
+
+    func numberOfPreviewItems(in controller: QLPreviewController) -> Int { item == nil ? 0 : 1 }
+    func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem {
+        (item ?? URL(fileURLWithPath: "/")) as NSURL
     }
 }

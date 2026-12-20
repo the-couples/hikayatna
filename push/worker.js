@@ -184,6 +184,7 @@ async function vidGet(req, env, id) {
   if (!obj) return new Response('not found', { status: 404, headers: cors(req) });
   const h = new Headers(cors(req));
   obj.writeHttpMetadata(h);
+  h.set('X-Content-Type-Options', 'nosniff');
   h.set('Accept-Ranges', 'bytes'); h.set('Cache-Control', 'private, max-age=31536000, immutable'); h.set('ETag', obj.httpEtag);
   if (rg && obj.range) {
     const off = obj.range.offset || 0, len = obj.range.length != null ? obj.range.length : obj.size - off;
@@ -195,8 +196,10 @@ async function vidGet(req, env, id) {
 }
 async function vidPut(req, env, uid, tmp) {
   if (!env.VID) return json(req, { error: 'no storage' }, 503);
-  const ct = (req.headers.get('Content-Type') || '').toLowerCase();
-  if (!/^(video|audio|image)\/[a-z0-9.+-]+$/.test(ct)) return json(req, { error: 'type' }, 415);
+  let ct = (req.headers.get('Content-Type') || '').toLowerCase().split(';')[0].trim();
+  // documents from the chat (encrypted on the phone): kept and served only as plain bytes, never as a page
+  if (/^(application|text)\/[a-z0-9.+-]+$/.test(ct)) ct = 'application/octet-stream';
+  if (!/^(video|audio|image)\/[a-z0-9.+-]+$/.test(ct) && ct !== 'application/octet-stream') return json(req, { error: 'type' }, 415);
   const n = +(req.headers.get('Content-Length') || 0);
   if (n > VID_MAX) return json(req, { error: 'size' }, 413);
   const buf = await req.arrayBuffer();

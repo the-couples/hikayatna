@@ -231,7 +231,7 @@ function paint(){
 function show(block,w){
   blocking=!!block;why=w||'';
   if(!el){el=document.createElement('div');el.id='pw';el.className='pw';document.body.appendChild(el);
-    el.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target===el&&!blocking)hide();return}
+    if(window.hkFastBg)hkFastBg(el,t=>t===el);el.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target===el&&!blocking)hide();return}
       const a=b.dataset.a;
       if(a==='x')hide();
       else if(a==='m'||a==='y'){if(!native()||!RC_KEY){A().toast('للاشتراك حمّلا تطبيق حكايتنا');return}buy(a)}

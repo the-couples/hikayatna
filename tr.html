@@ -25,7 +25,8 @@
 .hero.offv .sky *,.hero.offv .sky svg *{animation-play-state:paused!important}
 .toast{transition:opacity .25s,transform .25s}
 body:has(#fab:not(.hide)) .toast{bottom:calc(160px + env(safe-area-inset-bottom))}
-body.chat-open .toast{bottom:calc(98px + env(safe-area-inset-bottom))}
+/* the chat (z 72) and its menus (up to 96) used to cover every toast: none of the chat's messages were ever seen */
+body.chat-open .toast{bottom:calc(98px + env(safe-area-inset-bottom));z-index:99}
 </style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hikayatna</title>
@@ -37,7 +38,17 @@ body.chat-open .toast{bottom:calc(98px + env(safe-area-inset-bottom))}
 <meta name="theme-color" content="#1a2052">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<script>window.__dbReady=new Promise(r=>window.__setDb=r);window.claude={use:n=>n==='db'?window.__dbReady:Promise.resolve(null)};
+<script>/* a tap on a dark background (menus, sheets, boxes) closes it the moment the finger lifts. iOS hands such taps
+   over as a "click" only ~290 ms later (measured; on buttons it's ~25 ms), so closing looked slow (Hassan, 2026-12-20).
+   The late click is cancelled and an immediate one is sent to the same element, so each box keeps its own click code. */
+window.hkFastBg=function(el,isBg){if(!el||el.__fbg)return;el.__fbg=1;var x=0,y=0,on=false;
+ el.addEventListener('touchstart',function(e){on=e.touches.length===1&&!!isBg(e.target);if(on){x=e.touches[0].clientX;y=e.touches[0].clientY}},{passive:true});
+ el.addEventListener('touchmove',function(e){if(on){var t=e.touches[0];if(Math.abs(t.clientX-x)>10||Math.abs(t.clientY-y)>10)on=false}},{passive:true});
+ el.addEventListener('touchcancel',function(){on=false},{passive:true});
+ el.addEventListener('touchend',function(e){if(!on)return;on=false;var t=e.target;e.preventDefault();var c=e.changedTouches&&e.changedTouches[0],ae=document.activeElement;
+  if(ae&&ae!==el&&el.contains(ae)&&ae.blur)ae.blur();/* a field inside what closes lets the keyboard go, as the normal tap did */
+  t.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window,clientX:c?c.clientX:x,clientY:c?c.clientY:y}))},{passive:false})};
+window.__dbReady=new Promise(r=>window.__setDb=r);window.claude={use:n=>n==='db'?window.__dbReady:Promise.resolve(null)};
 /* the time-of-day colours from the first frame (same rule as phaseOf/paintSky below): without this the page starts in the
    light default and flashes white before the night/evening colours arrive */
 (function(){try{var h=new Date().getHours();document.documentElement.dataset.phase=h>=20||h<5?'night':h<10?'morning':h<16?'day':'evening'}catch(x){}})();
@@ -902,6 +913,19 @@ html.hk-lock #chBtn::before{top:-2px;inset-inline-end:calc(50% - 26px)}
 [dir=ltr] .afbar i,.afbar[dir=ltr] i{transform:translateX(-100%)}
 .cafl .afm{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;opacity:.8}
 .cafl .afic{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:18px;background:color-mix(in srgb,currentColor 12%,transparent)}
+/* a real button: iOS hands taps on buttons over at once (on other elements ~0.3 s later) */
+.cdoc{display:flex;align-items:center;gap:11px;min-width:215px;max-width:100%;padding:5px 2px 3px;direction:rtl;cursor:pointer;-webkit-tap-highlight-color:transparent;font:inherit;color:inherit;background:none;border:0;margin:0;text-align:inherit;-webkit-user-select:none;user-select:none}
+.cdoc .dic{flex:none;position:relative;width:38px;height:47px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.22))}
+.cdoc .dic>svg:first-child{display:block;width:100%;height:100%}
+.cdoc .dic i{position:absolute;left:0;right:0;bottom:7px;text-align:center;color:#fff;font:800 9.5px/1 system-ui,-apple-system,sans-serif;letter-spacing:.2px;font-style:normal}
+.cdoc .dring{position:absolute;left:50%;top:44%;width:30px;height:30px;margin:-15px 0 0 -15px;transform:rotate(-90deg);border-radius:50%;background:rgba(0,0,0,.35)}
+.cdoc .dring circle{fill:none;stroke:#fff;stroke-width:3.4;opacity:.3}.cdoc .dring .fg{opacity:1;stroke-linecap:round;transition:stroke-dashoffset .2s}
+.cdoc.dl .dic::after{content:'';position:absolute;left:50%;top:44%;width:18px;height:18px;margin:-11px 0 0 -11px;border:2.5px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:dspin .7s linear infinite}
+@keyframes dspin{to{transform:rotate(360deg)}}
+.cdoc .dinf{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.cdoc .dinf b{max-width:100%;font-size:14.5px;font-weight:800;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;text-align:start}
+.cdoc .dinf small{font-size:11.5px;font-weight:700;opacity:.75}
+.cdoc:active .dic{transform:scale(.94)}
 #callrv,#calllv,.cvsh{display:none}
 .callv.vid #callrv{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:0}
 .callv.vid .cvsh{display:block;position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(rgba(0,0,0,.55),transparent 26%,transparent 62%,rgba(0,0,0,.65))}
@@ -1139,7 +1163,7 @@ body.chsel #chlist .cm.sel{background:color-mix(in srgb,var(--gold,#f5c26b) 22%,
 .wod{flex:none;width:56px;height:56px;border-radius:16px;background:var(--soft);color:var(--rose);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rose) 14%,transparent)}
 .wod b{font-size:20px;font-weight:800;line-height:1}
 .wod span{font-size:11.5px;font-weight:700;line-height:1.2;white-space:nowrap}
-.attg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0}
+.attg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 8px;margin:0}
 .attg button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 0;font:inherit;color:inherit;background:none;border:0}
 .attg b{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;box-shadow:0 8px 20px -10px rgba(0,0,0,.5);transition:transform .15s}
 .attg b svg{width:28px;height:28px}
@@ -1546,9 +1570,9 @@ html.novid #attov [data-att=vid],html.novid #attov [data-att=aud]{display:none!i
 <div class="chpush" id="chpush" hidden><span>🔔</span><div id="chpusht">Uygulama kapalıyken bile mesaj almak için bildirimleri aç</div><button id="chpushb">Aç</button><button class="x" id="chpushx" aria-label="Sonra">✕</button></div>
 <div class="chlist" id="chlist"></div>
 <div class="chbar"><div class="chselbar" id="chselbar" hidden><button type="button" class="csx" id="chselx">İptal</button><span class="csn"><b id="chseln">0</b> <span>seçili</span></span><button type="button" class="csd" id="chseld" disabled>🗑️ Sil</button></div><button class="chjump" id="chjump" hidden aria-label="Son mesaja git">⬇️</button><div class="chreply" id="chrp" hidden><div id="chrpt"></div><button id="chrpx" aria-label="Yanıtı iptal et">✕</button></div><div class="chquick" id="chq"></div><div class="chemo" id="chemo" hidden></div><div class="chstk" id="chstk" hidden></div><input type="file" id="stkfile" accept="image/*" hidden><input type="file" id="stkimp" accept="image/png,image/webp,image/gif,image/*" multiple hidden>
-<div class="chrow"><button class="ib" id="chemob" aria-label="Emoji">😊</button><button class="ib" id="chstkb" aria-label="Çıkartmalar"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 21H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v6.5z"/><path d="M14.5 21v-3.5a3 3 0 0 1 3-3H21"/><circle cx="9" cy="10" r=".9" fill="currentColor"/><circle cx="15" cy="10" r=".9" fill="currentColor"/><path d="M8.8 13.6c1.6 1.3 4 1.3 5.4 0"/></svg></button><button class="ib" id="chpic" aria-label="Fotoğraf"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg></button><div class="chinw"><textarea id="chin" rows="1" placeholder="Bir mesaj yaz…" maxlength="2000"></textarea><button class="chdict" id="chdict" hidden type="button" aria-label="Konuşmanı yazıya çevir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/><path d="M19.5 2.5v3M18 4h3" stroke-width="1.6"/></svg><i class="spin"></i></button><button class="chcam" id="chcam" type="button" aria-label="Kamera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.6"/></svg></button></div><button class="chmic" id="chmic" aria-label="Sesli mesaj kaydet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button><button class="chsend hid" id="chsend" aria-label="Gönder"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5L3.6 10.6c-.8.3-.8 1.5.1 1.7l6.3 1.7 1.7 6.3c.2.9 1.4 1 1.7.1L20.5 3.5z" transform="scale(-1,1) translate(-24,0)"/></svg></button></div>
+<div class="chrow"><button class="ib" id="chemob" aria-label="Emoji">😊</button><button class="ib" id="chstkb" aria-label="Çıkartmalar"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 21H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v6.5z"/><path d="M14.5 21v-3.5a3 3 0 0 1 3-3H21"/><circle cx="9" cy="10" r=".9" fill="currentColor"/><circle cx="15" cy="10" r=".9" fill="currentColor"/><path d="M8.8 13.6c1.6 1.3 4 1.3 5.4 0"/></svg></button><button class="ib" id="chpic" aria-label="Ekle"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.6l-8.4 8.4a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.9 1.9 0 0 1-2.7-2.7l7.9-7.9"/></svg></button><div class="chinw"><textarea id="chin" rows="1" placeholder="Bir mesaj yaz…" maxlength="2000"></textarea><button class="chdict" id="chdict" hidden type="button" aria-label="Konuşmanı yazıya çevir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/><path d="M19.5 2.5v3M18 4h3" stroke-width="1.6"/></svg><i class="spin"></i></button><button class="chcam" id="chcam" type="button" aria-label="Kamera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.6"/></svg></button></div><button class="chmic" id="chmic" aria-label="Sesli mesaj kaydet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button><button class="chsend hid" id="chsend" aria-label="Gönder"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5L3.6 10.6c-.8.3-.8 1.5.1 1.7l6.3 1.7 1.7 6.3c.2.9 1.4 1 1.7.1L20.5 3.5z" transform="scale(-1,1) translate(-24,0)"/></svg></button></div>
 <div class="chrec" id="chrec" hidden><button class="ib" id="chrecx" aria-label="İptal" style="width:44px;height:44px;font-size:20px">🗑️</button><div class="recst"><i class="rdot"></i><b class="dictl">Dinleniyor…</b><span id="chrect">0:00</span><span class="lv" id="chlv"><canvas id="chlvc"></canvas></span></div><button class="chsend" id="chrecs" aria-label="Sesi gönder"><svg class="ck" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><svg class="pl" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5L3.6 10.6c-.8.3-.8 1.5.1 1.7l6.3 1.7 1.7 6.3c.2.9 1.4 1 1.7.1L20.5 3.5z" transform="scale(-1,1) translate(-24,0)"/></svg></button></div>
-<input type="file" id="chfile" accept="image/*" multiple hidden><input type="file" id="chcamf" accept="image/*" capture="environment" hidden><input type="file" id="chaudf" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.opus,.flac" hidden><input type="file" id="chvidf" accept="video/*" multiple hidden></div></div>
+<input type="file" id="chfile" accept="image/*" multiple hidden><input type="file" id="chcamf" accept="image/*" capture="environment" hidden><input type="file" id="chaudf" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.opus,.flac" hidden><input type="file" id="chdocf" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.rtf,.zip,.pages,.numbers,.key,.epub,.json,application/pdf,application/octet-stream" multiple hidden><input type="file" id="chvidf" accept="video/*" multiple hidden></div></div>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tbtn"></button></div>
 
 <script>
@@ -1939,7 +1963,7 @@ document.addEventListener('click',e=>{const t=e.target;const a=t.closest('[data-
   return}
  const q=t.closest('#dmb [data-dq]');if(q)dmTap(+q.dataset.dq);
  if(!t.closest('#dmdd,[data-dm="menu"]')){const dd=$('#dmdd');if(dd)dd.hidden=true}});
-function alertBox(title,html){const o=document.createElement('div');o.className='dmal';o.innerHTML='<div><b>'+title+'</b><p>'+html+'</p><button class="gbtn">Tamam</button></div>';document.body.appendChild(o);o.onclick=e=>{if(e.target===o||e.target.closest('button'))o.remove()}}
+function alertBox(title,html){const o=document.createElement('div');o.className='dmal';o.innerHTML='<div><b>'+title+'</b><p>'+html+'</p><button class="gbtn">Tamam</button></div>';document.body.appendChild(o);o.onclick=e=>{if(e.target===o||e.target.closest('button'))o.remove()};hkFastBg(o,t=>t===o)}
 let dmSig='';
 
 /* ---- uno-style card game ---- */
@@ -2183,12 +2207,12 @@ function chMsgHtml(m,prevBy,oread){const mine=m.by===me;let inner='';
  /* an unanswered call reads "missed" for the one who was called, "no answer" for the caller */
  const mtext=m.callLog&&m.callLog!=='done'&&mine?(/📹/.test(m.text||'')?'📹 Görüntülü arama · cevap yok':'📞 Sesli arama · cevap yok'):m.text;
  if(m.del)inner='<div class="cb del">🚫 Bu mesaj silindi</div>';
- else{const big=!m.img&&!m.aud&&!m.afile&&!m.reply&&isBigEmo(m.text);
+ else{const big=!m.img&&!m.aud&&!m.afile&&!m.dfile&&!m.reply&&isBigEmo(m.text);
   const rp=m.reply?'<span class="crp" data-goto="'+esc(m.reply.id||'')+'"><b>'+esc(WHO[m.reply.by]||'')+'</b><span class="crt">'+esc((m.reply.text||'📷 Fotoğraf').slice(0,80))+'</span></span>':'';
   const im=m.vid?vidHtml(m):m.img||m.ifile?'<img alt="Fotoğraf" decoding="async" data-cimg="'+esc(m.id)+'" src="'+esc(chTh(m))+'"'+imgDim(m)+'>':'';
-  const au=m.aud?audHtml(m):m.afile?aflHtml(m):'';const lc=m.loc?locCardHtml(m):m.live?liveCardHtml(m):'';
+  const au=m.aud?audHtml(m):m.afile?aflHtml(m):m.dfile?docHtml(m):'';const lc=m.loc?locCardHtml(m):m.live?liveCardHtml(m):'';
   const tk=mine?(m._p?'<span class="tk pd">🕓</span>':'<span class="tk'+((oread||0)>=(m.t||0)?' rd':'')+'">✓✓</span>'):'';
-  const tmh=(m.edited?'<i class="ed">düzenlendi</i> ':'')+hm(m.t)+' '+tk,tx=!!m.text&&!big&&!m.aud&&!m.afile;
+  const tmh=(m.edited?'<i class="ed">düzenlendi</i> ':'')+hm(m.t)+' '+tk,tx=!!m.text&&!big&&!m.aud&&!m.afile&&!m.dfile;
   inner=m.stk?'<div class="cb stk" data-chm="'+esc(m.id)+'">'+(m.reply?rp:'')+'<span class="sk">'+stkHtml(m.stk)+'</span>'+'<span class="tm">'+tmh+'</span></div>':'<div class="cb'+(big?' big':'')+(tx?' tx':'')+'" data-chm="'+esc(m.id)+'">'+rp+im+au+lc+(mtext?linkify(esc(window.__hkClean?window.__hkClean(mtext):mtext)):'')+(tx?'<span class="tsp" aria-hidden="true">'+tmh+'</span>':'')+'<span class="tm">'+tmh+'</span></div>'}
  const rx=m.react&&!m.del?Object.values(m.react).filter(Boolean):[];
  if(rx.length)inner=inner.replace(/<\/div>$/,'<span class="crx">'+rx.join('')+'</span></div>');
@@ -2305,7 +2329,7 @@ $('#chsup').addEventListener('click',()=>{if(!srHits.length)return;srI=Math.min(
 $('#chsdn').addEventListener('click',()=>{if(!srHits.length)return;srI=Math.max(0,srI-1);srShow()});
 {const _rc=renderChat;renderChat=function(){const r=_rc.apply(this,arguments);if(srQ&&!$('#chsr').hidden)try{srMark()}catch(x){}return r}}
 let dtLast={id:'',t:0,x:0,y:0};
-chl.addEventListener('click',e=>{const cb=e.target.closest('[data-chm]');if(!cb||e.target.closest('.cau,a,[data-goto],[data-cimg],[data-cvid],.crx'))return;const id=cb.dataset.chm,now=Date.now();
+chl.addEventListener('click',e=>{const cb=e.target.closest('[data-chm]');if(!cb||e.target.closest('.cau,a,[data-goto],[data-cimg],[data-cvid],[data-doc],.crx'))return;const id=cb.dataset.chm,now=Date.now();
  if(dtLast.id===id&&now-dtLast.t<350&&Math.hypot(e.clientX-dtLast.x,e.clientY-dtLast.y)<30){dtLast={id:'',t:0,x:0,y:0};dtHeart(id,e.clientX,e.clientY)}else dtLast={id,t:now,x:e.clientX,y:e.clientY}});
 function dtHeart(id,x,y){const m=chat.find(z=>z.id===id);if(!m||m.del||m._p||!db)return;const HP='<path d="M12 21.2s-8.6-5.3-8.6-11.4A4.9 4.9 0 0 1 12 6.9a4.9 4.9 0 0 1 8.6 2.9c0 6.1-8.6 11.4-8.6 11.4z"/>';
  const h=document.createElement('div');h.className='dbh';h.innerHTML='<svg viewBox="0 0 24 24"><defs><linearGradient id="dbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5c8a"/><stop offset="1" stop-color="#e11d48"/></linearGradient></defs><path fill="url(#dbg)" d="M12 21.2s-8.6-5.3-8.6-11.4A4.9 4.9 0 0 1 12 6.9a4.9 4.9 0 0 1 8.6 2.9c0 6.1-8.6 11.4-8.6 11.4z"/><ellipse cx="8.2" cy="9.4" rx="2.1" ry="1.3" fill="#fff" opacity=".45" transform="rotate(-30 8.2 9.4)"/></svg>';h.style.left=x+'px';h.style.top=y+'px';document.body.appendChild(h);setTimeout(()=>h.remove(),950);
@@ -2709,7 +2733,7 @@ function chMerge(){const mp=new Map();chOlder.forEach(m=>mp.set(m.id,m));chLive.
 function onChat(docs){const before=chSeenIds;chLive=docs;if(!chOlder.length)chNoMore=docs.length<chLimit;chat=chMerge();try{window.__hkKeep&&setTimeout(()=>window.__hkKeep(chat,me),0)}catch(x){}
  if(before){const fresh=chat.filter(m=>!before.has(m.id)&&m.by&&m.by!==me&&!m.del&&(m.t||0)>chLoadT);
   if(fresh.length){try{window.__autoSave&&window.__autoSave(fresh,db)}catch(x){}try{CSnd.recv()}catch(x){}if(chOpen&&!chStick)chNew+=fresh.length;const m=fresh[fresh.length-1];
-   if(!chOpen)toast('💬 '+(WHO[m.by]||'')+': '+(m.loc?'📍 Konum':m.live?'📡 Canlı konum':m.stk?'🌟 Çıkartma':m.aud?'🎤 Sesli mesaj':m.afile?'🎵 Ses dosyası':m.img?'📷 Fotoğraf':(m.text||'').slice(0,40)),'Aç',openChat)}}
+   if(!chOpen)toast('💬 '+(WHO[m.by]||'')+': '+(m.loc?'📍 Konum':m.live?'📡 Canlı konum':m.stk?'🌟 Çıkartma':m.aud?'🎤 Sesli mesaj':m.afile?'🎵 Ses dosyası':m.dfile?'📄 '+(m.dname||'Belge'):m.img?'📷 Fotoğraf':(m.text||'').slice(0,40)),'Aç',openChat)}}
  chSeenIds=new Set(chat.map(m=>m.id));renderChat()}
 let chMetaSig='';
 function onChatMeta(docs){chMeta={};docs.forEach(d=>chMeta[d.id]=d);try{if(chOpen)locPaint();liveResume()}catch(x){}try{ckReady()}catch(x){}try{window.__hkMeta&&window.__hkMeta(chMeta,me)}catch(x){}try{if(!secMoving&&docs.some(d=>d.id&&d.id.startsWith('sx_')))setTimeout(secMove,1500)}catch(x){}try{avRender()}catch(x){}try{moodRender()}catch(x){}try{whOnMeta()}catch(x){}try{if(chMeta.call)callOnDoc(chMeta.call)}catch(x){}try{const us=JSON.stringify(chMeta.uno||null);if(us!==unSig){const first=!unSig;unSig=us;if(!first){renderGames();if(unView)unRender()}}}catch(x){}try{const ds=JSON.stringify(chMeta.dama||null);if(ds!==dmSig){const first=!dmSig;dmSig=ds;if(!first){renderGames();if(dmView)dmRender()}}}catch(x){}try{const ks=JSON.stringify(chMeta.chess||null);if(ks!==chsSig){const first=!chsSig;chsSig=ks;if(!first){renderGames();if(chsView)chsRender()}}}catch(x){}try{const cs=JSON.stringify(chMeta.cm||null);if(cs!==cmSig){const first=!cmSig;cmSig=cs;if(!first||chMeta.cm)renderGames()}}catch(x){}if(chOpen){chStatus();const sg=((chMeta[other(me)]||{}).read||0)+'|'+chAct();if(sg!==chMetaSig){chMetaSig=sg;renderChat()}}else{chMetaSig='';chBadge()}navAct()}
@@ -2825,7 +2849,7 @@ let chEdit=null;
 let chDrT=0;function chDraftSave(){clearTimeout(chDrT);chDrT=0;try{chin.value?localStorage.setItem('hl-chat-draft',chin.value):localStorage.removeItem('hl-chat-draft')}catch(x){}}
 function clrDraft(){chin.value='';chGrow();chDraftSave()}
 function setEdit(m){if(Date.now()-m.t>=18e5){toast(window.__editExpired?window.__editExpired():'');return}chReply=null;chEdit=m;$('#chrp').hidden=false;$('#chrpt').innerHTML='<b>✏️ Mesajı düzenle</b> · '+esc((m.text||'').slice(0,80));chin.value=m.text||'';chGrow();chin.focus();try{chin.setSelectionRange(chin.value.length,chin.value.length)}catch(x){}}
-function setReply(m){if(chEdit){chEdit=null;clrDraft()}chReply=m?{id:m.id,by:m.by,text:m.loc?'📍 Konum':m.live?'📡 Canlı konum':m.stk?'🌟 Çıkartma':m.aud?'🎤 Sesli mesaj':m.afile?'🎵 '+(m.aname||'Ses dosyası'):m.img&&!m.text?'📷 Fotoğraf':(m.text||'').slice(0,120)}:null;$('#chrp').hidden=!chReply;if(chReply)$('#chrpt').innerHTML='<b>Yanıtla: '+esc(WHO[m.by]||'')+'</b> · '+esc(chReply.text)}
+function setReply(m){if(chEdit){chEdit=null;clrDraft()}chReply=m?{id:m.id,by:m.by,text:m.loc?'📍 Konum':m.live?'📡 Canlı konum':m.stk?'🌟 Çıkartma':m.aud?'🎤 Sesli mesaj':m.afile?'🎵 '+(m.aname||'Ses dosyası'):m.dfile?'📄 '+(m.dname||'Belge'):m.img&&!m.text?'📷 Fotoğraf':(m.text||'').slice(0,120)}:null;$('#chrp').hidden=!chReply;if(chReply)$('#chrpt').innerHTML='<b>Yanıtla: '+esc(WHO[m.by]||'')+'</b> · '+esc(chReply.text)}
 $('#chrpx').onclick=()=>{if(chEdit){chEdit=null;$('#chrp').hidden=true;clrDraft()}else setReply(null)};
 /* a tap on the preview shows the message being answered (and the phone no longer moves a tap near the ✕ onto it) */
 $('#chrpt').onclick=()=>{const m=chEdit||chReply;if(m&&m.id)chGoMsg(m.id)};
@@ -2837,13 +2861,13 @@ let chGH=0,chGL=0,chGHas=null;function chGrow(){const v=chin.value;let h=44;
 addEventListener('pagehide',()=>{if(chDrT)chDraftSave()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&chDrT)chDraftSave()});
 chin.addEventListener('input',()=>{chGrow();clearTimeout(chDrT);chDrT=setTimeout(chDraftSave,400);if(db&&me&&Date.now()-chTypT>2500&&chin.value.trim()){chTypT=Date.now();db.doc('chatmeta/'+me).set({...(chMeta[me]||{}),typing:Date.now(),seen:Date.now()}).catch(()=>{})}});
 chin.addEventListener('focus',()=>{chClosePanels();docTop(window.visualViewport)});
-async function chSend(text,img,extra){text=(text||'').trim();if(!text&&!img&&!(extra&&(extra.aud||extra.stk||extra.afile||extra.loc||extra.live)))return;if(needMe())return;
- const m={by:me,text,t:Date.now(),cid:me[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...(extra||{})};if(chReply)m.reply=chReply;if(img)m.img=img;if((m.vid&&vidEnc.has(m.vid))||(m.afile&&vidEnc.has(m.afile)))m.ex=1;
+async function chSend(text,img,extra){text=(text||'').trim();if(!text&&!img&&!(extra&&(extra.aud||extra.stk||extra.afile||extra.dfile||extra.loc||extra.live)))return;if(needMe())return;
+ const m={by:me,text,t:Date.now(),cid:me[0]+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...(extra||{})};if(chReply)m.reply=chReply;if(img)m.img=img;if((m.vid&&vidEnc.has(m.vid))||(m.afile&&vidEnc.has(m.afile))||(m.dfile&&vidEnc.has(m.dfile)))m.ex=1;
  const tmp={...m,id:'tmp'+m.t,_p:1};chat.push(tmp);setReply(null);chStick=true;renderChat();try{CSnd.send()}catch(x){}
  /* the notification leaves together with the message, not after the server's answer (locking the phone right after
     sending froze the page before it went out); if it couldn't get out, one more try once the message is saved.
     Its own tag per message, so several messages don't replace each other on the lock screen */
- const nArgs=['💬 '+(WHO[me]||''),m.loc?'📍 Konum':m.live?'📡 Canlı konum':m.stk?'🌟 Çıkartma':m.aud?'🎤 Sesli mesaj':m.afile?'🎵 '+(m.aname||'Ses dosyası'):m.vid?(m.text?'🎥 '+m.text:'🎥 Video'):m.img?(m.text?'📷 '+m.text:'📷 Fotoğraf'):m.text,'chat-'+m.cid,'chat',{chat:m}];
+ const nArgs=['💬 '+(WHO[me]||''),m.loc?'📍 Konum':m.live?'📡 Canlı konum':m.stk?'🌟 Çıkartma':m.aud?'🎤 Sesli mesaj':m.afile?'🎵 '+(m.aname||'Ses dosyası'):m.dfile?'📄 '+(m.dname||'Belge'):m.vid?(m.text?'🎥 '+m.text:'🎥 Video'):m.img?(m.text?'📷 '+m.text:'📷 Fotoğraf'):m.text,'chat-'+m.cid,'chat',{chat:m}];
  try{const E=E2(),mo=E?await E.out(m):m;const np=notifyOther(...nArgs);await db.collection('chat').add(mo);Promise.resolve(np).then(ok=>{if(ok===false)notifyOther(...nArgs)});if(chMeta[me]&&chMeta[me].typing)db.doc('chatmeta/'+me).set({...chMeta[me],typing:0}).catch(()=>{})}
  catch(e){chat=chat.filter(x=>x!==tmp);if(text&&!chin.value){chin.value=text;chGrow()}renderChat();toast(e&&e.e2e?e.message:e&&e.code==='permission-denied'?'«chat» Firestore kurallarına eklenmeli':'Mesaj gönderilemedi, tekrar dene')}}
 $('#chsend').onclick=()=>{if(chEdit&&Date.now()-chEdit.t>=18e5){chEdit=null;$('#chrp').hidden=true;chin.value='';chGrow();toast(window.__editExpired?window.__editExpired():'');return}if(chEdit){const m=chEdit,nt=chin.value.trim();chEdit=null;$('#chrp').hidden=true;clrDraft();if(nt&&nt!==m.text){m.text=nt;m.edited=Date.now();renderChat();try{CSnd.send()}catch(x){}Promise.resolve(E2()?E2().patch(m,{text:nt,edited:m.edited}):{text:nt,edited:m.edited}).then(up=>db.collection('chat').doc(m.id).update(up)).catch(e=>toast(e&&e.e2e?e.message:'Mesaj düzenlenmedi, tekrar dene'))}return}const t=chin.value;chin.value='';chGrow();chDraftSave();chStick=true;chSend(t);if(chSendKb&&document.activeElement!==chin){try{chin.focus({preventScroll:true})}catch(x){chin.focus()}}};
@@ -2854,8 +2878,8 @@ const chKeepKb=()=>{if(chKbWas&&document.activeElement!==chin){try{chin.focus({p
 $('#chq').onclick=e=>{const b=e.target.closest('[data-qe]');if(!b)return;chKeepKb();const em=b.dataset.qe,st=chin.selectionStart??chin.value.length,en=chin.selectionEnd??st;chin.value=chin.value.slice(0,st)+em+chin.value.slice(en);try{chin.setSelectionRange(st+em.length,st+em.length)}catch(x){}chin.dispatchEvent(new Event('input',{bubbles:true}));try{CSnd.tap()}catch(x){}b.animate([{transform:'scale(1.35)'},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,1.4,.4,1)'})};
 $('#chemob').onclick=()=>{const p=$('#chemo'),op=pOpen(p);panelAnim($('#chstk'),false);if(!op)chin.blur();panelAnim(p,!op)};
 $('#chemo').onclick=e=>{const b=e.target.closest('[data-ee]');if(!b)return;chKeepKb();const st=chin.selectionStart??chin.value.length;chin.value=chin.value.slice(0,st)+b.dataset.ee+chin.value.slice(chin.selectionEnd??st);chGrow();try{CSnd.tap()}catch(x){}};
-$('#chpic').onclick=()=>{let o=$('#attov');if(!o){o=document.createElement('div');o.id='attov';o.className='attov';o.innerHTML='<div class="attp"><div class="attg'+(LOCN?' g5':'')+'"><button data-att="img"><b style="background:linear-gradient(145deg,#a78bfa,#7c3aed)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg></b><span>fotoğraf</span></button><button data-att="vid"><b style="background:linear-gradient(145deg,#fb7185,#e11d48)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/></svg></b><span>Videolar</span></button><button data-att="aud"><b style="background:linear-gradient(145deg,#fbbf24,#ea580c)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></b><span>Ses dosyası</span></button><button data-att="cam"><b style="background:linear-gradient(145deg,#38bdf8,#0284c7)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.6"/></svg></b><span>Kamera</span></button>'+(LOCN?'<button data-att="loc"><b style="background:linear-gradient(145deg,#4ade80,#16a34a)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/></svg></b><span>Konum</span></button>':'')+'</div></div>';document.body.appendChild(o);
-  o.addEventListener('click',e=>{const b=e.target.closest('[data-att]');o.classList.remove('on');if(b){const k=b.dataset.att;if(k==='loc'){locSheet();return}$(k==='img'?'#chfile':k==='vid'?'#chvidf':k==='aud'?'#chaudf':'#chcamf').click()}})}
+$('#chpic').onclick=()=>{let o=$('#attov');if(!o){o=document.createElement('div');o.id='attov';o.className='attov';o.innerHTML='<div class="attp"><div class="attg"><button data-att="img"><b style="background:linear-gradient(145deg,#a78bfa,#7c3aed)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg></b><span>fotoğraf</span></button><button data-att="vid"><b style="background:linear-gradient(145deg,#fb7185,#e11d48)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/></svg></b><span>Videolar</span></button><button data-att="cam"><b style="background:linear-gradient(145deg,#38bdf8,#0284c7)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.6"/></svg></b><span>Kamera</span></button><button data-att="doc"><b style="background:linear-gradient(145deg,#818cf8,#4f46e5)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7.5A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></b><span>Belge</span></button><button data-att="aud"><b style="background:linear-gradient(145deg,#fbbf24,#ea580c)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></b><span>Ses dosyası</span></button>'+(LOCN?'<button data-att="loc"><b style="background:linear-gradient(145deg,#4ade80,#16a34a)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/></svg></b><span>Konum</span></button>':'')+'</div></div>';document.body.appendChild(o);
+  hkFastBg(o,t=>!t.closest('[data-att]'));o.addEventListener('click',e=>{const b=e.target.closest('[data-att]');o.classList.remove('on');if(b){const k=b.dataset.att;if(k==='loc'){locSheet();return}$(k==='img'?'#chfile':k==='vid'?'#chvidf':k==='aud'?'#chaudf':k==='doc'?'#chdocf':'#chcamf').click()}})}
  void o.offsetWidth;o.classList.add('on');try{CSnd.tap()}catch(x){}};
 /* ---- location in the chat (iPhone app: HKLoc.swift does the GPS, the Apple Maps pictures and the live sharing,
    which keeps writing chatmeta/live_<me> itself while the phone is locked). Message {loc:{lat,lng,acc,nm}} = a place,
@@ -2893,7 +2917,7 @@ setInterval(()=>{if(chOpen&&chl&&chl.querySelector('.cloc.live'))locPaint()},200
 let locV=null;
 function locView(c){const live=c.classList.contains('live');locV={live,by:c.dataset.by,k:c.dataset.k,u:+c.dataset.u,lat:+c.dataset.la,lng:+c.dataset.ln,nm:(c.querySelector('.lmeta small')||{}).textContent||''};
  let o=$('#locv');if(!o){o=document.createElement('div');o.id='locv';o.className='locv';o.innerHTML='<div class="lvbox"><div class="lvmap"><img alt="" draggable="false"><i class="lpin"></i><i class="ldot"></i></div><div class="lvinfo"><b></b><small></small></div><div class="lvbtns"><button type="button" data-mp="apple">Apple Haritalar</button><button type="button" data-mp="google">Google Maps</button></div><button type="button" class="lvx">Kapat</button></div>';document.body.appendChild(o);
-  o.addEventListener('click',e=>{const b=e.target.closest('[data-mp]');if(b){const p=locVPos();if(p)locOpenMaps(p.lat,p.lng,locV&&locV.nm,b.dataset.mp);return}if(e.target===o||e.target.closest('.lvx'))locViewClose()})}
+  hkFastBg(o,t=>t===o);o.addEventListener('click',e=>{const b=e.target.closest('[data-mp]');if(b){const p=locVPos();if(p)locOpenMaps(p.lat,p.lng,locV&&locV.nm,b.dataset.mp);return}if(e.target===o||e.target.closest('.lvx'))locViewClose()})}
  const img=o.querySelector('img');img.classList.remove('lok');img.removeAttribute('src');delete img.dataset.key;o.classList.toggle('live',live);
  void o.offsetWidth;o.classList.add('on');locViewPaint();try{CSnd.tap()}catch(x){}}
 function locViewClose(){const o=$('#locv');if(o)o.classList.remove('on');locV=null}
@@ -2911,7 +2935,7 @@ chl.addEventListener('click',e=>{if(chSel)return;const st=e.target.closest('.lst
 let locFix=null,locDur=60;
 function locSheet(){if(!LOCN)return;if(needMe())return;let o=$('#locov');
  if(!o){o=document.createElement('div');o.id='locov';o.className='locov';o.innerHTML='<div class="locp"><div class="lsh"><b>📍 Konumunu paylaş</b><button type="button" class="lsx" aria-label="Kapat">✕</button></div><div class="lvmap lsm"><img alt="" draggable="false"><i class="lpin"></i><span class="lwait">Konumun bulunuyor…</span></div><div class="lsn"></div><button type="button" class="lsend" disabled>Şu anki konumumu gönder</button><div class="llv"><div class="llh"><b>📡 Canlı konum</b><small>Uygulama kapalıyken bile kendiliğinden güncellenir, yalnızca partnerin görür. Canlı paylaşım daha fazla pil kullanır.</small></div><div class="ldur"><button type="button" data-d="15">15 dakika</button><button type="button" data-d="60">1 saat</button><button type="button" data-d="480">8 saat</button></div><button type="button" class="lgo">Canlı konumumu paylaş</button><div class="lnow" hidden><span></span><button type="button" class="lnx">Durdur</button></div></div></div>';document.body.appendChild(o);
-  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('.lsx')){locSheetClose();return}
+  hkFastBg(o,t=>t===o);o.addEventListener('click',e=>{if(e.target===o||e.target.closest('.lsx')){locSheetClose();return}
    const d=e.target.closest('[data-d]');if(d){locDur=+d.dataset.d;locSheetPaint();try{CSnd.tap()}catch(x){}return}
    if(e.target.closest('.lsend')){if(!locFix)return;const f=locFix;locSheetClose();chStick=true;chSend('',null,{loc:{lat:f.lat,lng:f.lng,acc:f.acc||0,...(f.name?{nm:f.name}:{})}});return}
    if(e.target.closest('.lgo')){liveStart(locDur);return}
@@ -2983,6 +3007,37 @@ async function sendAudioFile(file){if(needMe()||!db)return;if(file.size>25e6){to
   await chSend('','',{afile:id,at:ft,aname:name,adur:Math.round(dur),asz:file.size})}
  catch(e){chat=chat.filter(x=>x!==tmp);renderChat();toast(e&&e.message==='size'?'Dosya çok büyük':'Dosya gönderilemedi, tekrar dene')}}
 $('#chaudf').onchange=async e=>{const fs=[...(e.target.files||[])].slice(0,5);e.target.value='';for(const f of fs)await sendAudioFile(f)};
+/* ---- documents (WhatsApp-like): any file up to 25 MB, through the courier like audio files (encrypted when the chat is),
+   kept on both phones (media.js); tapping one opens Quick Look in the app (HKDoc, MainViewController.swift), a download on the web ---- */
+const DOCK={pdf:['PDF','#e5484d'],doc:['DOC','#2f6fd6'],docx:['DOC','#2f6fd6'],rtf:['RTF','#2f6fd6'],pages:['PAGES','#f08c00'],key:['KEY','#2f6fd6'],
+ xls:['XLS','#1f9254'],xlsx:['XLS','#1f9254'],csv:['CSV','#1f9254'],numbers:['NUM','#1f9254'],ppt:['PPT','#e8702a'],pptx:['PPT','#e8702a'],
+ txt:['TXT','#6b7280'],json:['JSON','#6b7280'],zip:['ZIP','#8b6b3d'],rar:['RAR','#8b6b3d'],'7z':['7Z','#8b6b3d'],epub:['EPUB','#7c3aed']};
+const DOCM={pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+ xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',csv:'text/csv',ppt:'application/vnd.ms-powerpoint',
+ pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',txt:'text/plain',rtf:'application/rtf',zip:'application/zip',epub:'application/epub+zip',json:'application/json'};
+const docExt=n=>((String(n||'').match(/\.([a-z0-9]{1,7})$/i)||[])[1]||'').toLowerCase();
+const DOCSVG='<svg viewBox="0 0 40 50" aria-hidden="true"><path fill="currentColor" d="M7 0h20l13 13v30a7 7 0 0 1-7 7H7a7 7 0 0 1-7-7V7a7 7 0 0 1 7-7z"/><path fill="#fff" fill-opacity=".42" d="M27 0v7a6 6 0 0 0 6 6h7z"/></svg>';
+function docHtml(m){const x=docExt(m.dname),k=DOCK[x]||[x?x.toUpperCase().slice(0,4):'FILE','#7b8494'],up=m._up!=null;
+ return '<button type="button" class="cdoc" data-doc="'+esc(m.id)+'"><span class="dic" style="color:'+k[1]+'">'+DOCSVG+'<i>'+esc(k[0])+'</i>'+(up?'<svg class="dring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="15"/><circle class="fg" cx="20" cy="20" r="15" stroke-dasharray="94.2" stroke-dashoffset="'+(94.2*(1-(m._up||0))).toFixed(1)+'"/></svg>':'')+'</span><span class="dinf"><b dir="auto">'+esc(m.dname||'Belge')+'</b><small dir="ltr">'+esc(k[0])+(m.dsz?' · '+fmtSz(m.dsz):'')+'</small></span></button>'}
+async function sendDocFile(file){if(needMe()||!db)return;if(!file.size){toast('Bu dosya boş');return}if(file.size>25e6){toast('Dosya çok büyük, en fazla 25 MB');return}
+ const name=(String(file.name||'').trim()||'Belge').slice(0,120),x=docExt(name),mime=(file.type&&!/^application\/octet-stream$/i.test(file.type)?file.type:DOCM[x])||'application/octet-stream';
+ const tmp={by:me,text:'',t:Date.now(),id:'tmpd'+Date.now()+Math.random().toString(36).slice(2,5),_p:1,_up:0,dfile:'local',dname:name,dt:mime,dsz:file.size};
+ chat.push(tmp);chStick=true;renderChat();
+ const setP=p=>{tmp._up=p;const e=chl.querySelector('[data-doc="'+tmp.id+'"] .fg');if(e)e.setAttribute('stroke-dashoffset',(94.2*(1-p)).toFixed(1))};
+ try{const id=await vidUpload(new Blob([file],{type:'application/octet-stream'}),setP);try{window.__hkMedia&&window.__hkMedia.put(id,file,mime).catch(()=>{})}catch(x){}chat=chat.filter(x=>x!==tmp);
+  await chSend('','',{dfile:id,dt:mime,dname:name,dsz:file.size})}
+ catch(e){chat=chat.filter(x=>x!==tmp);renderChat();toast(e&&e.message==='size'?'Dosya çok büyük':'Dosya gönderilemedi, tekrar dene')}}
+$('#chdocf').onchange=async e=>{const fs=[...(e.target.files||[])].slice(0,10);e.target.value='';for(const f of fs)await sendDocFile(f)};
+async function docOpen(m){if(!m||!m.dfile||m.dfile==='local'||m.del)return;const HM=window.__hkMedia,nm=m.dname||'Belge',ty=m.dt||'application/octet-stream';
+ const el=chl.querySelector('[data-doc="'+m.id+'"]');if(el&&el.classList.contains('dl'))return;const busy=v=>{const e2=chl.querySelector('[data-doc="'+m.id+'"]');if(e2)e2.classList.toggle('dl',v)};
+ const nat=window.__NATIVE&&HM&&HM.ok()&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.hkdoc;
+ try{if(nat){busy(true);const p=await HM.ensure(m.dfile,m.dfile,ty,m.by===me);busy(false);if(!p){toast('Dosya henüz bu telefona ulaşmadı, birazdan tekrar dene');return}
+   webkit.messageHandlers.hkdoc.postMessage({path:String(p),name:nm});return}
+  busy(true);let u=HM?HM.src(m.dfile):PUSH_URL+'/vid/'+encodeURIComponent(m.dfile);if(m.ex&&E2())u=await E2().plainUrl(u,ty);
+  const r=await fetch(u);if(!r.ok)throw new Error('http');const b=await r.blob();busy(false);
+  const bu=URL.createObjectURL(new Blob([b],{type:ty})),a=document.createElement('a');a.href=bu;a.download=nm;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(bu),60000)}
+ catch(x){busy(false);toast('Dosya açılamadı, tekrar dene')}}
+chl.addEventListener('click',e=>{if(chSel)return;const el=e.target.closest('[data-doc]');if(!el)return;e.stopPropagation();docOpen(chat.find(x=>x.id===el.dataset.doc))});
 $('#chvidf').onchange=e=>{const fs=[...(e.target.files||[])];e.target.value='';chPickFiles(fs)};
 /* ---- video messages (WhatsApp-like) ---- */
 const VPLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L8.5 3.94A1 1 0 0 0 7 4.8z"/></svg>';
@@ -3131,7 +3186,7 @@ setTimeout(stkBake,2500);
 function stkSvg(i){if(STKB[i]){const d=STK[i];return '<img alt="'+esc(d?d[1]:'')+'" src="'+STKB[i]+'" decoding="async" draggable="false">'}const d=STK[i];if(!d)return '';return stkArt(i,Math.min(192,Math.max(76,d[1].length*STK_FS(d[1])*.56+32)),true)}
 function stkHtml(k){if(!k)return '';if(k.startsWith('b:'))return stkSvg(+k.slice(2));const c=stkAll.find(x=>'c:'+x.id===k)||stkCustom.find(x=>'c:'+x.id===k);let dt=c&&c.data;if(!dt){try{dt=(window.__stkc||(window.__stkc=JSON.parse(localStorage.getItem('hl-stkc')||'{}')))[k.slice(2)]}catch(x){}}return dt?'<img alt="Çıkartma" src="'+dt+'">':'<span style="font-size:60px;display:grid;place-items:center;height:100%">🌟</span>'}
 function stkAddSheet(){let o=$('#stkov');if(!o){o=document.createElement('div');o.id='stkov';o.className='attov';o.innerHTML='<div class="attp"><b class="stkovt">Yeni çıkartma 🌟</b><div class="attg" style="grid-template-columns:1fr 1fr"><button data-sa="imp"><b style="background:linear-gradient(145deg,#f472b6,#db2777)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg></b><span>Hazır çıkartma</span></button><button data-sa="make"><b style="background:linear-gradient(145deg,#a78bfa,#7c3aed)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C6 16.5 3 13 3 9.2 3 6.3 5.2 4 8 4c1.7 0 3.1.8 4 2.1C12.9 4.8 14.3 4 16 4c2.8 0 5 2.3 5 5.2 0 3.8-3 7.3-9 11.3z"/></svg></b><span>Fotoğraftan yap</span></button></div><small class="stkovh">«Hazır çıkartma»: WhatsApp çıkartmaları gibi şeffaf arka planlı bir görsel, olduğu gibi eklenir.</small></div>';document.body.appendChild(o);
-  o.addEventListener('click',e=>{const b=e.target.closest('[data-sa]');o.classList.remove('on');if(b)$(b.dataset.sa==='imp'?'#stkimp':'#stkfile').click()})}
+  hkFastBg(o,t=>!t.closest('.attp'));o.addEventListener('click',e=>{const b=e.target.closest('[data-sa]');o.classList.remove('on');if(b)$(b.dataset.sa==='imp'?'#stkimp':'#stkfile').click()})}
  void o.offsetWidth;o.classList.add('on');try{CSnd.tap()}catch(x){}}
 const _rs0=()=>{};function stkSegSync(){const g=document.querySelector('#chstk .stkseg');if(g&&g.dataset.on!==stkTab)requestAnimationFrame(()=>requestAnimationFrame(()=>{g.dataset.on=stkTab}))}
 function renderStk(){setTimeout(stkSegSync,0);const el=$('#chstk');if(!el||el.hidden)return;const ck=stkTab+'|'+stkCustom.map(c=>c.id).join(',');if(el._k===ck&&el.querySelector('.stkgrid'))return;el._k=ck;
@@ -3160,7 +3215,7 @@ $('#chstk').addEventListener('click',e=>{const t=e.target.closest('[data-st]');i
  if(e.target.closest('#stkplus,#stkplus2')){stkAddSheet();return}
  const b=e.target.closest('[data-sk]');if(!b||b.dataset.lp)return;chStick=true;chSend('',null,{stk:b.dataset.sk});try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}});
 function stkDelSheet(c,btn){let o=$('#stkdel');if(!o){o=document.createElement('div');o.id='stkdel';o.className='attov';document.body.appendChild(o);
-  o.addEventListener('click',e=>{const b=e.target.closest('[data-sd]');if(!b&&e.target.closest('.attp'))return;o.classList.remove('on');if(!b||b.dataset.sd!=='del')return;const id=o._id,bt=o._btn;
+  hkFastBg(o,t=>!t.closest('.attp'));o.addEventListener('click',e=>{const b=e.target.closest('[data-sd]');if(!b&&e.target.closest('.attp'))return;o.classList.remove('on');if(!b||b.dataset.sd!=='del')return;const id=o._id,bt=o._btn;
    const go=()=>{stkCustom=stkCustom.filter(x=>x.id!==id);stkAll.forEach(x=>{if(x.id===id)x.hidden=true});const el=$('#chstk');if(el)el._k='';renderStk();db.collection('stickers').doc(id).set({hidden:true,hiddenBy:me,hiddenT:Date.now()},{merge:true}).then(()=>toast('Çıkartmalarınızdan kaldırıldı, sohbette kalır 🗑️')).catch(()=>toast('Silinmedi, tekrar dene'))};
    if(bt&&bt.isConnected){bt.animate([{transform:'scale(1)',opacity:1},{transform:'scale(1.15) rotate(-6deg)',opacity:1,offset:.3},{transform:'scale(0) rotate(12deg)',opacity:0}],{duration:320,easing:'cubic-bezier(.5,0,.75,0)',fill:'forwards'});setTimeout(go,300)}else go()})}
  const by=c.by?(c.by===me?'Sen yaptın':(WHO[c.by]||'')+(G[c.by]==='f'?' yaptı':' yaptı')):'';
@@ -3425,7 +3480,7 @@ function chInfo(m){const o=other(me),on=WHO[o]||'',mine=m.by===me,rd=(chMeta[o]|
   if(m.aud)rows.push(['🎧 '+(f?'Dinlendi':'Dinlendi'),m.played?chWhen(m.played):'Henüz değil'])}
  else if(m.aud)rows.push(['🎧 Dinledin',m.played?chWhen(m.played):'Henüz değil'])
  return '<div class="inf">'+rows.map(r=>'<div><span>'+r[0]+'</span><b class="'+(r[1]===NOTYET?'no':'')+'">'+esc(r[1])+'</b></div>').join('')+'</div>'}
-async function chDelMsg(m){const HM=window.__hkMedia,dk=[];if(HM){const ik=HM.imgK(m),ak=HM.audK(m);if(ik)dk.push(ik,'r'+ik);if(ak)dk.push(ak)}
+async function chDelMsg(m){const HM=window.__hkMedia,dk=[];if(HM){const ik=HM.imgK(m),ak=HM.audK(m);if(ik)dk.push(ik,'r'+ik);if(ak)dk.push(ak);[m.vid,m.afile,m.dfile].forEach(f=>{if(f&&f!=='local')dk.push(f)})}
  await db.collection('chat').doc(m.id).update({del:true,text:'',img:'',aud:'',reply:null,react:{},e:null,...(dk.length?{dk}:{})});if(HM)dk.forEach(k=>HM.drop(k).catch(()=>{}));
  if(m.imgId)db.doc('chatimg/'+m.imgId).delete().catch(()=>{});if(m.aud&&!m.al)for(let i=0;i<(m.parts||1);i++)db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).delete().catch(()=>{})}
 /* select several of my messages and delete them together */
@@ -3444,9 +3499,9 @@ function chMenu(id){const m=chat.find(x=>x.id===id);if(!m||m.del||!m.id||m._p)re
  /* the keyboard goes down so it doesn't cover the options (the chat bar slides down with it: __hkKb) */
  {const ae=document.activeElement;if(ae&&ae!==document.body&&ae.matches&&ae.matches('input,textarea,[contenteditable]'))ae.blur()}
  const w=document.createElement('div');w.className='chmenu';
- w.innerHTML='<div class="rx">'+CREACT.map(r=>'<button data-r="'+r+'" class="'+(r===my?'on':'')+'">'+r+'</button>').join('')+'</div><div class="pv">'+(m.stk?'🌟 Çıkartma ':'')+(m.aud?'🎤 Sesli mesaj ':'')+(m.afile?'🎵 '+esc(m.aname||'Ses dosyası')+' ':'')+(m.img?'📷 Fotoğraf ':'')+(m.loc?'📍 Konum ':'')+(m.live?'📡 Canlı konum ':'')+esc((m.text||'').slice(0,200))+'</div>'+chInfo(m)+'<div class="ac"><button data-a="reply">↩️ Yanıtla</button><button data-a="fav">'+((m.fav||{})[me]?'⭐ Favorilerden çıkar':'⭐ Favori')+'</button>'+(m.text?'<button data-a="copy">📋 Kopyala</button>':'')+(mine&&m.text&&!m.aud&&!m.stk&&Date.now()-m.t<18e5?'<button data-a="edit">✏️ Düzenle</button>':'')+'<button data-a="sel">☑️ Seç</button>'+(mine?'<button data-a="del" class="dl">🗑️ Sil</button>':'<button data-a="report" class="dl">'+(window.__hkT?window.__hkT('report'):'🚩')+'</button>')+'</div>';
+ w.innerHTML='<div class="rx">'+CREACT.map(r=>'<button data-r="'+r+'" class="'+(r===my?'on':'')+'">'+r+'</button>').join('')+'</div><div class="pv">'+(m.stk?'🌟 Çıkartma ':'')+(m.aud?'🎤 Sesli mesaj ':'')+(m.afile?'🎵 '+esc(m.aname||'Ses dosyası')+' ':'')+(m.dfile?'📄 '+esc(m.dname||'Belge')+' ':'')+(m.img?'📷 Fotoğraf ':'')+(m.loc?'📍 Konum ':'')+(m.live?'📡 Canlı konum ':'')+esc((m.text||'').slice(0,200))+'</div>'+chInfo(m)+'<div class="ac"><button data-a="reply">↩️ Yanıtla</button><button data-a="fav">'+((m.fav||{})[me]?'⭐ Favorilerden çıkar':'⭐ Favori')+'</button>'+(m.text?'<button data-a="copy">📋 Kopyala</button>':'')+(mine&&m.text&&!m.aud&&!m.stk&&Date.now()-m.t<18e5?'<button data-a="edit">✏️ Düzenle</button>':'')+'<button data-a="sel">☑️ Seç</button>'+(mine?'<button data-a="del" class="dl">🗑️ Sil</button>':'<button data-a="report" class="dl">'+(window.__hkT?window.__hkT('report'):'🚩')+'</button>')+'</div>';
  document.body.appendChild(w);['contextmenu','selectstart'].forEach(n=>w.addEventListener(n,e=>e.preventDefault()));
- w.onclick=async e=>{const r=e.target.closest('[data-r]'),a=e.target.closest('[data-a]');
+ hkFastBg(w,t=>t===w);w.onclick=async e=>{const r=e.target.closest('[data-r]'),a=e.target.closest('[data-a]');
   if(r){w.remove();const nv=r.dataset.r===my?'':r.dataset.r;m.react={...(m.react||{}),[me]:nv};renderChat();try{CSnd.react()}catch(x){}try{const v=E2()?await E2().reactS(nv,m.id,me):nv;await db.collection('chat').doc(m.id).update({['react.'+me]:v})}catch(x){}return}
   if(a){w.remove();if(a.dataset.a==='reply'){setReply(m);chin.focus()}
    else if(a.dataset.a==='fav'){const on=!(m.fav||{})[me],tv=on?Date.now():0;m.fav={...(m.fav||{}),[me]:tv};renderChat();try{on?CSnd.react():CSnd.tap()}catch(x){}toast(on?'⭐ Favorilere eklendi':'Favorilerden çıkarıldı');try{await db.collection('chat').doc(m.id).update({['fav.'+me]:tv})}catch(x){try{await db.collection('chat').doc(m.id).update({fav:m.fav})}catch(y){}}}
@@ -4223,7 +4278,7 @@ function animateTab(t){const sec=$('#v-'+t);if(!sec)return;
  const items=[...sec.querySelectorAll('.tools,.albh,.month,.card,.sec,.ph,.empty,.pp')].slice(0,16);
  items.forEach(el=>el.classList.remove('pop-in'));requestAnimationFrame(()=>requestAnimationFrame(()=>items.forEach((el,i)=>{el.style.animationDelay=(i*35)+'ms';el.classList.add('pop-in')})));
  setTimeout(()=>items.forEach(el=>{el.classList.remove('pop-in');el.style.animationDelay=''}),1200)}
-scrim.addEventListener('click',e=>{if(e.target===scrim)close()});
+scrim.addEventListener('click',e=>{if(e.target===scrim)close()});hkFastBg(scrim,t=>t===scrim);
 const catChips=sel=>'<div class="chips" style="flex-wrap:wrap" id="fcat">'+CATS.map(c=>'<button type="button" class="chip" data-c="'+c.k+'" aria-pressed="'+(sel===c.k)+'"><i class="dot" style="background:'+c.c+'"></i>'+c.n+'</button>').join('')+'</div>';
 function pick(container,attr){sheet.querySelector(container).addEventListener('click',e=>{const b=e.target.closest('['+attr+']');if(!b)return;sheet.querySelectorAll(container+' ['+attr+']').forEach(x=>x.setAttribute('aria-pressed',x===b))})}
 const val=(container,attr)=>sheet.querySelector(container+' [aria-pressed=true]')?.getAttribute(attr);
@@ -4277,7 +4332,7 @@ async function chFavOpen(){if(needMe()||!db)return;const ov=document.createEleme
  ov.innerHTML='<div class="favp"><div class="favh"><b>⭐ Favori mesajlar</b><button class="x" data-fx aria-label="Kapat">✕</button></div><div class="favl"><div class="favem"><div class="bakr"></div></div></div></div>';
  document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add('on'));
  const shut=()=>{ov.classList.remove('on');setTimeout(()=>ov.remove(),260)};
- ov.onclick=async e=>{if(e.target===ov||e.target.closest('[data-fx]'))return shut();
+ hkFastBg(ov,t=>t===ov);ov.onclick=async e=>{if(e.target===ov||e.target.closest('[data-fx]'))return shut();
   const rm=e.target.closest('[data-frm]');if(rm){e.stopPropagation();const id=rm.dataset.frm,card=rm.closest('.fvi');try{CSnd.tap()}catch(x){}
    const cm=chat.find(x=>x.id===id);if(cm){cm.fav={...(cm.fav||{}),[me]:0};renderChat()}
    card.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX(40px) scale(.96)'}],{duration:220,easing:'ease-in'}).onfinish=()=>{const h=card.offsetHeight;card.style.overflow='hidden';card.animate([{height:h+'px'},{height:'0px',padding:'0',margin:'0',borderWidth:'0'}],{duration:200}).onfinish=()=>{card.remove();if(!ov.querySelector('.fvi'))ov.querySelector('.favl').innerHTML='<div class="favem"><div style="font-size:44px">⭐</div><b>Henüz favori mesaj yok</b><span>Sevdiğin bir mesaja uzun bas ve «⭐ Favori»yi seç</span></div>'}};
@@ -4288,7 +4343,7 @@ async function chFavOpen(){if(needMe()||!db)return;const ov=document.createEleme
  list.sort((a,b)=>(b.fav[me]||0)-(a.fav[me]||0));
  const FL=ov.querySelector('.favl');
  if(!list.length){FL.innerHTML='<div class="favem"><div style="font-size:44px">⭐</div><b>Henüz favori mesaj yok</b><span>Sevdiğin bir mesaja uzun bas ve «⭐ Favori»yi seç</span></div>';return}
- FL.innerHTML=list.map(m=>{const mine=m.by===me,ty=m.vid?'🎥 Video':m.afile?'🎵 '+(m.aname||'Ses dosyası'):m.aud?'🎤 Sesli mesaj · '+fmtDur(m.dur||0):m.stk?'🌟 Çıkartma':m.img&&!m.text?'📷 Fotoğraf':'';
+ FL.innerHTML=list.map(m=>{const mine=m.by===me,ty=m.vid?'🎥 Video':m.afile?'🎵 '+(m.aname||'Ses dosyası'):m.dfile?'📄 '+(m.dname||'Belge'):m.aud?'🎤 Sesli mesaj · '+fmtDur(m.dur||0):m.stk?'🌟 Çıkartma':m.img&&!m.text?'📷 Fotoğraf':'';
   return '<div class="fvi '+(mine?'me':'ot')+'" role="button" data-fid="'+esc(m.id)+'"><button class="favrm" data-frm="'+esc(m.id)+'" aria-label="Favorilerden çıkar"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>Kaldır</button><div class="fh"><b>'+esc(WHO[m.by]||'')+'</b><span>'+new Date(m.t).toLocaleDateString(L,{day:'numeric',month:'short',year:'numeric'})+' · '+hm(m.t)+'</span></div>'+(m.img&&!m.stk?'<img src="'+esc(chTh(m)||m.img)+'" alt="">':'')+'<div class="fx">'+(m.text?esc(m.text):ty)+'</div></div>'}).join('')}
 $('#chfav').onclick=chFavOpen;
 
@@ -5066,7 +5121,7 @@ function paint(){
 function show(block,w){
   blocking=!!block;why=w||'';
   if(!el){el=document.createElement('div');el.id='pw';el.className='pw';document.body.appendChild(el);
-    el.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target===el&&!blocking)hide();return}
+    if(window.hkFastBg)hkFastBg(el,t=>t===el);el.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target===el&&!blocking)hide();return}
       const a=b.dataset.a;
       if(a==='x')hide();
       else if(a==='m'||a==='y'){if(!native()||!RC_KEY){A().toast('Abone olmak için Hikayatna uygulamasını indirin');return}buy(a)}
@@ -5699,7 +5754,13 @@ const SRV=id=>PUSH()+'/vid/'+encodeURIComponent(id);
 let base=null,baseP=null;
 const getBase=()=>base?Promise.resolve(base):baseP||(baseP=PL().Filesystem.getUri({path:FOLD,directory:DIR}).then(r=>(base=String(r.uri).replace(/\/?$/,'/'))).catch(()=>{baseP=null;return null}));
 if(ok())getBase().then(()=>ping());
-const ext=t=>{t=String(t||'').toLowerCase();return /jpe?g/.test(t)?'jpg':/png/.test(t)?'png':/webp/.test(t)?'webp':/quicktime/.test(t)?'mov':/webm/.test(t)?'webm':/ogg|opus/.test(t)?'ogg':/wav/.test(t)?'wav':/mpeg|mp3/.test(t)?'mp3':/^audio\//.test(t)?'m4a':'mp4'};
+/* documents (chat): their own extension; anything else that isn't a photo / video / sound is kept as .bin
+   (the real name travels in the message and Quick Look gets a copy under that name) */
+const DOCX={'application/pdf':'pdf','application/msword':'doc','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'docx',
+ 'application/vnd.ms-excel':'xls','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'xlsx','text/csv':'csv',
+ 'application/vnd.ms-powerpoint':'ppt','application/vnd.openxmlformats-officedocument.presentationml.presentation':'pptx',
+ 'text/plain':'txt','application/rtf':'rtf','application/zip':'zip','application/epub+zip':'epub','application/json':'json'};
+const ext=t=>{t=String(t||'').toLowerCase().split(';')[0].trim();if(DOCX[t])return DOCX[t];if(/^(application|text)\//.test(t))return 'bin';return /jpe?g/.test(t)?'jpg':/png/.test(t)?'png':/webp/.test(t)?'webp':/quicktime/.test(t)?'mov':/webm/.test(t)?'webm':/ogg|opus/.test(t)?'ogg':/wav/.test(t)?'wav':/mpeg|mp3/.test(t)?'mp3':/^audio\//.test(t)?'m4a':'mp4'};
 const typeOf=n=>{const e=String(n).split('.').pop();return {jpg:'image/jpeg',png:'image/png',webp:'image/webp',mov:'video/quicktime',webm:'video/webm',ogg:'audio/ogg',wav:'audio/wav',mp3:'audio/mpeg',m4a:'audio/mp4'}[e]||'video/mp4'};
 const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const s=String(r.result);res(s.slice(s.indexOf(',')+1))};r.onerror=rej;r.readAsDataURL(b)});
 const fileUri=k=>idx[k]&&base?base+idx[k]:null;
@@ -5714,7 +5775,7 @@ async function token(){try{return window.__idToken?await window.__idToken():''}c
 /* chat files are encrypted before they reach the courier (e2e.js); album photos are not part of the chat */
 const E2=()=>window.__e2e||null;
 const encUp=async b=>{const E=E2();return E&&E.ready()?E.blobOut(b):b};
-async function upload(blob,type){const tok=await token();const r=await fetch(PUSH()+'/vid?tmp=1',{method:'POST',headers:{'Authorization':'Bearer '+tok,'content-type':String(type||blob.type||'application/octet-stream').split(';')[0].trim()},body:blob});if(!r.ok)throw new Error(r.status===413?'size':'http');return (await r.json()).id}
+async function upload(blob,type){const tok=await token();const r=await fetch(PUSH()+'/vid?tmp=1',{method:'POST',headers:{'Authorization':'Bearer '+tok,'content-type':(t=>/^(video|audio|image)\//.test(t)?t:'application/octet-stream')(String(type||blob.type||'').split(';')[0].trim().toLowerCase())},body:blob});if(!r.ok)throw new Error(r.status===413?'size':'http');return (await r.json()).id}
 async function done(cid){if(!/^t/.test(cid||''))return;try{const tok=await token();if(!tok)return;
  await fetch(PUSH()+'/vid/done',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({id:cid})})}catch(x){}}
 function mkThumb(blob){return new Promise(res=>{const u=URL.createObjectURL(blob),im=new Image();im.onload=()=>{try{const W=im.naturalWidth,H=im.naturalHeight,m=Math.min(W,H),c=document.createElement('canvas');c.width=c.height=360;c.getContext('2d').drawImage(im,(W-m)/2,(H-m)/2,m,m,0,0,360,360);URL.revokeObjectURL(u);c.toBlob(b=>res(b),'image/jpeg',.72)}catch(x){res(null)}};im.onerror=()=>{URL.revokeObjectURL(u);res(null)};im.src=u})}
@@ -5778,8 +5839,8 @@ window.__hkKeep=function(chat,me){if(!ok()||!Array.isArray(chat))return;lastChat
   else if(ik&&idx[ik]&&!idx['r'+ik]&&!seen['r'+ik]){seen['r'+ik]=1;later(async()=>{const pv=await mkPrev(await blobOf(ik));if(pv)await put('r'+ik,pv,'image/jpeg')})}
   const ak=audK(m);if(ak&&audLoc(m)&&!idx[ak]&&!seen[ak]){seen[ak]=1;later(()=>m.al?ensure(ak,m.aud,m.at||'audio/mp4',mine):(request(ak,m.at||'audio/mp4'),null))}
   if(partnerVault)migOne(m,me);
-  if((m.t||0)<lim)return;const id=m.vid&&m.vid!=='local'?m.vid:m.afile&&m.afile!=='local'?m.afile:null;
-  if(!id||idx[id]||seen[id])return;seen[id]=1;later(()=>ensure(id,id,m.vid?m.vt:m.at,mine))});startReq();oldPass(me)};
+  if((m.t||0)<lim)return;const id=m.vid&&m.vid!=='local'?m.vid:m.afile&&m.afile!=='local'?m.afile:m.dfile&&m.dfile!=='local'?m.dfile:null;
+  if(!id||idx[id]||seen[id])return;seen[id]=1;later(()=>ensure(id,id,m.vid?m.vt:m.afile?m.at:(m.dt||'application/octet-stream'),mine))});startReq();oldPass(me)};
 /* once per launch: find old photos / voice notes anywhere in the chat history (not only the loaded messages) */
 let oldRun=false;
 function oldPass(me){if(oldRun||!partnerVault||!ok())return;let f='';try{f=localStorage.getItem(K+'-old')}catch(x){}if(f==='1')return;oldRun=true;
@@ -6038,7 +6099,7 @@ async function stepOnce(){const db=DB(),me=ME();if(st.dead||!db||!me||!st.dev||!
  if(both&&st.rec&&!(st.mig&&st.mig.done))migrate();if(both&&!filesTried){filesTried=true;setTimeout(ownFiles,20000)}}
 
 /* ---- messages ---- */
-const SF=['text','img','reply','loc','aname','stk'];
+const SF=['text','img','reply','loc','aname','stk','dname','dt'];
 const aadM=m=>'m|'+(m.by||'')+'|'+(m.cid||'');
 const blank=f=>f==='reply'||f==='loc'?null:'';
 /* what goes to Firestore for a new message (m stays as it is for the screen) */
@@ -6170,7 +6231,7 @@ function css(){if(document.getElementById('e2ecss'))return;const s=document.crea
  document.head.appendChild(s)}
 let box=null;
 function sheet(html,wire){css();close();box=document.createElement('div');box.className='e2ev';box.innerHTML='<div class="e2ec" role="dialog" aria-modal="true">'+html+'</div>';
- box.addEventListener('click',e=>{if(e.target===box&&!box._sticky)close()});document.body.appendChild(box);try{wire&&wire(box)}catch(x){log(x)}return box}
+ box.addEventListener('click',e=>{if(e.target===box&&!box._sticky)close()});if(window.hkFastBg)hkFastBg(box,t=>t===box);document.body.appendChild(box);try{wire&&wire(box)}catch(x){log(x)}return box}
 function close(){if(box){try{box.remove()}catch(x){}box=null}}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const toast=t=>{try{A().toast(t)}catch(x){}};

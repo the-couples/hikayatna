@@ -43,7 +43,13 @@ const SRV=id=>PUSH()+'/vid/'+encodeURIComponent(id);
 let base=null,baseP=null;
 const getBase=()=>base?Promise.resolve(base):baseP||(baseP=PL().Filesystem.getUri({path:FOLD,directory:DIR}).then(r=>(base=String(r.uri).replace(/\/?$/,'/'))).catch(()=>{baseP=null;return null}));
 if(ok())getBase().then(()=>ping());
-const ext=t=>{t=String(t||'').toLowerCase();return /jpe?g/.test(t)?'jpg':/png/.test(t)?'png':/webp/.test(t)?'webp':/quicktime/.test(t)?'mov':/webm/.test(t)?'webm':/ogg|opus/.test(t)?'ogg':/wav/.test(t)?'wav':/mpeg|mp3/.test(t)?'mp3':/^audio\//.test(t)?'m4a':'mp4'};
+/* documents (chat): their own extension; anything else that isn't a photo / video / sound is kept as .bin
+   (the real name travels in the message and Quick Look gets a copy under that name) */
+const DOCX={'application/pdf':'pdf','application/msword':'doc','application/vnd.openxmlformats-officedocument.wordprocessingml.document':'docx',
+ 'application/vnd.ms-excel':'xls','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'xlsx','text/csv':'csv',
+ 'application/vnd.ms-powerpoint':'ppt','application/vnd.openxmlformats-officedocument.presentationml.presentation':'pptx',
+ 'text/plain':'txt','application/rtf':'rtf','application/zip':'zip','application/epub+zip':'epub','application/json':'json'};
+const ext=t=>{t=String(t||'').toLowerCase().split(';')[0].trim();if(DOCX[t])return DOCX[t];if(/^(application|text)\//.test(t))return 'bin';return /jpe?g/.test(t)?'jpg':/png/.test(t)?'png':/webp/.test(t)?'webp':/quicktime/.test(t)?'mov':/webm/.test(t)?'webm':/ogg|opus/.test(t)?'ogg':/wav/.test(t)?'wav':/mpeg|mp3/.test(t)?'mp3':/^audio\//.test(t)?'m4a':'mp4'};
 const typeOf=n=>{const e=String(n).split('.').pop();return {jpg:'image/jpeg',png:'image/png',webp:'image/webp',mov:'video/quicktime',webm:'video/webm',ogg:'audio/ogg',wav:'audio/wav',mp3:'audio/mpeg',m4a:'audio/mp4'}[e]||'video/mp4'};
 const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const s=String(r.result);res(s.slice(s.indexOf(',')+1))};r.onerror=rej;r.readAsDataURL(b)});
 const fileUri=k=>idx[k]&&base?base+idx[k]:null;
@@ -58,7 +64,7 @@ async function token(){try{return window.__idToken?await window.__idToken():''}c
 /* chat files are encrypted before they reach the courier (e2e.js); album photos are not part of the chat */
 const E2=()=>window.__e2e||null;
 const encUp=async b=>{const E=E2();return E&&E.ready()?E.blobOut(b):b};
-async function upload(blob,type){const tok=await token();const r=await fetch(PUSH()+'/vid?tmp=1',{method:'POST',headers:{'Authorization':'Bearer '+tok,'content-type':String(type||blob.type||'application/octet-stream').split(';')[0].trim()},body:blob});if(!r.ok)throw new Error(r.status===413?'size':'http');return (await r.json()).id}
+async function upload(blob,type){const tok=await token();const r=await fetch(PUSH()+'/vid?tmp=1',{method:'POST',headers:{'Authorization':'Bearer '+tok,'content-type':(t=>/^(video|audio|image)\//.test(t)?t:'application/octet-stream')(String(type||blob.type||'').split(';')[0].trim().toLowerCase())},body:blob});if(!r.ok)throw new Error(r.status===413?'size':'http');return (await r.json()).id}
 async function done(cid){if(!/^t/.test(cid||''))return;try{const tok=await token();if(!tok)return;
  await fetch(PUSH()+'/vid/done',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({id:cid})})}catch(x){}}
 function mkThumb(blob){return new Promise(res=>{const u=URL.createObjectURL(blob),im=new Image();im.onload=()=>{try{const W=im.naturalWidth,H=im.naturalHeight,m=Math.min(W,H),c=document.createElement('canvas');c.width=c.height=360;c.getContext('2d').drawImage(im,(W-m)/2,(H-m)/2,m,m,0,0,360,360);URL.revokeObjectURL(u);c.toBlob(b=>res(b),'image/jpeg',.72)}catch(x){res(null)}};im.onerror=()=>{URL.revokeObjectURL(u);res(null)};im.src=u})}
@@ -122,8 +128,8 @@ window.__hkKeep=function(chat,me){if(!ok()||!Array.isArray(chat))return;lastChat
   else if(ik&&idx[ik]&&!idx['r'+ik]&&!seen['r'+ik]){seen['r'+ik]=1;later(async()=>{const pv=await mkPrev(await blobOf(ik));if(pv)await put('r'+ik,pv,'image/jpeg')})}
   const ak=audK(m);if(ak&&audLoc(m)&&!idx[ak]&&!seen[ak]){seen[ak]=1;later(()=>m.al?ensure(ak,m.aud,m.at||'audio/mp4',mine):(request(ak,m.at||'audio/mp4'),null))}
   if(partnerVault)migOne(m,me);
-  if((m.t||0)<lim)return;const id=m.vid&&m.vid!=='local'?m.vid:m.afile&&m.afile!=='local'?m.afile:null;
-  if(!id||idx[id]||seen[id])return;seen[id]=1;later(()=>ensure(id,id,m.vid?m.vt:m.at,mine))});startReq();oldPass(me)};
+  if((m.t||0)<lim)return;const id=m.vid&&m.vid!=='local'?m.vid:m.afile&&m.afile!=='local'?m.afile:m.dfile&&m.dfile!=='local'?m.dfile:null;
+  if(!id||idx[id]||seen[id])return;seen[id]=1;later(()=>ensure(id,id,m.vid?m.vt:m.afile?m.at:(m.dt||'application/octet-stream'),mine))});startReq();oldPass(me)};
 /* once per launch: find old photos / voice notes anywhere in the chat history (not only the loaded messages) */
 let oldRun=false;
 function oldPass(me){if(oldRun||!partnerVault||!ok())return;let f='';try{f=localStorage.getItem(K+'-old')}catch(x){}if(f==='1')return;oldRun=true;
