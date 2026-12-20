@@ -27,6 +27,8 @@ final class HKRec: NSObject, WKScriptMessageHandlerWithReply {
     weak var webView: WKWebView?
     /// read on the main thread (HKAudioMode.apply leaves the session alone while true); only set on main
     private(set) var active = false
+    /// main thread: bumps on every start, so a stop that finishes after a newer start leaves the session to the new note
+    private var startSeq = 0
     private let q = DispatchQueue(label: "hk.rec", qos: .userInitiated)
     // ---- only touched on q ----
     private var rec: AVAudioRecorder?
@@ -36,6 +38,9 @@ final class HKRec: NSObject, WKScriptMessageHandlerWithReply {
     private var dead = 0
     private let url = FileManager.default.temporaryDirectory.appendingPathComponent("hkrec.m4a")
     private static let tail: TimeInterval = 0.4
+    /// a stopped note still recording its short tail (q); a new start finishes it at once instead of being lost
+    private var pending: (cancel: Bool, seq: Int, reply: ([String: Any]) -> Void)?
+    private var pendGen = 0
 
     override init() {
         super.init()
@@ -85,18 +90,23 @@ final class HKRec: NSObject, WKScriptMessageHandlerWithReply {
     }
 
     /// main thread
+    /// 2026-12-20 (Hassan: notes sent back to back got lost, the mic button stuck): a start that came while the previous
+    /// note was still recording its tail used to answer "ok" without recording anything, and that note was never sent.
+    /// Now the previous note is finished at once (its own stop gets its sound) and the new one starts right away.
     private func start(_ reply: @escaping ([String: Any]) -> Void) {
-        if active { reply(["ok": true]); return }
         if HKCall.shared.active || HKCallKit.shared.managesAudio { reply(["ok": false, "err": "call"]); return }
         permission { [weak self] ok in
             guard let self = self else { return }
             guard ok else { reply(["ok": false, "err": "denied"]); return }
-            if self.active { reply(["ok": true]); return }
+            self.startSeq += 1
+            let seq = self.startSeq
             self.active = true   // from now on HKAudioMode leaves the session to us
             self.q.async {
+                self.finishPending(keepSession: true)
+                if self.rec != nil { DispatchQueue.main.async { reply(["ok": true]) }; return }   // already recording
                 let res = self.begin()
                 DispatchQueue.main.async {
-                    if (res["ok"] as? Bool) != true { self.active = false; HKAudioMode.apply() }
+                    if (res["ok"] as? Bool) != true && self.startSeq == seq { self.active = false; HKAudioMode.apply() }
                     reply(res)
                 }
             }
@@ -174,23 +184,47 @@ final class HKRec: NSObject, WKScriptMessageHandlerWithReply {
 
     /// main thread
     private func stop(cancel: Bool, _ reply: @escaping ([String: Any]) -> Void) {
-        q.asyncAfter(deadline: .now() + (cancel ? 0 : HKRec.tail)) {
-            let res = self.end(cancel: cancel)
-            DispatchQueue.main.async {
+        let seq = startSeq
+        q.async {
+            self.finishPending(keepSession: true)
+            guard self.rec != nil else {
+                DispatchQueue.main.async {
+                    if self.startSeq == seq { self.active = false; HKAudioMode.apply() }
+                    reply(["ok": false, "err": "not recording"])
+                }
+                return
+            }
+            self.pendGen += 1
+            let g = self.pendGen
+            self.pending = (cancel, seq, reply)
+            if cancel { self.finishPending(keepSession: false); return }
+            self.q.asyncAfter(deadline: .now() + HKRec.tail) { if self.pendGen == g { self.finishPending(keepSession: false) } }
+        }
+    }
+
+    /// q — ends the stopped note and answers its stop. keepSession: a new note starts right now (no switching the audio
+    /// session off and on again in between)
+    private func finishPending(keepSession: Bool) {
+        guard let p = pending else { return }
+        pending = nil
+        pendGen += 1
+        let res = end(cancel: p.cancel, deactivate: !keepSession)
+        DispatchQueue.main.async {
+            if !keepSession && self.startSeq == p.seq {
                 self.active = false
                 HKAudioMode.apply()   // back to how the app was: the user's music comes back, page sounds mix again
-                reply(res)
             }
+            p.reply(res)
         }
     }
 
     /// q
-    private func end(cancel: Bool) -> [String: Any] {
-        guard let r = rec else { cleanup(); return ["ok": false, "err": "not recording"] }
+    private func end(cancel: Bool, deactivate: Bool = true) -> [String: Any] {
+        guard let r = rec else { cleanup(deactivate: deactivate); return ["ok": false, "err": "not recording"] }
         let dur = r.currentTime
         let pk = peak
         r.stop()
-        cleanup()
+        cleanup(deactivate: deactivate)
         defer { try? FileManager.default.removeItem(at: url) }
         if cancel { return ["ok": true, "cancelled": true] }
         // a working microphone never stays at the floor (a quiet room is still around -50 dB)
@@ -201,10 +235,10 @@ final class HKRec: NSObject, WKScriptMessageHandlerWithReply {
     }
 
     /// q
-    private func cleanup() {
+    private func cleanup(deactivate: Bool = true) {
         meter?.cancel(); meter = nil
         rec = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        if deactivate { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
     }
 }
 

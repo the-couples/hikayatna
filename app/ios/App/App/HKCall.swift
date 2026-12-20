@@ -205,6 +205,7 @@ final class HKCall: NSObject {
         dc = pc.dataChannel(forLabel: "hk", configuration: dcc)
         dc?.delegate = self
         dcWasOpen = false
+        aSent = -1; aRecv = -1; aSamp = -1; aStall = 0; aKicks = 0; aLogN = 0
         statsTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
         return true
     }
@@ -436,12 +437,71 @@ final class HKCall: NSObject {
         } else { downSince = nil }
         guard HKCall.appActive else { return }
         q.async { pc.statistics { [weak self] rep in
-            var b = 0
-            for (_, s) in rep.statistics where s.type == "inbound-rtp" && (s.values["kind"] as? String) == "audio" {
-                b += (s.values["bytesReceived"] as? NSNumber)?.intValue ?? 0
+            var b = 0, sent = 0, recv = 0, samp = -1
+            for (_, s) in rep.statistics where (s.values["kind"] as? String) == "audio" {
+                let n = { (k: String) in (s.values[k] as? NSNumber)?.intValue ?? 0 }
+                if s.type == "inbound-rtp" {
+                    b += n("bytesReceived"); recv += n("packetsReceived")
+                    if s.values["totalSamplesReceived"] != nil { samp = max(samp, 0) + n("totalSamplesReceived") }
+                } else if s.type == "outbound-rtp" { sent += n("packetsSent") }
             }
-            DispatchQueue.main.async { self?.event(["t": "ab", "b": b]) }
+            DispatchQueue.main.async { self?.event(["t": "ab", "b": b]); self?.audioCheck(sent: sent, recv: recv, samp: samp) }
         } }
+    }
+
+    // MARK: call audio watchdog
+    // 2026-12-20 (Hassan: "in a video call sometimes there is no sound"; his phone's log showed a call whose audio never
+    // started). Every second while connected: our microphone must be sending packets, and the partner's sound that
+    // arrives must be played (its sample count grows). 3 s stuck -> the call's audio is restarted (at most 5 times).
+    private var aSent = -1, aRecv = -1, aSamp = -1, aStall = 0, aKicks = 0, aLogN = 0
+
+    private func audioCheck(sent: Int, recv: Int, samp: Int) {
+        guard active, pc != nil, state == "connected" else { aSent = -1; aRecv = -1; aSamp = -1; aStall = 0; return }
+        let muted = aTrack.map { !$0.isEnabled } ?? true
+        let sendStuck = !muted && aSent >= 0 && sent <= aSent
+        let playStuck = samp >= 0 && aSamp >= 0 && aRecv >= 0 && recv > aRecv + 10 && samp <= aSamp
+        aSent = sent; aRecv = recv; aSamp = samp
+        aLogN += 1
+        if aLogN % 15 == 1 { CallPip.log("HKRTC audio sent=\(sent) recv=\(recv) samples=\(samp) muted=\(muted)") }
+        aStall = (sendStuck || playStuck) ? aStall + 1 : 0
+        guard aStall >= 3, aKicks < 5 else { return }
+        aStall = 0
+        aKicks += 1
+        kickAudio(sendStuck ? "mic not sending" : "partner sound not playing")
+    }
+
+    /// restart the call's audio: the session active again in the call's category, WebRTC's audio unit stopped and started
+    private func kickAudio(_ why: String) {
+        let ck = ckAudio
+        let ses = AVAudioSession.sharedInstance()
+        CallPip.log("HKRTC audio kick #\(aKicks) (\(why)) ck=\(ck) cat=\(ses.category.rawValue) mode=\(ses.mode.rawValue) in=\(ses.currentRoute.inputs.first?.portType.rawValue ?? "-") other=\(ses.isOtherAudioPlaying)")
+        #if !targetEnvironment(simulator)
+        if ck && !HKCallKit.shared.audioOn { CallPip.log("HKRTC audio kick skipped: CallKit has not given the audio yet"); return }
+        let c = RTCAudioSessionConfiguration.webRTC()
+        c.category = AVAudioSession.Category.playAndRecord.rawValue
+        c.mode = AVAudioSession.Mode.voiceChat.rawValue
+        c.categoryOptions = [.allowBluetooth, .allowBluetoothA2DP]
+        q.async {
+            let r = RTCAudioSession.sharedInstance()
+            r.lockForConfiguration()
+            do { try r.setConfiguration(c) } catch { CallPip.log("HKRTC audio kick config error \(error)") }
+            // straight to AVAudioSession: RTCAudioSession counts its own activations and would skip this if it thinks
+            // the session is still on (something else may have switched it off under it)
+            if !ck { do { try AVAudioSession.sharedInstance().setActive(true) } catch { CallPip.log("HKRTC audio kick activate error \(error)") } }
+            r.unlockForConfiguration()
+            DispatchQueue.main.async {
+                guard self.active else { return }
+                r.useManualAudio = true
+                r.isAudioEnabled = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    guard self.active else { return }
+                    r.isAudioEnabled = true
+                    if !ck { r.useManualAudio = false }
+                    CallPip.log("HKRTC audio restarted")
+                }
+            }
+        }
+        #endif
     }
 
     // MARK: video views
