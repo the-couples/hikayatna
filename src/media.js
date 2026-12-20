@@ -61,7 +61,7 @@ async function put(k,blob,type){if(!ok()||!k||!blob)return;if(idx[k])return;cons
 async function drop(k){if(!idx[k])return;const name=idx[k];delete idx[k];save();try{await PL().Filesystem.deleteFile({path:FOLD+'/'+name,directory:DIR})}catch(x){}}
 const blobOf=async k=>(await fetch(src(k))).blob();
 async function token(){try{return window.__idToken?await window.__idToken():''}catch(x){return ''}}
-/* chat files are encrypted before they reach the courier (e2e.js); album photos are not part of the chat */
+/* chat files and album photos are encrypted before they reach the courier (e2e.js), once the couple's key is on */
 const E2=()=>window.__e2e||null;
 const encUp=async b=>{const E=E2();return E&&E.ready()?E.blobOut(b):b};
 async function upload(blob,type){const tok=await token();const r=await fetch(PUSH()+'/vid?tmp=1',{method:'POST',headers:{'Authorization':'Bearer '+tok,'content-type':(t=>/^(video|audio|image)\//.test(t)?t:'application/octet-stream')(String(type||blob.type||'').split(';')[0].trim().toLowerCase())},body:blob});if(!r.ok)throw new Error(r.status===413?'size':'http');return (await r.json()).id}
@@ -147,7 +147,7 @@ window.__hkAlbum=function(list,me){if(!Array.isArray(list))return;
   if(idx[k]&&idx['q'+p.id]){if(!p['h_'+me]&&!migr[k]){migr[k]=1;DB().doc('photos/'+p.id).set({['h_'+me]:1},{merge:true}).catch(()=>{delete migr[k]})}
    else if(p.h_hassan&&p.h_leen&&!migr['f'+k]){migr['f'+k]=1;later(async()=>{await DB().doc('photos/'+p.id).set({loc:1,thumb:'',cid:''},{merge:true});try{await DB().doc('photoFull/'+p.id).delete()}catch(x){}})}return}
   if(seen[k])return;seen[k]=1;
-  later(async()=>{const s=await DB().doc('photoFull/'+p.id).get();const d=s.exists&&s.data().data;if(!d||!/^data:image\//.test(d))return;
+  later(async()=>{const s=await DB().doc('photoFull/'+p.id).get();let d=s.exists&&s.data().data;if(d&&E2()&&E2().isB(d))d=await E2().dataIn(d);if(!d||!/^data:image\//.test(d))return;
    await put(k,await (await fetch(d)).blob(),'image/jpeg');
    if(/^data:image\//.test(p.thumb||''))await put('q'+p.id,await (await fetch(p.thumb)).blob(),'image/jpeg');else{const th=await mkThumb(await blobOf(k));if(th)await put('q'+p.id,th,'image/jpeg')}})})};
 /* chat meta: remember whether the partner's phone keeps media too, and say that this one does */
@@ -156,7 +156,7 @@ window.__hkMeta=function(cm,me){if(!cm||!me)return;const o=OTHER(me),pv=partnerV
  if(ok()&&!(cm[me]&&cm[me].vault)&&Date.now()-flagT>15000){flagT=Date.now();const db=DB();if(db)db.doc('chatmeta/'+me).set({vault:1},{merge:true}).catch(()=>{})}};
 /* new album photo: keep it here, send it through the courier (only when the partner's phone keeps media too) */
 const canLocal=()=>{try{return ok()&&partnerVault&&localStorage.getItem('hk-vid')==='1'}catch(x){return false}};
-async function addPhoto(id,fullBlob,thumbBlob){await put('p'+id,fullBlob,'image/jpeg');if(thumbBlob)await put('q'+id,thumbBlob,'image/jpeg');return upload(fullBlob,'image/jpeg')}
+async function addPhoto(id,fullBlob,thumbBlob){await put('p'+id,fullBlob,'image/jpeg');if(thumbBlob)await put('q'+id,thumbBlob,'image/jpeg');return upload(await encUp(fullBlob),'image/jpeg')}
 /* requests between the two phones */
 let reqOn=false;const giving={};
 function startReq(){const db=DB(),me=ME();if(reqOn||!ok()||!db||!me)return;reqOn=true;
@@ -165,7 +165,7 @@ async function onReq(k,d){const db=DB(),me=ME();if(!d||!db||!me)return;
  if(d.dev===DEV){if(idx[k]){db.doc('mediareq/'+k).delete().catch(()=>{});return}
   if(d.cid){const p=await ensure(k,d.cid,d.type,false,true);if(p)db.doc('mediareq/'+k).delete().catch(()=>{});else if(gone[d.cid])db.doc('mediareq/'+k).set({need:me,dev:DEV,t:Date.now(),type:d.type||'',cid:''}).catch(()=>{})}
   return}
- if(d.need&&!d.cid&&idx[k]&&!giving[k]){giving[k]=1;try{const b0=await blobOf(k),b=/^[pq]/.test(k)?b0:await encUp(b0);const cid=await upload(b,d.type||typeOf(idx[k]));await db.doc('mediareq/'+k).set({...d,cid,from:me,gt:Date.now()})}catch(x){}delete giving[k]}}
+ if(d.need&&!d.cid&&idx[k]&&!giving[k]){giving[k]=1;try{const b0=await blobOf(k),b=await encUp(b0);const cid=await upload(b,d.type||typeOf(idx[k]));await db.doc('mediareq/'+k).set({...d,cid,from:me,gt:Date.now()})}catch(x){}delete giving[k]}}
 /* playback failed: tell the user only when the file really is gone */
 function miss(k){if(!k||idx[k])return;fetch(SRV(k),{method:'HEAD'}).then(r=>{if(r.status===404){toast(T.miss);request(k,'')}}).catch(()=>{})}
 async function dataUrl(k){const b=await blobOf(k);return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result));r.onerror=rej;r.readAsDataURL(b)})}

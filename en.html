@@ -1597,6 +1597,43 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const pd=s=>{const [y,m,d]=String(s||today()).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
 const heart='<svg><use href="#h"/></svg>';
 let events=[],calM=null,selDay=null,photos=[],albF='all',vList=[],vIdx=-1;
+/* ---- album end-to-end encryption (2026-12-20) ----
+   With the chat key (e2e.js, on once both partners have the new version) the server keeps only locked copies:
+   - photo + thumbnail in Firestore (web, or a partner without the phone's photo vault): photoFull.data / photos.thumb
+     -> Firestore Bytes ("HKE1"); the courier copy between phones (media.js) -> encrypted blob;
+   - caption -> 'hke1:' string bound to its photo (AAD 'pc|'+id).
+   The phones' own copies stay plain (the users' own files). Read side: phFeed()/phOpen() below, before anything draws.
+   Photos saved before: locked once by phLock() (a few at a time, at most PH_DAY a day per phone). */
+let phRaw={},phLast=null,phSeq=0,phLockRun=false;const phMemo=new Map(),capMemo=new Map(),PH_DAY=300;
+const phE=()=>{const E=E2();return E&&E.ready()?E:null};
+async function phCapOut(id,c){const E=phE();return E&&c?await E.sealS(c,'pc|'+id):c}
+async function phDataOut(d){const E=phE();return E&&typeof d==='string'&&d?await E.dataOut(d):d}
+async function phDataIn(v){const E=E2();return E&&v&&E.isB(v)?await E.dataIn(v):v}
+/* decrypts thumbnails / captions of a snapshot in place; true = nothing left locked */
+function phSync(L){const E=E2();if(!E)return true;let all=true;for(const p of L){
+  if(E.isB(p.thumb)){const m=phMemo.get(p.id);if(m!=null)p.thumb=m;else all=false}
+  if(E.isS(p.caption)){const m=capMemo.get(p.caption);if(m!=null)p.caption=m;else all=false}}return all}
+async function phOpen(L){const E=E2();if(!E)return;try{await E.load()}catch(x){}for(const p of L){
+  if(E.isB(p.thumb))try{const d=await E.dataIn(p.thumb);phMemo.set(p.id,d);p.thumb=d}catch(x){p.thumb=''}
+  if(E.isS(p.caption)){const k=p.caption;try{const c=await E.openS(k,'pc|'+p.id);capMemo.set(k,c);p.caption=c}catch(x){p.caption=''}}}}
+function phFeed(){if(!phLast)return;const L=phLast.map(p=>({...p})),my=++phSeq;
+ const go=()=>{if(my!==phSeq)return;photos=L;try{window.__hkAlbum&&window.__hkAlbum(photos,me)}catch(x){}renderAlbum();if(vIdx>-1)showV();setTimeout(phLock,4000)};
+ if(phSync(L))go();else phOpen(L).then(go,go)}
+/* photos saved before the album was encrypted: lock them on the server, a few at a time (never during a scroll) */
+async function phLock(){const E=phE();if(phLockRun||!E||!db||!phLast)return;let n=0,k='hk-phlock-'+(E.kid()||'');
+ try{const o=JSON.parse(localStorage.getItem(k)||'{}');n=o.d===today()?o.n||0:0}catch(x){}
+ const todo=phLast.filter(p=>(typeof p.thumb==='string'&&/^data:image\//.test(p.thumb))||(typeof p.caption==='string'&&p.caption&&!E.isS(p.caption))||(!p.loc&&!p.lk));
+ if(!todo.length||n>=PH_DAY)return;phLockRun=true;
+ try{for(const p of todo){if(n>=PH_DAY||!phE())break;const ch={};
+   if(!p.loc){const f=await db.doc('photoFull/'+p.id).get();const d=f.exists&&f.data().data;
+    if(typeof d==='string'&&/^data:image\//.test(d)){await db.doc('photoFull/'+p.id).set({data:await E.dataOut(d)});n++}
+    ch.lk=1}
+   if(typeof p.thumb==='string'&&/^data:image\//.test(p.thumb))ch.thumb=await E.dataOut(p.thumb);
+   if(typeof p.caption==='string'&&p.caption&&!E.isS(p.caption))ch.caption=await E.sealS(p.caption,'pc|'+p.id);
+   await db.collection('photos').doc(p.id).set(ch,{merge:true});n++;
+   try{localStorage.setItem(k,JSON.stringify({d:today(),n}))}catch(x){}
+   await new Promise(r=>setTimeout(r,180))}}
+ catch(x){console.warn('phLock',x)}finally{phLockRun=false}}
 let db=null,moments=[],plans=[],weights=[],notes=[],points=[],noteView='open',settings={},me='',tab='home',filter='all',q='',canWrite=true;
 let people=null,profiles={},askedWho=false,profilesLoaded=false,letters=[],sumM=null;
 const weekKey=d=>{const t=new Date(d);t.setHours(0,0,0,0);t.setDate(t.getDate()-((t.getDay()+1)%7));return t.getTime()};
@@ -2176,7 +2213,7 @@ let chLimit=120,chUnsub=null,chStick=true,chNew=0,chKeep=0;
 const E2=()=>window.__e2e||null;let chDecSeq=0;
 const e2Aud=v=>E2()?E2().audIn(v):Promise.resolve(v.join('')),e2Data=v=>E2()&&v?E2().dataIn(v):Promise.resolve(v);
 let chMetaRaw=null,chMetaFeed=null;
-window.__hkChatRedraw=()=>{try{if(db&&chUnsub)subChat()}catch(x){}try{stkFeed();chMetaFeed&&chMetaFeed();e2eTidy()}catch(x){}};
+window.__hkChatRedraw=()=>{try{if(db&&chUnsub)subChat()}catch(x){}try{stkFeed();chMetaFeed&&chMetaFeed();e2eTidy()}catch(x){}try{phFeed&&phFeed()}catch(x){}};
 function subChat(){if(!db)return;try{chUnsub&&chUnsub()}catch(x){}let q=db.collection('chat');if(q.orderBy){q=q.orderBy('t');if(q.limitToLast)q=q.limitToLast(chLimit)}
  chUnsub=q.onSnapshot(sn=>{const docs=sn.docs.map(d=>({...d.data(),id:d.id,_p:d.pending?1:0})),E=E2(),my=++chDecSeq;
   if(E&&E.need(docs))E.inn(docs).then(()=>{if(my===chDecSeq)onChat(docs)},()=>{if(my===chDecSeq)onChat(docs)});else onChat(docs)},()=>{})}
@@ -3750,7 +3787,7 @@ $('#dvclr').onclick=()=>{if(!dStrokes.length)return;toast('The canvas will be cl
 $('#dvsave').onclick=async()=>{if(!dStrokes.length){toast('Draw something first 😄');return}
  const W=1080,H=Math.round(W*dH/dW),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);dStrokes.forEach(st=>dPath(g,st,W));
  const full=c.toDataURL('image/jpeg',.85);const t=document.createElement('canvas');t.width=t.height=360;const tg=t.getContext('2d'),m=Math.min(W,H);tg.fillStyle='#fff';tg.fillRect(0,0,360,360);tg.drawImage(c,(W-m)/2,(H-m)/2,m,m,0,0,360,360);const thumb=t.toDataURL('image/jpeg',.75);
- await write(async()=>{const ref=db.collection('photos').doc();await db.doc('photoFull/'+ref.id).set({data:full});await ref.set({thumb,caption:'Our drawing together 🎨',date:today(),fav:false,by:me||'',createdAt:Date.now()})},'Drawing saved to our album 📸')};
+ await write(async()=>{const ref=db.collection('photos').doc();await db.doc('photoFull/'+ref.id).set({data:await phDataOut(full)});await ref.set({thumb:await phDataOut(thumb),caption:await phCapOut(ref.id,'Our drawing together 🎨'),date:today(),fav:false,by:me||'',createdAt:Date.now(),...(phE()?{lk:1}:{})})},'Drawing saved to our album 📸')};
 
 /* touch */
 const tva=$('#tva'),tgMe=$('#tgMe'),tgOt=$('#tgOt');let myT={x:.5,y:.5,down:false},lastSend=0,sendT=0,hb=0,meets=0,meetCool=0,rafT=0;
@@ -4098,8 +4135,8 @@ async function uploadPhotos(files){
    const ref=db.collection('photos').doc();const d=new Date(f.lastModified||Date.now());
    if(window.__hkMedia&&window.__hkMedia.canLocal()){let cid='';try{cid=await window.__hkMedia.addPhoto(ref.id,await (await fetch(full)).blob(),await (await fetch(thumb)).blob())}catch(x){cid=''}
     if(cid){await ref.set({loc:1,cid,thumb:'',caption:'',date:iso(d),fav:false,by:me||'',createdAt:Date.now()});ok++;continue}}
-   await db.doc('photoFull/'+ref.id).set({data:full});
-   await ref.set({thumb,caption:'',date:iso(d),fav:false,by:me||'',createdAt:Date.now()});ok++}
+   await db.doc('photoFull/'+ref.id).set({data:await phDataOut(full)});
+   await ref.set({thumb:await phDataOut(thumb),caption:'',date:iso(d),fav:false,by:me||'',createdAt:Date.now(),...(phE()?{lk:1}:{})});ok++}
   catch(e){bad++;if(e&&e.code==='permission-denied')break}
  }
  toast(ok?('Added '+ok+(ok===1?' photo':' photos')+(bad?' · '+bad+' failed':'')):'Could not upload photos, try again');
@@ -4107,7 +4144,7 @@ async function uploadPhotos(files){
 const full={};
 const dataToFile=(d,name)=>{const b=atob(d.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new File([u],name,{type:'image/jpeg'})};
 const photoName=(p,i)=>'hikayatna-'+(p.date||today())+(i!=null?'-'+(i+1):'')+'.jpg';
-async function fullOf(p){if(full[p.id])return full[p.id];const H=window.__hkMedia;if(H&&H.has('p'+p.id)){try{const d=await H.dataUrl('p'+p.id);if(d){full[p.id]=d;return d}}catch(x){}}try{const s=await db.doc('photoFull/'+p.id).get();const d=s.exists&&s.data().data;if(okImg(d)){full[p.id]=d;return d}}catch(x){}return okImg(p.thumb)?p.thumb:null}
+async function fullOf(p){if(full[p.id])return full[p.id];const H=window.__hkMedia;if(H&&H.has('p'+p.id)){try{const d=await H.dataUrl('p'+p.id);if(d){full[p.id]=d;return d}}catch(x){}}try{const s=await db.doc('photoFull/'+p.id).get();const d=s.exists&&await phDataIn(s.data().data);if(okImg(d)){full[p.id]=d;return d}}catch(x){}return okImg(p.thumb)?p.thumb:null}
 function saveFiles(files){
  try{if(navigator.canShare&&navigator.canShare({files})){return navigator.share({files}).then(()=>true).catch(x=>{if(x&&x.name!=='AbortError')fallbackDl(files);return false})}}catch(x){}
  fallbackDl(files);return Promise.resolve(true)}
@@ -4131,7 +4168,7 @@ async function showV(){window.__vzReset&&window.__vzReset();
  $('#vc').textContent=p.caption||'';
  $('#vm').textContent=pd(p.date).toLocaleDateString(L,{day:'numeric',month:'long',year:'numeric'})+(p.by?(G[p.by]==='f'?' · added by ':' · added by ')+(WHO[p.by]||''):'')+' · '+(vIdx+1)+' of '+vList.length;
  $('#vfav').classList.toggle('on',!!p.fav);$('#vp').hidden=vIdx<=0;$('#vn').hidden=vIdx>=vList.length-1;
- if(!full[p.id]&&!p.loc){try{const s=await db.doc('photoFull/'+p.id).get();const d=s.exists&&s.data().data;if(okImg(d)){full[p.id]=d;if(vList[vIdx]&&vList[vIdx].id===p.id)vi.src=d}}catch(e){}}
+ if(!full[p.id]&&!p.loc){try{const s=await db.doc('photoFull/'+p.id).get();const d=s.exists&&await phDataIn(s.data().data);if(okImg(d)){full[p.id]=d;if(vList[vIdx]&&vList[vIdx].id===p.id)vi.src=d}}catch(e){}}
 }
 function stepV(n){const j=vIdx+n;if(j<0||j>=vList.length)return;vIdx=j;const vi=$('#vi');vi.classList.remove('swap');void vi.offsetWidth;vi.classList.add('swap');showV()}
 addEventListener('hkmedia',()=>{try{window.__hkAlbum&&window.__hkAlbum(photos,me)}catch(x){}renderAlbum();if(vIdx>-1)showV()});
@@ -4144,13 +4181,15 @@ $('#vx').onclick=closeV;$('#vp').onclick=()=>stepV(-1);$('#vn').onclick=()=>step
 $('#vfav').onclick=()=>{const p=vList[vIdx];if(!p)return;const cur=photos.find(x=>x.id===p.id);write(()=>db.collection('photos').doc(p.id).update({fav:!(cur&&cur.fav)}))};
 $('#ved').onclick=()=>{const p=photos.find(x=>x.id===(vList[vIdx]||{}).id);if(!p)return;
  open('<h2>About this photo</h2><form id="phf"><label class="l" for="ph-c">Caption</label><input class="in" id="ph-c" maxlength="200" placeholder="Where were we, what was the occasion…" value="'+esc(p.caption||'')+'"><label class="l" for="ph-d">Date</label><input class="in" id="ph-d" type="date" value="'+esc(p.date||today())+'"><div class="acts"><button class="btn pri" type="submit">Save</button></div></form>');
- $('#phf').addEventListener('submit',async e=>{e.preventDefault();close();await write(()=>db.collection('photos').doc(p.id).update({caption:$('#ph-c').value.trim(),date:$('#ph-d').value||p.date}),'Saved');vList=albList();vIdx=Math.max(0,vList.findIndex(x=>x.id===p.id));showV()})};
+ $('#phf').addEventListener('submit',async e=>{e.preventDefault();close();const cap=$('#ph-c').value.trim(),dt=$('#ph-d').value||p.date;await write(async()=>db.collection('photos').doc(p.id).update({caption:await phCapOut(p.id,cap),date:dt}),'Saved');vList=albList();vIdx=Math.max(0,vList.findIndex(x=>x.id===p.id));showV()})};
 $('#vdl').onclick=downloadOne;
 $('#albdl').onclick=downloadAll;
 $('#vdel').onclick=()=>{const p=photos.find(x=>x.id===(vList[vIdx]||{}).id);if(!p)return;
  open('<h2>Delete this photo?</h2><p class="hint">It will be deleted for both of you. The original stays in your phone gallery.</p><div class="acts"><button class="btn" id="dn">No</button><button class="btn pri" id="dy">Yes, delete</button></div>');
- $('#dn').onclick=close;$('#dy').onclick=async()=>{close();const copy={...p};delete copy.id;let fd=full[p.id];
-  if(!fd){try{const s=await db.doc('photoFull/'+p.id).get();fd=s.exists?s.data().data:null}catch(e){}}
+ $('#dn').onclick=close;$('#dy').onclick=async()=>{close();
+  /* undo puts back what the server had (still locked), not the unlocked copy shown here */
+  const copy={...(phRaw[p.id]||p)};delete copy.id;let fd=null;
+  try{const s=await db.doc('photoFull/'+p.id).get();fd=s.exists?s.data().data:null}catch(e){}if(!fd&&full[p.id]&&!p.loc)fd=await phDataOut(full[p.id]);
   await write(()=>db.collection('photos').doc(p.id).delete());try{await db.doc('photoFull/'+p.id).delete()}catch(e){}
   vList=vList.filter(x=>x.id!==p.id);if(vIdx>=vList.length)vIdx=vList.length-1;vIdx<0?closeV():showV();
   setTimeout(()=>{const H=window.__hkMedia;if(H&&!photos.find(x=>x.id===p.id)){H.drop('p'+p.id);H.drop('q'+p.id)}},15000);
@@ -4520,6 +4559,9 @@ async function backup(){
  if(!db)return;toast('Preparing backup…');
  const out={app:'hikayatna',version:1,exportedAt:new Date().toISOString(),by:me,data:{}};
  for(const c of ['moments','plans','weights','notes','points','events','photos','photoFull','letters','profiles']){try{const r=await db.collection(c).get();out.data[c]=r.docs.map(d=>({id:d.id,...d.data()}))}catch(x){}}
+ /* the backup is the couple's own file: album photos and captions go in unlocked */
+ try{if(out.data.photos){await phOpen(out.data.photos);out.data.photos.forEach(p=>{if(p.thumb&&typeof p.thumb!=='string')p.thumb=''})}
+  for(const f of out.data.photoFull||[])try{f.data=await phDataIn(f.data);if(typeof f.data!=='string')f.data=''}catch(x){f.data=''}}catch(x){}
  out.data.meta={};for(const k of ['settings','people']){try{const r=await db.doc('meta/'+k).get();if(r.exists)out.data.meta[k]=r.data()}catch(x){}}
  out.data.letterBody=[];for(const l of letters){try{const r=await db.doc('letterBody/'+l.id).get();if(r.exists)out.data.letterBody.push({id:l.id,...r.data()})}catch(x){}}
  const name='backup-'+today()+'.json',blob=new Blob([JSON.stringify(out)],{type:'application/json'});
@@ -4826,7 +4868,7 @@ render();
  const err=()=>{clearTimeout(timer);banner('Connection lost. Close and reopen the app.')};
  let firstAnim=true;db.collection('moments').onSnapshot(s=>{moments=s.docs.map(d=>({...d.data(),id:d.id}));queueFeed();done(s);try{render()}catch(x){console.error(x)}if(firstAnim&&!s.metadata.fromCache){firstAnim=false;animateTab(tab)}},err);
  db.collection('plans').onSnapshot(s=>{plans=s.docs.map(d=>({...d.data(),id:d.id}));done(s);renderPlans();renderStats()},err);
- db.collection('photos').onSnapshot(s=>{photos=s.docs.map(d=>({...d.data(),id:d.id}));try{window.__hkAlbum&&window.__hkAlbum(photos,me)}catch(x){}renderAlbum();if(vIdx>-1)showV()},err);
+ db.collection('photos').onSnapshot(s=>{phLast=s.docs.map(d=>({...d.data(),id:d.id}));phRaw={};phLast.forEach(p=>phRaw[p.id]=p);phFeed()},err);
  db.collection('events').onSnapshot(s=>{events=s.docs.map(d=>({...d.data(),id:d.id}));renderCal()},err);
  db.doc('wyr/current').onSnapshot(s=>{wyr=s.exists?{...s.data()}:null;wyrMaybeLog();renderGames()},err);
  db.collection('wyrlog').onSnapshot(s=>{wyrLog=s.docs.map(d=>({...d.data(),id:d.id}));renderGames()},err);
@@ -5888,7 +5930,7 @@ async function put(k,blob,type){if(!ok()||!k||!blob)return;if(idx[k])return;cons
 async function drop(k){if(!idx[k])return;const name=idx[k];delete idx[k];save();try{await PL().Filesystem.deleteFile({path:FOLD+'/'+name,directory:DIR})}catch(x){}}
 const blobOf=async k=>(await fetch(src(k))).blob();
 async function token(){try{return window.__idToken?await window.__idToken():''}catch(x){return ''}}
-/* chat files are encrypted before they reach the courier (e2e.js); album photos are not part of the chat */
+/* chat files and album photos are encrypted before they reach the courier (e2e.js), once the couple's key is on */
 const E2=()=>window.__e2e||null;
 const encUp=async b=>{const E=E2();return E&&E.ready()?E.blobOut(b):b};
 async function upload(blob,type){const tok=await token();const r=await fetch(PUSH()+'/vid?tmp=1',{method:'POST',headers:{'Authorization':'Bearer '+tok,'content-type':(t=>/^(video|audio|image)\//.test(t)?t:'application/octet-stream')(String(type||blob.type||'').split(';')[0].trim().toLowerCase())},body:blob});if(!r.ok)throw new Error(r.status===413?'size':'http');return (await r.json()).id}
@@ -5974,7 +6016,7 @@ window.__hkAlbum=function(list,me){if(!Array.isArray(list))return;
   if(idx[k]&&idx['q'+p.id]){if(!p['h_'+me]&&!migr[k]){migr[k]=1;DB().doc('photos/'+p.id).set({['h_'+me]:1},{merge:true}).catch(()=>{delete migr[k]})}
    else if(p.h_hassan&&p.h_leen&&!migr['f'+k]){migr['f'+k]=1;later(async()=>{await DB().doc('photos/'+p.id).set({loc:1,thumb:'',cid:''},{merge:true});try{await DB().doc('photoFull/'+p.id).delete()}catch(x){}})}return}
   if(seen[k])return;seen[k]=1;
-  later(async()=>{const s=await DB().doc('photoFull/'+p.id).get();const d=s.exists&&s.data().data;if(!d||!/^data:image\//.test(d))return;
+  later(async()=>{const s=await DB().doc('photoFull/'+p.id).get();let d=s.exists&&s.data().data;if(d&&E2()&&E2().isB(d))d=await E2().dataIn(d);if(!d||!/^data:image\//.test(d))return;
    await put(k,await (await fetch(d)).blob(),'image/jpeg');
    if(/^data:image\//.test(p.thumb||''))await put('q'+p.id,await (await fetch(p.thumb)).blob(),'image/jpeg');else{const th=await mkThumb(await blobOf(k));if(th)await put('q'+p.id,th,'image/jpeg')}})})};
 /* chat meta: remember whether the partner's phone keeps media too, and say that this one does */
@@ -5983,7 +6025,7 @@ window.__hkMeta=function(cm,me){if(!cm||!me)return;const o=OTHER(me),pv=partnerV
  if(ok()&&!(cm[me]&&cm[me].vault)&&Date.now()-flagT>15000){flagT=Date.now();const db=DB();if(db)db.doc('chatmeta/'+me).set({vault:1},{merge:true}).catch(()=>{})}};
 /* new album photo: keep it here, send it through the courier (only when the partner's phone keeps media too) */
 const canLocal=()=>{try{return ok()&&partnerVault&&localStorage.getItem('hk-vid')==='1'}catch(x){return false}};
-async function addPhoto(id,fullBlob,thumbBlob){await put('p'+id,fullBlob,'image/jpeg');if(thumbBlob)await put('q'+id,thumbBlob,'image/jpeg');return upload(fullBlob,'image/jpeg')}
+async function addPhoto(id,fullBlob,thumbBlob){await put('p'+id,fullBlob,'image/jpeg');if(thumbBlob)await put('q'+id,thumbBlob,'image/jpeg');return upload(await encUp(fullBlob),'image/jpeg')}
 /* requests between the two phones */
 let reqOn=false;const giving={};
 function startReq(){const db=DB(),me=ME();if(reqOn||!ok()||!db||!me)return;reqOn=true;
@@ -5992,7 +6034,7 @@ async function onReq(k,d){const db=DB(),me=ME();if(!d||!db||!me)return;
  if(d.dev===DEV){if(idx[k]){db.doc('mediareq/'+k).delete().catch(()=>{});return}
   if(d.cid){const p=await ensure(k,d.cid,d.type,false,true);if(p)db.doc('mediareq/'+k).delete().catch(()=>{});else if(gone[d.cid])db.doc('mediareq/'+k).set({need:me,dev:DEV,t:Date.now(),type:d.type||'',cid:''}).catch(()=>{})}
   return}
- if(d.need&&!d.cid&&idx[k]&&!giving[k]){giving[k]=1;try{const b0=await blobOf(k),b=/^[pq]/.test(k)?b0:await encUp(b0);const cid=await upload(b,d.type||typeOf(idx[k]));await db.doc('mediareq/'+k).set({...d,cid,from:me,gt:Date.now()})}catch(x){}delete giving[k]}}
+ if(d.need&&!d.cid&&idx[k]&&!giving[k]){giving[k]=1;try{const b0=await blobOf(k),b=await encUp(b0);const cid=await upload(b,d.type||typeOf(idx[k]));await db.doc('mediareq/'+k).set({...d,cid,from:me,gt:Date.now()})}catch(x){}delete giving[k]}}
 /* playback failed: tell the user only when the file really is gone */
 function miss(k){if(!k||idx[k])return;fetch(SRV(k),{method:'HEAD'}).then(r=>{if(r.status===404){toast(T.miss);request(k,'')}}).catch(()=>{})}
 async function dataUrl(k){const b=await blobOf(k);return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result));r.onerror=rej;r.readAsDataURL(b)})}
@@ -6621,7 +6663,8 @@ addEventListener('pagehide',e=>{if(e.persisted){try{terminate(fs)}catch(x){}}});
    but a write made before Firestore knows the account would be kept for "no account" and never sent: writes wait */
 let authOk=null;const authed=new Promise(r=>authOk=r);window.__hkAuthed=authed;
 const wd=s=>({id:s.id,exists:s.exists(),data:()=>s.data(),metadata:s.metadata});
-const mkDoc=r=>({id:r.id,get:()=>getDoc(r).then(wd),set:d=>authed.then(()=>setDoc(r,d)),update:d=>authed.then(()=>updateDoc(r,d)),delete:()=>authed.then(()=>deleteDoc(r)),onSnapshot:(n,e)=>onSnapshot(r,{includeMetadataChanges:true},s=>n(wd(s)),e)});
+/* set(d,{merge:true}) must keep the record's other fields (the options were dropped before: a merge wiped the rest) */
+const mkDoc=r=>({id:r.id,get:()=>getDoc(r).then(wd),set:(d,o)=>authed.then(()=>o?setDoc(r,d,o):setDoc(r,d)),update:d=>authed.then(()=>updateDoc(r,d)),delete:()=>authed.then(()=>deleteDoc(r)),onSnapshot:(n,e)=>onSnapshot(r,{includeMetadataChanges:true},s=>n(wd(s)),e)});
 const mkCol=(r,q)=>({get:()=>getDocs(q||r).then(s=>({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()}))})),doc:id=>mkDoc(id?doc(r,id):doc(r)),add:d=>authed.then(()=>addDoc(r,d)),orderBy:(f,dir)=>mkCol(r,query(q||r,orderBy(f,dir||'asc'))),limitToLast:n=>mkCol(r,query(q||r,limitToLast(n))),where:(f,o,v)=>mkCol(r,query(q||r,where(f,o,v))),
  onSnapshot:(n,e)=>onSnapshot(q||r,{includeMetadataChanges:true},s=>n({docs:s.docs.map(d=>({id:d.id,data:()=>d.data(),pending:d.metadata.hasPendingWrites})),metadata:s.metadata}),e)});
 const db={uid:null,base:'',collection:p=>mkCol(collection(fs,db.base+p)),doc:p=>mkDoc(doc(fs,db.base+p))};window.__rootCol=p=>mkCol(collection(fs,p));window.__rootDoc=p=>mkDoc(doc(fs,p));
