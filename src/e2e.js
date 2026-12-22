@@ -86,6 +86,17 @@ const nat=(op,a)=>NB?Promise.resolve().then(()=>NB.postMessage(Object.assign({op
 
 const st={dev:null,ring:{},keys:new Map(),cur:'',meta:null,rec:null,mig:null,devs:{},grants:{},cid:'',me:'',unsub:null,on:false,loaded:false,migRun:false,migN:0};
 let loadP=null;
+/* What this phone knows about each couple's chat: the key id once encryption is on, '0' when the server said it is off.
+   2026-12-22: right after opening the app, before the first answer about e2e/ had arrived, "on" was still false and a
+   message sent in that moment went out unencrypted. Now the last known state counts from the first instant, and without
+   any knowledge the message waits for the answer (gate) */
+const onK=c=>'hk-e2e-on-'+c,onGet=c=>{try{return localStorage.getItem(onK(c))||''}catch(x){return ''}},onSet=(c,v)=>{try{if(onGet(c)!==v)localStorage.setItem(onK(c),v)}catch(x){}};
+const noKey=()=>Object.assign(new Error(T.nokey),{e2e:1});
+async function gate(){if(st.dead||!CID())return;if(!st.cid)begin();if(!loadP)load();await loadP;const kn=onGet(st.cid);
+ if(!st.on&&!st.seen&&st.first)await Promise.race([st.first,new Promise(r=>setTimeout(r,kn==='0'?2500:9000))]);
+ if(!st.on&&!st.seen&&kn!=='0'&&st.first)throw noKey()}
+/* the key everything is sealed with, or an error: once the chat is encrypted nothing leaves in the clear */
+async function sealReady(){await gate();if(!st.on)return false;if(!st.keys.has(st.cur))throw noKey();return true}
 async function devInit(){let d=null;try{d=await IDB.get('dev')}catch(x){}
  if(!d||!d.id||!d.priv||!d.pub){const kp=await S.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);d={id:rid(12),priv:kp.privateKey,pub:b64(await S.exportKey('raw',kp.publicKey)),t:Date.now()};await IDB.put('dev',d)}
  return d}
@@ -147,11 +158,14 @@ async function recUse(code){const r=st.rec;if(!r||codeNorm(code).length!==24)ret
 /* ---- the couple's state: one listener on e2e/, then step() decides what this device should do ---- */
 let stepBusy=false,stepAgain=false,kickT=0;
 function kick(){clearTimeout(kickT);kickT=setTimeout(step,60)}
-function onDocs(docs){const devs={},grants={};let meta=null,rec=null,mig=null;
+function onDocs(docs,srv){const devs={},grants={};let meta=null,rec=null,mig=null;
  docs.forEach(d=>{const id=d.id||'';if(id.startsWith('dev_'))devs[id.slice(4)]={...d,id:id.slice(4)};else if(id.startsWith('g_'))grants[id.slice(2)]=d;
   else if(id==='meta')meta=d;else if(id==='rec')rec=d;else if(id==='mig')mig=d});
  st.devs=devs;st.grants=grants;st.meta=meta&&meta.kid?meta:null;st.rec=rec&&rec.kid?rec:null;st.mig=mig;
- if(st.meta)st.cur=st.meta.kid;const was=st.on;st.on=!!st.meta;if(st.on!==was)redraw();kick()}
+ if(st.meta)st.cur=st.meta.kid;const was=st.on;
+ /* the phone's own copy may not have the record yet: only the server can say that encryption is off */
+ if(st.meta||srv){st.on=!!st.meta;st.seen=true;onSet(st.cid,st.meta?st.meta.kid:'0');st.firstOk&&st.firstOk()}
+ if(st.on!==was)redraw();kick()}
 async function step(){if(stepBusy){stepAgain=true;return}stepBusy=true;
  try{do{stepAgain=false;await stepOnce()}while(stepAgain)}catch(x){log('step',x)}finally{stepBusy=false}}
 async function stepOnce(){const db=DB(),me=ME();if(st.dead||!db||!me||!st.dev||!st.cid)return;
@@ -160,7 +174,7 @@ async function stepOnce(){const db=DB(),me=ME();if(st.dead||!db||!me||!st.dev||!
  if(!mine||mine.pub!==st.dev.pub||mine.role!==me||String(mine.has||'')!==has.join(',')){
   await db.doc('e2e/dev_'+st.dev.id).set({pub:st.dev.pub,role:me,plat:NB?'ios':window.__NATIVE?'app':'web',t:Date.now(),has:has.join(','),v:1});return}
  /* 2. no chat key yet: the first device that sees both partners on a new version makes it */
- if(!st.meta){const roles=new Set(Object.values(st.devs).map(d=>d.role));if(!ROLES.every(r=>roles.has(r)))return;
+ if(!st.meta){if(!st.seen)return;const roles=new Set(Object.values(st.devs).map(d=>d.role));if(!ROLES.every(r=>roles.has(r)))return;
   if(!window.__e2eCreate)return;
   const kid='k'+rid(8),raw=rnd(32);await addKey(kid,raw,st.cid);
   const given=[];for(const d of Object.values(st.devs))if(d.id!==st.dev.id&&ROLES.includes(d.role)&&d.pub)try{await giveTo(d,kid);given.push(d.id)}catch(x){log('give',x)}
@@ -186,14 +200,14 @@ const SF=['text','img','reply','loc','aname','stk','dname','dt'];
 const aadM=m=>'m|'+(m.by||'')+'|'+(m.cid||'');
 const blank=f=>f==='reply'||f==='loc'?null:'';
 /* what goes to Firestore for a new message (m stays as it is for the screen) */
-async function out(m){if(!st.on)return m;if(!st.keys.has(st.cur))throw Object.assign(new Error(T.nokey),{e2e:1});
+async function out(m){if(!await sealReady())return m;
  const sec={},o={...m};SF.forEach(f=>{if(m[f]!=null&&m[f]!==''){sec[f]=m[f]}if(f in o)o[f]=blank(f)});
  if(!('text' in o))o.text='';o.e=await sealObj(sec,aadM(m));return o}
 /* fields for an update that changes secret fields of a message already sent (edit) */
-async function patch(m,ch){if(!st.on||!m)return ch;if(!st.keys.has(st.cur))throw Object.assign(new Error(T.nokey),{e2e:1});
+async function patch(m,ch){if(!m||!await sealReady())return ch;
  const sec={};SF.forEach(f=>{const v=f in ch?ch[f]:m[f];if(v!=null&&v!=='')sec[f]=v});
  const o={...ch};SF.forEach(f=>{if(f in o)o[f]=blank(f)});o.text='';o.e=await sealObj(sec,aadM(m));return o}
-const reactS=(v,id,who)=>st.on&&v&&st.keys.has(st.cur)?sealS(v,'r|'+id+'|'+who):Promise.resolve(v);
+const reactS=async(v,id,who)=>v&&await sealReady()?sealS(v,'r|'+id+'|'+who):v;
 const cache=new Map(),rcache=new Map();
 function need(docs){return docs.some(d=>d&&(d.e||(d.react&&Object.values(d.react).some(isS))))}
 /* decrypt a list of chat docs in place (the rest of the chat code then reads m.text etc. as before) */
@@ -242,7 +256,7 @@ async function sealImg(id){const db=DB(),s=await db.doc('chatimg/'+id).get(),d=s
 /* a voice note kept in Firestore in parts */
 async function sealAudio(id,parts){const db=DB(),ps=await Promise.all([...Array(parts)].map((_,i)=>db.doc('chataudio/'+(i?id+'_'+i:id)).get()));
  if(!ps.every(x=>x&&x.exists))return 0;const vals=ps.map(x=>x.data().data);if(vals.some(isB))return 0;const data=vals.join('');
- const out=await audOut(data);if(await audIn(out)!==data)throw new Error('verify');
+ const out=await audOut(data);if(!out)return 0;if(await audIn(out)!==data)throw new Error('verify');
  for(let i=out.length-1;i>=0;i--)await db.doc('chataudio/'+(i?id+'_'+i:id)).set({data:out[i],i,n:out.length});
  for(let i=out.length;i<parts;i++)try{await db.doc('chataudio/'+id+'_'+i).delete()}catch(x){}
  return out.length}
@@ -266,7 +280,7 @@ async function ownFiles(){const me=ME(),db=DB(),P=window.__PUSH_URL||'',fk='hk-e
  catch(x){log('files',x)}finally{filesRun=false}}
 /* live location (chatmeta/live_<role>): the position travels as p = 'hke1:…' (also written by the iPhone app in the
    background, HKLoc.swift), additional data 'live|<role>' */
-async function liveOut(doc,role){if(!st.on||!st.keys.has(st.cur)||doc.lat==null)return doc;const o={...doc};
+async function liveOut(doc,role){if(doc.lat==null||!await sealReady())return doc;const o={...doc};
  o.p=await sealS(JSON.stringify({lat:doc.lat,lng:doc.lng,acc:doc.acc||0}),'live|'+role);delete o.lat;delete o.lng;delete o.acc;return o}
 const pcache=new Map();
 function liveNeed(docs){return docs.some(d=>d&&/^live_/.test(d.id||'')&&isS(d.p))}
@@ -279,18 +293,19 @@ async function wipe(){const db=DB(),id=st.dev&&st.dev.id,grants=st.grants||{};st
  try{st.unsub&&st.unsub()}catch(x){}st.unsub=null;
  if(db&&id&&st.cid){const ops=[db.doc('e2e/dev_'+id).delete()];for(const k in grants)if(k.startsWith(id+'_'))ops.push(db.doc('e2e/g_'+k).delete());
   await Promise.race([Promise.all(ops.map(p=>Promise.resolve(p).catch(()=>{}))),new Promise(r=>setTimeout(r,600))])}
+ try{localStorage.removeItem(onK(st.cid))}catch(x){}
  try{st.keys.clear();st.ring={};await IDB.put('ring',{});await IDB.del('dev')}catch(x){}try{await nat('wipe')}catch(x){}}
 
 /* ---- media: photos / voice notes in Firestore, files through the courier ---- */
 const BY=()=>window.__e2eBytes,isB=v=>!!(v&&typeof v.toUint8Array==='function');
-async function dataOut(s){if(!st.on||!st.keys.has(st.cur)||!BY())return s;return BY().from(await sealBuf(te.encode(String(s))))}
+async function dataOut(s){if(!BY()||!await sealReady())return s;return BY().from(await sealBuf(te.encode(String(s))))}
 async function dataIn(v){if(!isB(v))return v;if(!loadP)load();await loadP;return td.decode(await openBuf(v.toUint8Array()))}
 /* a voice note: encrypted whole, then cut into parts that fit a Firestore document */
-async function audOut(s){const u=await sealBuf(te.encode(String(s))),CH=900000,out=[];for(let o=0;o<u.length;o+=CH)out.push(BY().from(u.subarray(o,o+CH)));return out}
+async function audOut(s){if(!BY()||!await sealReady())return null;const u=await sealBuf(te.encode(String(s))),CH=900000,out=[];for(let o=0;o<u.length;o+=CH)out.push(BY().from(u.subarray(o,o+CH)));return out}
 async function audIn(vals){if(!vals.some(isB))return vals.map(v=>v==null?'':String(v)).join('');if(!loadP)load();await loadP;
  const us=vals.map(v=>isB(v)?v.toUint8Array():te.encode(String(v||''))),n=us.reduce((a,u)=>a+u.length,0),all=new Uint8Array(n);let o=0;us.forEach(u=>{all.set(u,o);o+=u.length});
  return td.decode(await openBuf(all))}
-async function blobOut(blob){if(!st.on||!st.keys.has(st.cur)||!blob)return blob;const u=await sealBuf(await blob.arrayBuffer());return new Blob([u],{type:blob.type||'application/octet-stream'})}
+async function blobOut(blob){if(!blob||!await sealReady())return blob;const u=await sealBuf(await blob.arrayBuffer());return new Blob([u],{type:blob.type||'application/octet-stream'})}
 const magic=h=>h.length>=4&&h[0]===MAG[0]&&h[1]===MAG[1]&&h[2]===MAG[2]&&h[3]===MAG[3];
 async function blobIn(blob,type){if(!blob||blob.size<20)return blob;const head=new Uint8Array(await blob.slice(0,4).arrayBuffer());if(!magic(head))return blob;
  if(!loadP)load();await loadP;return new Blob([await openBuf(await blob.arrayBuffer())],{type:type||blob.type||''})}
@@ -315,7 +330,7 @@ function css(){if(document.getElementById('e2ecss'))return;const s=document.crea
 let box=null;
 function sheet(html,wire){css();close();box=document.createElement('div');box.className='e2ev';box.innerHTML='<div class="e2ec" role="dialog" aria-modal="true">'+html+'</div>';
  box.addEventListener('click',e=>{if(e.target===box&&!box._sticky)close()});if(window.hkFastBg)hkFastBg(box,t=>t===box);document.body.appendChild(box);try{wire&&wire(box)}catch(x){log(x)}return box}
-function close(){if(box){try{box.remove()}catch(x){}box=null}}
+function close(){if(box){const b=box;box=null;if(window.hkOut)hkOut(b,()=>b.remove(),180,b.firstElementChild);else b.remove()}}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const toast=t=>{try{A().toast(t)}catch(x){}};
 function showCode(code,first){const b=sheet('<h3>'+esc(T.codeT)+'</h3><p>'+esc(T.codeB)+'</p><div class="e2ecode">'+codeFmt(code).split('-').map((g,i,a)=>'<span style="white-space:nowrap">'+esc(g)+(i<a.length-1?'-':'')+'</span>').join('')+'</div><div class="e2eb"><button type="button" data-a="copy">'+esc(T.copy)+'</button><button type="button" class="pr" data-a="ok">'+esc(T.done)+'</button></div>',b=>{
@@ -344,12 +359,13 @@ let drawT=0;function redraw(){clearTimeout(drawT);drawT=setTimeout(()=>{try{wind
 
 /* ---- start for the couple that is open ---- */
 function begin(){const cid=CID(),me=ME(),db=DB();if(st.dead||!cid||!me||!db||!db.collection)return;if(st.cid===cid&&st.me===me&&st.unsub)return;
- try{st.unsub&&st.unsub()}catch(x){}st.cid=cid;st.me=me;st.meta=null;st.on=false;st.devs={};st.grants={};
- load().then(()=>{if(st.cid!==cid)return;try{st.unsub=db.collection('e2e').onSnapshot(s=>onDocs(s.docs.map(d=>({...d.data(),id:d.id}))),e=>log('listen',e&&e.code))}catch(x){log('listen',x)}});}
+ try{st.unsub&&st.unsub()}catch(x){}st.cid=cid;st.me=me;st.meta=null;st.on=false;st.devs={};st.grants={};st.seen=false;st.first=new Promise(r=>st.firstOk=r);
+ {const k=onGet(cid);if(k&&k!=='0'){st.cur=k;st.on=true}}
+ load().then(()=>{if(st.cid!==cid)return;try{st.unsub=db.collection('e2e').onSnapshot(s=>onDocs(s.docs.map(d=>({...d.data(),id:d.id})),!(s.metadata&&s.metadata.fromCache)),e=>log('listen',e&&e.code))}catch(x){log('listen',x)}});}
 setInterval(begin,700);setTimeout(begin,50);setTimeout(load,0);
 
 function partnerReady(){if(!st.on||!st.keys.has(st.cur))return false;const o=ROLES.find(r=>r!==st.me);
  const ds=Object.values(st.devs).filter(d=>d.role===o);return ds.length>0&&ds.every(d=>String(d.has||'').split(',').includes(st.cur))}
-window.__e2e={on:()=>st.on,partnerReady,isB,note:()=>T.note,ready:()=>st.on&&st.keys.has(st.cur),kid:()=>st.on&&st.keys.has(st.cur)?st.cur:'',out,patch,need,inn,reactS,sealS,openS,isS,dataOut,dataIn,audOut,audIn,blobOut,blobIn,plainUrl,liveOut,liveNeed,liveIn,wipe,
+window.__e2e={on:()=>st.on,gate,partnerReady,isB,note:()=>T.note,ready:()=>st.on&&st.keys.has(st.cur),kid:()=>st.on&&st.keys.has(st.cur)?st.cur:'',out,patch,need,inn,reactS,sealS,openS,isS,dataOut,dataIn,audOut,audIn,blobOut,blobIn,plainUrl,liveOut,liveNeed,liveIn,wipe,
  nb:l=>(TT[l==='en'||l==='tr'?l:'ar']||TT.ar).nb,T,show:showInfo,load,useCode:recUse,state:()=>({on:st.on,cur:st.cur,keys:[...st.keys.keys()],dev:st.dev&&st.dev.id,devs:Object.keys(st.devs).length,mig:st.mig})};
 })();

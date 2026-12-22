@@ -62,14 +62,14 @@ async function saveOne(m,db){
     let data='';
     const H=window.__hkMedia,ik=H?H.imgK(m):'';
     if(ik&&(H.has(ik)||H.imgLoc(m))){if(!H.has(ik)&&!m.ifile)return false;const p=await H.ensure(ik,m.ifile||ik,'image/jpeg',false,!m.ifile);if(p){await M.savePhoto({path:p,albumIdentifier:await albumId(),fileName:'hikayatna-'+stamp(m.t)});return true}if(H.imgLoc(m))return false}
-    if(m.imgId){try{const d=await db.doc('chatimg/'+m.imgId).get();data=d.exists&&d.data().data||''}catch(x){}}
+    if(m.imgId){try{const d=await db.doc('chatimg/'+m.imgId).get();data=d.exists&&d.data().data||'';if(data&&typeof data!=='string')data=window.__e2e?await window.__e2e.dataIn(data):''}catch(x){data=''}}
     if(!data)data=m.img;
     if(!data)return false;
     await M.savePhoto({path:data,albumIdentifier:await albumId(),fileName:'hikayatna-'+stamp(m.t)});return true;
   }
   if(m.vid&&on('vid')){
     if(typeof m.vid!=='string'||m.vid==='local')return false;
-    const H=window.__hkMedia,src=(H&&await H.ensure(m.vid,m.vt,false))||(window.__PUSH_URL||'')+'/vid/'+encodeURIComponent(m.vid);
+    const H=window.__hkMedia,src=(H&&await H.ensure(m.vid,m.vid,m.vt,false))||(m.ex?'':(window.__PUSH_URL||'')+'/vid/'+encodeURIComponent(m.vid));if(!src)return false;
     await M.saveVideo({path:src,albumIdentifier:await albumId(),fileName:'hikayatna-'+stamp(m.t)});return true;
   }
   if(m.aud&&on('aud')&&F){
@@ -78,7 +78,7 @@ async function saveOne(m,db){
       await F.writeFile({path:'Hikayatna/voice-'+stamp(m.t)+'.'+extOf(d),data:d.slice(d.indexOf(',')+1),directory:'DOCUMENTS',recursive:true});return true}
     const n=m.parts||1;const ps=await Promise.all([...Array(n)].map((_,i)=>db.doc('chataudio/'+(i?m.aud+'_'+i:m.aud)).get()));
     if(!ps.every(x=>x.exists))return false;
-    const data=ps.map(x=>x.data().data).join('');const b64=data.slice(data.indexOf(',')+1);
+    const raw=ps.map(x=>x.data().data),data=raw.some(v=>typeof v!=='string')?(window.__e2e?await window.__e2e.audIn(raw):''):raw.join('');if(!data)return false;const b64=data.slice(data.indexOf(',')+1);
     await F.writeFile({path:'Hikayatna/voice-'+stamp(m.t)+'.'+extOf(data),data:b64,directory:'DOCUMENTS',recursive:true});return true;
   }
   return false;

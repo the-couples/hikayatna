@@ -240,7 +240,7 @@ function show(block,w){
       else if(a==='out')window.__logout&&window.__logout();
       else if(a==='del'){if(confirm('حذف حسابك نهائيًا؟ لا يمكن التراجع.'))window.__deleteAccount&&window.__deleteAccount()}
     });}
-  shown=true;logged=0;el.hidden=false;document.documentElement.classList.add('pw-on');paint();
+  shown=true;logged=0;if(window.hkBack)hkBack(el);el.hidden=false;document.documentElement.classList.add('pw-on');paint();
   if(native()&&RC_KEY){autoN=0;tryLoad()}
 }
 /* load the store prices; while the screen stays open and they are missing, try again by itself */
@@ -250,7 +250,7 @@ function tryLoad(){
     if(!pkgs&&shown&&autoN++<5)setTimeout(()=>{if(shown&&!pkgs&&!pkP)tryLoad()},8000)});
   paint();
 }
-function hide(){if(!el)return;el.hidden=true;shown=false;blocking=false;document.documentElement.classList.remove('pw-on')}
+function hide(){if(!el)return;if(!el.hidden&&!el.__out){const p=el,off=()=>{p.hidden=true};if(window.hkOut)hkOut(p,off,200,p.querySelector('.pw-card'));else off()}shown=false;blocking=false;document.documentElement.classList.remove('pw-on')}
 
 function evaluate(){
   if(gated(couple)){if(!shown||!blocking)show(true)}

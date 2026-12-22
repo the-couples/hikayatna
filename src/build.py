@@ -49,14 +49,8 @@ s=s.replace("const db={uid:null,","window.__dbReady=1;const db={uid:null,",1) if
 # ---- account deletion: also wipe the couple's data when the last member leaves
 import re as _re
 _cols=sorted(set(_re.findall(r"db\.collection\('([A-Za-z]+)'\)",s))|set(_re.findall(r"db\.doc\('([A-Za-z]+)/",s)))
-_old="if(db.base.startsWith('couples/')){const cid=db.base.split('/')[1];try{const s=await getDoc(doc(fs,'couples',cid));const m={...(s.data().members||{})};delete m[db.who];await updateDoc(doc(fs,'couples',cid),{members:m})}catch(x){}}"
-assert _old in s
-_new=("if(db.base.startsWith('couples/')){const cid=db.base.split('/')[1];try{const s=await getDoc(doc(fs,'couples',cid));const cd=s.data()||{},m={...(cd.members||{})};delete m[db.who];"
- "try{await deleteDoc(doc(fs,'couples',cid,'push',db.who))}catch(x){}try{await deleteDoc(doc(fs,'couples',cid,'profiles',db.who))}catch(x){}"
- "if(!Object.keys(m).length){const C="+json.dumps(_cols)+";for(const c of C){try{const r=await getDocs(collection(fs,'couples',cid,c));for(const d of r.docs){try{await deleteDoc(d.ref)}catch(x){}}}catch(x){}}"
- "if(cd.code){try{await deleteDoc(doc(fs,'invites',cd.code))}catch(x){}}try{await deleteDoc(doc(fs,'couples',cid))}catch(x){}}"
- "else await updateDoc(doc(fs,'couples',cid),{members:m})}catch(x){}}")
-s=s.replace(_old,_new,1)
+_cols=sorted(set(_cols)|{'e2e','photos','photoFull'})  # e2e.js opens its collection by itself (db.collection there is not written in base.html)
+rep("const COUPLE_COLS=[];","const COUPLE_COLS="+json.dumps(_cols)+";")
 # ---- subscription support: couple doc access + plan for app-created couples
 _q="const db={uid:null,base:'',collection:p=>mkCol(collection(fs,db.base+p)),doc:p=>mkDoc(doc(fs,db.base+p))};"
 assert _q in s
@@ -101,7 +95,6 @@ rep("items.forEach(el=>el.classList.remove('pop-in'));void sec.offsetWidth;items
 rep("$('#q').addEventListener('input',e=>{q=e.target.value;renderMoments()});",
     "{let qT=0;$('#q').addEventListener('input',e=>{q=e.target.value;clearTimeout(qT);qT=setTimeout(renderMoments,140)})}")
 # album thumbnails decode off the main thread
-rep("'<img loading=\"lazy\" alt=\"\" src=\"'+p.thumb+'\">'","'<img loading=\"lazy\" decoding=\"async\" alt=\"\" src=\"'+p.thumb+'\">'")
 
 # ---- mood cards: neutral "(you)" in MSA
 rep("(mine?' (إنت'+(f?'ي':'')+')':'')","(mine?' (إنت)':'')")
@@ -161,8 +154,6 @@ rep("deleteUser,signOut}","deleteUser,signOut,initializeAuth,indexedDBLocalPersi
 rep("const app=initializeApp(firebaseConfig),auth=getAuth(app);","const app=initializeApp(firebaseConfig),auth=(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())?initializeAuth(app,{persistence:[browserLocalPersistence,indexedDBLocalPersistence]}):getAuth(app);window.__fb={auth,GoogleAuthProvider,OAuthProvider,signInWithCredential,signInWithPopup,reauthenticateWithCredential,reauthenticateWithPopup,revokeAccessToken};")
 # signing out: the encrypted chat's keys leave this device first (e2e.js wipe), then the social sign-out
 rep("window.__logout=()=>signOut(auth)","window.__logout=()=>Promise.race([Promise.resolve(window.__e2e&&window.__e2e.wipe()).catch(()=>{}),new Promise(r=>setTimeout(r,800))]).then(()=>window.__socialSignOut&&window.__socialSignOut()).then(()=>signOut(auth))")
-rep("window.__deleteAccount=async()=>{const u=auth.currentUser;if(!u)return;try{","window.__deleteAccount=async()=>{await authed;const u=auth.currentUser;if(!u)return;try{if(window.__socialReauth)await window.__socialReauth(u);")
-rep("}catch(x){alert(x&&x.code==='auth/requires-recent-login'","}catch(x){if(x&&x.code==='reauth'){if(x.m)alert(x.m);return}alert(x&&x.code==='auth/requires-recent-login'")
 # ---- auto-save received media (store app): hand the partner's fresh messages to autosave.js
 rep("if(fresh.length){try{CSnd.recv()}catch(x){}","if(fresh.length){try{window.__autoSave&&window.__autoSave(fresh,db)}catch(x){}try{CSnd.recv()}catch(x){}")
 # ---- no personal names in download file names

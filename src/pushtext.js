@@ -3,7 +3,7 @@ window.__pushText=(kind,en,nm,fem,ofem)=>{
  if(en==='tr'){
   if(kind==='kiss')return ['💋 '+nm,nm+' sana kocaman bir öpücük gönderdi 😘'];
   if(!kind)return null;
-  if(kind.chat){const m=kind.chat;const b=m.stk?'🌟 Çıkartma':m.aud?'🎤 Sesli mesaj':m.afile?'🎵 '+String(m.aname||'Ses dosyası').slice(0,80):m.vid?(m.text?'🎥 '+m.text:'🎥 Video'):m.img?(m.text?'📷 '+m.text:'📷 Fotoğraf'):String(m.text||'').slice(0,160);return ['💬 '+nm,b]}
+  if(kind.chat){const m=kind.chat;const b=m.stk?'🌟 Çıkartma':m.aud?'🎤 Sesli mesaj':m.afile?'🎵 '+String(m.aname||'Ses dosyası').slice(0,80):m.dfile?'📄 '+String(m.dname||'Belge').slice(0,80):m.loc?'📍 Konum':m.live?'📡 Canlı konum':m.vid?(m.text?'🎥 '+m.text:'🎥 Video'):m.img?(m.text?'📷 '+m.text:'📷 Fotoğraf'):String(m.text||'').slice(0,160);return ['💬 '+nm,b]}
   if(kind.game){const G={wyr:'Hangisini seçerdin',draw:'Hadi çizelim 🎨',touch:'Uzaktan dokunuş 🤍',tod:'Doğruluk mu cesaret mi 🎲'}[kind.game]||'bir oyun';return ['🎮 '+nm,nm+' «'+G+'» oyununu açtı, gel birlikte oynayalım']}
   if(kind.points!==undefined){const p=kind.points,k=Math.abs(p);return [(p>0?'⭐ ':'🔻 ')+nm,nm+(p>0?' sana '+k+' puan verdi':' senden '+k+' puan aldı')+' · '+(kind.reason||'')]}
   if(kind.note){const th=kind.note==='thanks',t=String(kind.text||'').slice(0,120);return [(th?'💐 ':'📝 ')+nm,nm+(th?' sana teşekkür etti: ':' sana bir not yazdı: ')+t]}
@@ -19,7 +19,7 @@ window.__pushText=(kind,en,nm,fem,ofem)=>{
  if(kind==='kiss')return en?['💋 '+nm,nm+' sent you a big kiss 😘']:['💋 '+nm,(fem?'أرسلت':'أرسل')+' لك قبلة قوية 😘'];
  if(!kind)return null;
  if(kind.chat){const m=kind.chat;
-  const b=m.stk?(en?'🌟 Sticker':'🌟 ملصق'):m.aud?(en?'🎤 Voice message':'🎤 رسالة صوتية'):m.afile?'🎵 '+String(m.aname||(en?'Audio file':'ملف صوتي')).slice(0,80):m.vid?(m.text?'🎥 '+m.text:(en?'🎥 Video':'🎥 فيديو')):m.img?(m.text?'📷 '+m.text:(en?'📷 Photo':'📷 صورة')):String(m.text||'').slice(0,160);
+  const b=m.stk?(en?'🌟 Sticker':'🌟 ملصق'):m.aud?(en?'🎤 Voice message':'🎤 رسالة صوتية'):m.afile?'🎵 '+String(m.aname||(en?'Audio file':'ملف صوتي')).slice(0,80):m.dfile?'📄 '+String(m.dname||(en?'Document':'مستند')).slice(0,80):m.loc?(en?'📍 Location':'📍 موقع'):m.live?(en?'📡 Live location':'📡 موقع مباشر'):m.vid?(m.text?'🎥 '+m.text:(en?'🎥 Video':'🎥 فيديو')):m.img?(m.text?'📷 '+m.text:(en?'📷 Photo':'📷 صورة')):String(m.text||'').slice(0,160);
   return ['💬 '+nm,b]}
  if(kind.game){const G={wyr:['ماذا تفضّل؟','Would you rather'],draw:['نرسم معًا 🎨','Let us draw 🎨'],touch:['لمسة عن بُعد 🤍','Remote touch 🤍'],tod:['صراحة أم جرأة 🎲','Truth or dare 🎲']}[kind.game]||['لعبة','a game'];
   return en?['🎮 '+nm,nm+' opened «'+G[1]+'», come play together']:['🎮 '+nm,(fem?'دخلت':'دخل')+' إلى لعبة «'+G[0]+'»، '+(ofem?'تعالي والعبي':'تعال والعب')+' '+(fem?'معها':'معه')]}

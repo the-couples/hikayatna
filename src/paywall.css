@@ -1,6 +1,8 @@
 .pw{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,6,24,.72);backdrop-filter:blur(8px);padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .pw[hidden]{display:none}
 html.pw-on body{overflow:hidden}
+.pw{animation:pwIn .24s ease both}
+@keyframes pwIn{from{opacity:0}to{opacity:1}}
 /* messages from the subscription screen (restore result, payment errors) must show ABOVE it, at the top so they don't cover its buttons (App Review 2026-12-15) */
 html.pw-on .toast{z-index:9100!important;top:calc(14px + env(safe-area-inset-top))!important;bottom:auto!important}
 .pw-card{position:relative;width:100%;max-width:440px;max-height:calc(100vh - 24px);overflow:auto;background:var(--bg,#151a45);color:var(--ink,#fff);border:1px solid var(--line,rgba(255,255,255,.14));border-radius:28px;padding:26px 20px 18px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.5)}

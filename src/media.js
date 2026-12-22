@@ -63,7 +63,7 @@ const blobOf=async k=>(await fetch(src(k))).blob();
 async function token(){try{return window.__idToken?await window.__idToken():''}catch(x){return ''}}
 /* chat files and album photos are encrypted before they reach the courier (e2e.js), once the couple's key is on */
 const E2=()=>window.__e2e||null;
-const encUp=async b=>{const E=E2();return E&&E.ready()?E.blobOut(b):b};
+const encUp=async b=>{const E=E2();return E?E.blobOut(b):b};
 async function upload(blob,type){const tok=await token();const r=await fetch(PUSH()+'/vid?tmp=1',{method:'POST',headers:{'Authorization':'Bearer '+tok,'content-type':(t=>/^(video|audio|image)\//.test(t)?t:'application/octet-stream')(String(type||blob.type||'').split(';')[0].trim().toLowerCase())},body:blob});if(!r.ok)throw new Error(r.status===413?'size':'http');return (await r.json()).id}
 async function done(cid){if(!/^t/.test(cid||''))return;try{const tok=await token();if(!tok)return;
  await fetch(PUSH()+'/vid/done',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({id:cid})})}catch(x){}}
@@ -144,8 +144,8 @@ window.__hkAlbum=function(list,me){if(!Array.isArray(list))return;
  list.forEach(p=>{const k='p'+p.id;
   if(p.loc){if(!idx[k]&&!seen[k]){seen[k]=1;later(()=>p.cid?ensure(k,p.cid,'image/jpeg',p.by===me):(request(k,'image/jpeg'),null))}return}
   if(!partnerVault)return;
-  if(idx[k]&&idx['q'+p.id]){if(!p['h_'+me]&&!migr[k]){migr[k]=1;DB().doc('photos/'+p.id).set({['h_'+me]:1},{merge:true}).catch(()=>{delete migr[k]})}
-   else if(p.h_hassan&&p.h_leen&&!migr['f'+k]){migr['f'+k]=1;later(async()=>{await DB().doc('photos/'+p.id).set({loc:1,thumb:'',cid:''},{merge:true});try{await DB().doc('photoFull/'+p.id).delete()}catch(x){}})}return}
+  if(idx[k]&&idx['q'+p.id]){if(!p['h_'+me]&&!migr[k]){migr[k]=1;DB().doc('photos/'+p.id).update({['h_'+me]:1}).catch(()=>{delete migr[k]})}
+   else if(p.h_hassan&&p.h_leen&&!migr['f'+k]){migr['f'+k]=1;later(async()=>{await DB().doc('photos/'+p.id).update({loc:1,thumb:'',cid:''});try{await DB().doc('photoFull/'+p.id).delete()}catch(x){}})}return}
   if(seen[k])return;seen[k]=1;
   later(async()=>{const s=await DB().doc('photoFull/'+p.id).get();let d=s.exists&&s.data().data;if(d&&E2()&&E2().isB(d))d=await E2().dataIn(d);if(!d||!/^data:image\//.test(d))return;
    await put(k,await (await fetch(d)).blob(),'image/jpeg');

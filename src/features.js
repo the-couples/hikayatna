@@ -29,7 +29,10 @@ function openMood(){const me=A().me;if(!me)return;const cur=moods[me]||{};
 function showMoodNote(k){const m=moodOf(k),n=moods[k]&&moods[k].n;if(!m)return;A().toast(W(k)+': '+m[1]+' '+(fem(k)?m[3]:m[2])+(n?' — '+n:''))}
 
 /* ---------- بيتنا ---------- */
+let hSeg='';
 function renderHouse(){const box=$('#house');if(!box)return;
+ /* same section: only its list is drawn again, so the box being typed in (and its keyboard) stays */
+ if(hSeg===homeSeg&&$('#hbody')){homeSeg==='shop'?renderShop():homeSeg==='meals'?renderMeals():renderRems();return}hSeg=homeSeg;
  const seg='<div class="seg hseg">'+[['shop','🛒 المشتريات'],['meals','🍲 طعام الأسبوع'],['rem','⏰ التذكيرات']].map(s=>'<button data-hs="'+s[0]+'" aria-pressed="'+(homeSeg===s[0])+'">'+s[1]+'</button>').join('')+'</div>';
  box.innerHTML=seg+'<div id="hbody"></div>';
  if(homeSeg==='shop')renderShop();else if(homeSeg==='meals')renderMeals();else renderRems()}
@@ -38,13 +41,13 @@ function renderShop(){const b=$('#hbody'),me=A().me;
  const need=shop.filter(s=>!s.done).sort((a,b)=>(b.urgent?1:0)-(a.urgent?1:0)||(a.createdAt||0)-(b.createdAt||0));
  const got=shop.filter(s=>s.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
  const item=s=>'<article class="card plan shopi'+(s.done?' done':'')+(s.urgent&&!s.done?' urgent':'')+'"><button class="check" data-sh="'+esc(s.id)+'" aria-label="'+(s.done?'أرجعه للقائمة':'اشتريته')+'">'+(s.done?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>':'')+'</button><div class="body"><h3>'+esc(s.text)+(s.qty?' <span class="qty">× '+esc(s.qty)+'</span>':'')+'</h3><div class="meta">'+(s.urgent&&!s.done?'<span class="urg">مستعجل</span>':'')+(s.note?'<span>'+esc(s.note)+'</span>':'')+'<span>'+(s.done?(s.doneBy?'اشتراه '+esc(W(s.doneBy)):''):(s.by?'طلب '+esc(W(s.by)):''))+'</span></div></div><button class="more" data-she="'+esc(s.id)+'" aria-label="تعديل"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></article>';
- b.innerHTML='<form class="qadd" id="shf"><input class="in" id="sh-t" maxlength="80" placeholder="ماذا نحتاج؟ مثلًا: خبز، حليب…" autocomplete="off"><button class="btn pri" aria-label="أضف">أضف</button></form>'+
- (need.length?'<div class="month">'+need.length+' '+(need.length===1?'غرض مطلوب':'أغراض مطلوبة')+'</div>'+need.map(item).join(''):'<div class="empty"><h3>القائمة فارغة 🎉</h3>اكتب ما يحتاجه البيت، وسيراه '+esc(W(other(me)))+' فورًا.</div>')+
- (got.length?'<button class="chip" id="sh-tog" style="margin:14px 0 8px">'+(showBought?'إخفاء':'عرض')+' ما اشتريناه ('+got.length+')</button>'+(showBought?got.slice(0,40).map(item).join('')+'<button class="chip" id="sh-clr" style="margin-top:6px">امسح كل المشترى</button>':''):'');
+ if(!$('#shf')){b.innerHTML='<form class="qadd" id="shf"><input class="in" id="sh-t" maxlength="80" placeholder="ماذا نحتاج؟ مثلًا: خبز، حليب…" autocomplete="off"><button class="btn pri" aria-label="أضف">أضف</button></form><div id="shl"></div>';
  $('#shf').addEventListener('submit',e=>{e.preventDefault();const raw=$('#sh-t').value.trim();if(!raw)return;
   const parts=raw.split(/[،,\n]/).map(x=>x.trim()).filter(Boolean);$('#sh-t').value='';
-  parts.forEach((t,i)=>save(()=>db.collection('shopping').add({text:t,qty:'',note:'',urgent:false,by:me,done:false,createdAt:Date.now()+i})));
-  A().toast(parts.length>1?'أُضيفت '+parts.length+' أغراض':'أُضيف إلى القائمة')});
+  parts.forEach((t,i)=>save(()=>db.collection('shopping').add({text:t,qty:'',note:'',urgent:false,by:A().me,done:false,createdAt:Date.now()+i})));
+  A().toast(parts.length>1?'أُضيفت '+parts.length+' أغراض':'أُضيف إلى القائمة')})}
+ $('#shl').innerHTML=(need.length?'<div class="month">'+need.length+' '+(need.length===1?'غرض مطلوب':'أغراض مطلوبة')+'</div>'+need.map(item).join(''):'<div class="empty"><h3>القائمة فارغة 🎉</h3>اكتب ما يحتاجه البيت، وسيراه '+esc(W(other(me)))+' فورًا.</div>')+
+ (got.length?'<button class="chip" id="sh-tog" style="margin:14px 0 8px">'+(showBought?'إخفاء':'عرض')+' ما اشتريناه ('+got.length+')</button>'+(showBought?got.slice(0,40).map(item).join('')+'<button class="chip" id="sh-clr" style="margin-top:6px">امسح كل المشترى</button>':''):'');
  const tg=$('#sh-tog');if(tg)tg.onclick=()=>{showBought=!showBought;renderShop()};
  const cl=$('#sh-clr');if(cl)cl.onclick=()=>{const list=got.map(s=>s.id);A().toast('امسح '+list.length+' غرضًا من المشترى؟','امسح',()=>list.forEach(id=>save(()=>db.collection('shopping').doc(id).delete())))}}
 function openShopItem(s){A().open('<h2>تعديل الغرض</h2><form id="sef"><label class="l">الغرض</label><input class="in" id="se-t" maxlength="80" required value="'+esc(s.text)+'"><div style="display:flex;gap:8px"><div style="flex:1"><label class="l">الكمية</label><input class="in" id="se-q" maxlength="20" placeholder="مثلًا: 2 كيلو" value="'+esc(s.qty||'')+'"></div><div style="flex:1"><label class="l">ملاحظة</label><input class="in" id="se-n" maxlength="60" placeholder="نوع، ماركة…" value="'+esc(s.note||'')+'"></div></div><label class="cbrow"><input type="checkbox" id="se-u"'+(s.urgent?' checked':'')+'> مستعجل</label><div class="acts"><button class="btn pri">احفظ</button><button type="button" class="btn del" id="se-d">احذف</button></div></form>');
@@ -69,8 +72,10 @@ const RCAT=[['bill','💡','فاتورة'],['doctor','🩺','موعد طبي'],[
 const rcat=k=>RCAT.find(x=>x[0]===k)||RCAT[5];
 function nextDue(r){if(!r.date)return null;let d=pdate(r.date);const t=new Date();t.setHours(0,0,0,0);
  if(r.done&&r.repeat==='none')return d;
- if(r.repeat==='monthly'){while(d<t||(r.doneFor&&iso(d)<=r.doneFor))d=new Date(d.getFullYear(),d.getMonth()+1,d.getDate())}
- else if(r.repeat==='yearly'){while(d<t||(r.doneFor&&iso(d)<=r.doneFor))d=new Date(d.getFullYear()+1,d.getMonth(),d.getDate())}
+ /* counted from the first date each time, and never past the end of the month: the 31st is the 30th in April, then the 31st again */
+ const b=d,at=(y,m)=>new Date(y,m,Math.min(b.getDate(),new Date(y,m+1,0).getDate()));let k=0;
+ if(r.repeat==='monthly'){while(d<t||(r.doneFor&&iso(d)<=r.doneFor)){k++;d=at(b.getFullYear(),b.getMonth()+k)}}
+ else if(r.repeat==='yearly'){while(d<t||(r.doneFor&&iso(d)<=r.doneFor)){k++;d=at(b.getFullYear()+k,b.getMonth())}}
  else if(r.repeat==='weekly'){while(d<t||(r.doneFor&&iso(d)<=r.doneFor))d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+7)}
  return d}
 function dueInfo(r){const d=nextDue(r);if(!d)return {d:null,txt:'',cls:''};const t=new Date();t.setHours(0,0,0,0);const n=Math.round((d-t)/864e5);
