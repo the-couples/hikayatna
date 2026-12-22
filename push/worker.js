@@ -9,6 +9,8 @@
 //   FCM_SA        : مفتاح حساب الخدمة (JSON) لإرسال إشعارات تطبيق الأندرويد عبر FCM
 //   APNS_KEY      : مفتاح Apple للإشعارات (محتوى ملف ‎.p8 كامل) لمكالمات الآيفون على شاشة المكالمة تبع النظام (VoIP)
 //   (اختياري) APNS_KEY_ID = NUW67W5RU8 ، APNS_TEAM = DJFY48L36Y ، APNS_TOPIC = com.hikayatna.app
+//   TURN_KEY_ID / TURN_KEY_SECRET : مفتاح Cloudflare Realtime TURN (الخادم الوسيط للمكالمات عبر /turn).
+//     بدونهما تعمل المكالمات مباشرة بين الهاتفين فقط. لإيقاف الوسيط: احذف أحد السرّين.
 // ربط R2 باسم VID (Bindings → R2 bucket) لتمرير الفيديو والملفات الصوتية وصور الألبوم بين هاتفي الزوجين عبر /vid
 // الخادم «ساعي بريد» فقط: الرفع من التطبيق الجديد يكون بـ /vid?tmp=1 (مفتاح يبدأ بـ t)، وهاتف المستلم يحفظ الملف
 // عنده ثم يطلب حذفه عبر /vid/done. قاعدة R2 Lifecycle: احذف ما يبدأ بـ t بعد 30 يومًا (للملفات التي لم تُستلم).
@@ -236,6 +238,37 @@ async function vidDel(req, env, uid) {
   return json(req, { ok: true });
 }
 
+/* ---------- الخادم الوسيط للمكالمات (Cloudflare Realtime TURN) ----------
+   Used only when the two phones can't reach each other directly. The media stays encrypted between the two phones
+   (DTLS-SRTP): the relay passes it on and can't open it. Signed-in users only, short-lived credentials. */
+const TURN_TTL = 12 * 3600;            // the page asks again after 1 h, so a call can last at least 11 h
+const TURN_MAX = 30;                   // per user and hour
+const turnHits = new Map();
+// few addresses = the phones get ready faster: UDP, TCP, and TLS on 443 for networks that let only web traffic out
+const TURN_URLS = [/^stun:[^?]+:3478$/, /^turn:[^?]+:3478\?transport=udp$/, /^turn:[^?]+:3478\?transport=tcp$/, /^turns:[^?]+:443\?transport=tcp$/];
+async function turn(req, env, uid) {
+  if (!env.TURN_KEY_ID || !env.TURN_KEY_SECRET) return json(req, { iceServers: [] });
+  const now = Date.now(), a = (turnHits.get(uid) || []).filter(t => now - t < 3600e3);
+  if (a.length >= TURN_MAX) return json(req, { error: 'slow down', iceServers: [] }, 429);
+  a.push(now); turnHits.set(uid, a);
+  // usage per person in Cloudflare's statistics, without the account id itself
+  const tag = [...new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode('hk-turn|' + uid)))].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
+  let r, j = null;
+  try {
+    r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + encodeURIComponent(env.TURN_KEY_ID) + '/credentials/generate-ice-servers', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + env.TURN_KEY_SECRET, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ttl: TURN_TTL, customIdentifier: tag }),
+    });
+    if (r.ok) j = await r.json();
+  } catch (e) { return json(req, { error: 'turn unreachable', iceServers: [] }, 502); }
+  if (!j) return json(req, { error: 'turn ' + r.status, iceServers: [] }, 502);
+  const list = (Array.isArray(j.iceServers) ? j.iceServers : [j.iceServers]).filter(Boolean).map(s => {
+    const urls = [].concat(s.urls || []).filter(u => TURN_URLS.some(x => x.test(u)));
+    return s.username ? { urls, username: s.username, credential: s.credential } : { urls };
+  }).filter(s => s.urls.length);
+  return json(req, { iceServers: list, ttl: TURN_TTL });
+}
+
 /* ---------- حدّ بسيط لمنع الإساءة ---------- */
 const hits = new Map();
 function limited(uid) { const now = Date.now(); const a = (hits.get(uid) || []).filter(t => now - t < 60e3); a.push(now); hits.set(uid, a); return a.length > 40; }
@@ -245,12 +278,13 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
     const url = new URL(req.url);
     if (req.method === 'GET' && url.pathname.startsWith('/vid/')) return vidGet(req, env, decodeURIComponent(url.pathname.slice(5)));
-    if (req.method === 'GET') return json(req, { ok: true, service: 'hikayatna-push', vapid: env.VAPID_PUBLIC || null, vid: !!env.VID });
-    if (req.method !== 'POST' || (url.pathname !== '/notify' && url.pathname !== '/stt' && url.pathname !== '/vid' && url.pathname !== '/vid/done' && url.pathname !== '/vid/del')) return json(req, { error: 'not found' }, 404);
+    if (req.method === 'GET') return json(req, { ok: true, service: 'hikayatna-push', vapid: env.VAPID_PUBLIC || null, vid: !!env.VID, turn: !!(env.TURN_KEY_ID && env.TURN_KEY_SECRET) });
+    if (req.method !== 'POST' || (url.pathname !== '/notify' && url.pathname !== '/stt' && url.pathname !== '/vid' && url.pathname !== '/vid/done' && url.pathname !== '/vid/del' && url.pathname !== '/turn')) return json(req, { error: 'not found' }, 404);
     let uid;
     try { uid = await verifyFirebase((req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), env.FIREBASE_PROJECT || 'hikayatna-app'); }
     catch (e) { return json(req, { error: 'unauthorized' }, 401); }
     if (limited(uid)) return json(req, { error: 'slow down' }, 429);
+    if (url.pathname === '/turn') return turn(req, env, uid);
     if (url.pathname === '/stt') return stt(req, env);
     if (url.pathname === '/vid/done') return vidDone(req, env, uid);
     if (url.pathname === '/vid/del') return vidDel(req, env, uid);

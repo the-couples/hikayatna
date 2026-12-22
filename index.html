@@ -2501,9 +2501,15 @@ function dtHeart(id,x,y){const m=chat.find(z=>z.id===id);if(!m||m.del||m._p||!db
 let call=null,callLastId='',callIceC=null,callAudioEl=null;
 window.__hkNatCall=()=>!!(call&&call.nat);
 const CALL_STUN=[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'}];
-async function callIce(){if(callIceC&&Date.now()-callIceC.t<3*3600e3)return callIceC.s;let s=CALL_STUN;
- try{const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),2500);const r=await fetch(PUSH_URL+'/turn',{method:'POST',signal:ac.signal});clearTimeout(tm);const j=await r.json();if(j&&j.iceServers&&j.iceServers.length)s=j.iceServers.concat([CALL_STUN[1]])}catch(x){}
- callIceC={t:Date.now(),s};return s}
+/* the relay (worker /turn): used by the connection only when the two phones can't reach each other directly. Its passes last 12 h
+   and are renewed after 1 h. No answer in time = direct way only, and the next call asks again. */
+let callIceP=null;
+function callIce(){if(callIceC&&Date.now()-callIceC.t<3600e3)return Promise.resolve(callIceC.s);
+ return callIceP||(callIceP=(async()=>{let s=null;const ac=new AbortController(),late=new Promise((_,no)=>setTimeout(()=>{ac.abort();no(new Error('late'))},2500));
+  try{s=await Promise.race([late,(async()=>{const tok=window.__idToken?await window.__idToken():'';if(!tok)return null;
+    const r=await fetch(PUSH_URL+'/turn',{method:'POST',headers:{Authorization:'Bearer '+tok},signal:ac.signal});const j=await r.json();
+    return j&&j.iceServers&&j.iceServers.length?j.iceServers.concat([CALL_STUN[1]]):null})()])}catch(x){}
+  callIceP=null;callNlog('ice '+(s?'relay ready':'direct only'));if(!s)return CALL_STUN;callIceC={t:Date.now(),s};return s})())}
 function iceDone(pc,ms){return new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const f=()=>{if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',f);r()}};pc.addEventListener('icegatheringstatechange',f);setTimeout(r,ms||2000)})}
 const callDoc=()=>db.doc('chatmeta/call');
 const cAad=(id,w)=>'c|'+id+'|'+w;
@@ -2677,7 +2683,7 @@ function callHang(msg){if(!call)return;const dur=call.t0?Math.round((Date.now()-
  if(call.role==='out')callLog(call.t0?'done':'cancelled',dur);callEnd(msg||(call.t0?'انتهت المكالمة':'أُلغيت المكالمة'))}
 /* calls are end-to-end encrypted by WebRTC (DTLS-SRTP keys made on the two phones); the lock just says so */
 function callSecShow(){const el=$('#callsec');if(!el||!call)return;el.textContent='🔒 مشفّرة من الطرفين';el.hidden=false}
-$('#callsec').addEventListener('click',()=>toast('🔒 ينتقل الصوت والصورة مشفّرين من هاتفك إلى هاتف الطرف الآخر مباشرة، ولا يستطيع أحد غيركما سماعهما أو رؤيتهما.'));
+$('#callsec').addEventListener('click',()=>toast('🔒 الصوت والصورة مشفّران من هاتفك إلى هاتف الطرف الآخر، ولا يستطيع أحد غيركما سماعهما أو رؤيتهما'));
 function callConnected(){if(!call||call.state==='connected')return;call.state='connected';try{pipSync()}catch(x){}callCapVideo();call.t0=call.ckT0||Date.now();clearTimeout(call.to);ringStop();$('#callv').classList.add('conn');
  const tick=()=>{if(call&&call.t0)callTxt(fmtDur(Math.round((Date.now()-call.t0)/1000)))};tick();call.tm=setInterval(tick,1000);callSecShow();
  {let lastB=-1,still=0;call.sti=setInterval(async()=>{if(!call||!call.pc||document.hidden)return;try{let b=0;(await call.pc.getStats()).forEach(r=>{if(r.type==='inbound-rtp'&&(r.kind||r.mediaType)==='audio')b+=r.bytesReceived||0});
@@ -2700,7 +2706,7 @@ function callOnDoc(d){if(!d||!d.cid||!me)return;
   return}
  /* both called each other at the same moment: the later call is the one on record. This phone's call was replaced, so it steps back and rings with the other one */
  if(call&&call.role==='out'&&(call.sent||call.state==='ringing')&&!call.ans&&d.to===me&&d.state==='ringing'&&d.cid!==callLastId&&Date.now()-(d.t||0)<45000){callNlog('glare: taking '+d.cid);callCleanup()}
- if(!call&&d.to===me&&d.state==='ringing'&&d.cid!==callLastId&&!(window.__hkBlocked&&window.__hkBlocked())&&Date.now()-(d.t||0)<45000){call={id:d.cid,role:'in',state:'incoming',from:d.from,offer:d.offer,video:!!d.video,face:'user',reN:0,reSeen:0,rrSeen:0};callSpk=!!call.video;callShow();callTxt((call.video?'مكالمة فيديو · ':'')+'يتصل بك'+'…');if(CKH()){call.ck=1;ckSend('ring',{cid:d.cid,from:d.from||'',name:WHO[d.from]||'',video:!!d.video,t:d.t||0})}else ringPlay('in');callDoc().update({rung:Date.now()}).catch(()=>{})}}
+ if(!call&&d.to===me&&d.state==='ringing'&&d.cid!==callLastId&&!(window.__hkBlocked&&window.__hkBlocked())&&Date.now()-(d.t||0)<45000){call={id:d.cid,role:'in',state:'incoming',from:d.from,offer:d.offer,video:!!d.video,face:'user',reN:0,reSeen:0,rrSeen:0};callSpk=!!call.video;callIce();callShow();callTxt((call.video?'مكالمة فيديو · ':'')+'يتصل بك'+'…');if(CKH()){call.ck=1;ckSend('ring',{cid:d.cid,from:d.from||'',name:WHO[d.from]||'',video:!!d.video,t:d.t||0})}else ringPlay('in');callDoc().update({rung:Date.now()}).catch(()=>{})}}
 $('#chcall').addEventListener('click',()=>{if(!NRTC())callCtx();callStart(false)});$('#chvcall').addEventListener('click',()=>{if(!NRTC())callCtx();callStart(true)});
 $('#callend').addEventListener('click',()=>{if(call&&call.role==='in'&&call.state==='incoming')callDecline();else callHang()});
 $('#callok').addEventListener('click',()=>{if(!NRTC())callCtx();callAccept()});

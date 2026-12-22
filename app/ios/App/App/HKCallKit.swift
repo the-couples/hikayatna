@@ -55,6 +55,7 @@ final class HKCallKit: NSObject {
         var me: String
     }
 
+    private var iceHot: (t: Date, me: String, base: String, list: [[String: Any]])?
     private var registry: PKPushRegistry?
     private var provider: CXProvider?
     private let controller = CXCallController()
@@ -271,6 +272,7 @@ final class HKCallKit: NSObject {
 
     /// while ringing: tell the caller it rings, stop when the caller hangs up, give up after 50 s
     private func ringing(_ c: Ring) {
+        iceServers { _ in }
         patch(["rung": .i(Int64(Date().timeIntervalSince1970 * 1000))], mask: ["rung"], expectCid: c.cid, nil)
         c.timers.append(Timer.scheduledTimer(withTimeInterval: 50, repeats: false) { [weak self] _ in
             guard let self = self, self.cur === c, !c.answered, !c.ended else { return }
@@ -384,15 +386,36 @@ final class HKCallKit: NSObject {
         })
     }
 
+    /// connection helpers for the call: the relay from the worker's /turn (used only when the two phones can't reach each
+    /// other directly; its passes last 12 h, renewed after 1 h) or, without it, only the direct way. Never waits over 2.5 s.
+    /// Asked for while the phone rings, so answering finds it ready.
     private func iceServers(_ cb: @escaping ([[String: Any]]) -> Void) {
-        var r = URLRequest(url: URL(string: Self.pushURL + "/turn")!)
-        r.httpMethod = "POST"
-        r.timeoutInterval = 2.5
-        URLSession.shared.dataTask(with: r) { data, _, _ in
-            let j = data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
-            let list = j?["iceServers"] as? [[String: Any]] ?? []
-            DispatchQueue.main.async { cb(list.isEmpty ? Self.stun : list + [Self.stun[1]]) }
-        }.resume()
+        if let h = iceHot, h.me == auth?.me, h.base == auth?.base, Date().timeIntervalSince(h.t) < 3600 { cb(h.list); return }
+        var sent = false
+        let end: ([[String: Any]]?) -> Void = { l in
+            guard !sent else { return }
+            sent = true
+            cb(l ?? Self.stun)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { end(nil) }
+        withToken { tok, a in
+            guard let tok = tok, let a = a else { end(nil); return }
+            var r = URLRequest(url: URL(string: Self.pushURL + "/turn")!)
+            r.httpMethod = "POST"
+            r.timeoutInterval = 4
+            r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
+            URLSession.shared.dataTask(with: r) { data, resp, _ in
+                let j = data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
+                let got = j?["iceServers"] as? [[String: Any]] ?? []
+                DispatchQueue.main.async {
+                    CallPip.log("HKCK ice \(got.isEmpty ? "direct only" : "relay ready") http=\((resp as? HTTPURLResponse)?.statusCode ?? 0)")
+                    guard !got.isEmpty else { end(nil); return }
+                    let list = got + [Self.stun[1]]
+                    self.iceHot = (Date(), a.me, a.base, list)
+                    end(list)
+                }
+            }.resume()
+        }
     }
 
     // MARK: Firestore REST (couples/{cid}/chatmeta/call), signed in with the user's own account
