@@ -4919,7 +4919,11 @@ const firebaseConfig={
   appId:"1:687234874601:web:26ee0a3ec4512d70e70478"
 };
 const app=initializeApp(firebaseConfig),auth=getAuth(app);
-let fs;try{fs=initializeFirestore(app,{localCache:persistentLocalCache()})}catch(e){fs=getFirestore(app)}
+/* WebKit (iPhone, iPad, Safari) since 26.4 keeps the last piece of a streamed fetch() answer until the server sends something
+   more (bugs.webkit.org 322545): a new message, a call or a photo could sit there for up to 30 seconds. There the
+   connection is opened the older way (XMLHttpRequest), which has no such delay. */
+const wkit=/AppleWebKit/.test(navigator.userAgent)&&!/Chrome\/|Chromium|Android/.test(navigator.userAgent);
+let fs;try{fs=initializeFirestore(app,{localCache:persistentLocalCache(),...(wkit?{useFetchStreams:false}:{})})}catch(e){fs=getFirestore(app)}
 /* iPhone app: the account's long-lived sign-in, so the app can answer / decline a call on the system call screen while this page sleeps */
 window.__hkAuth=()=>{const u=auth.currentUser;return u?{rt:u.refreshToken,key:firebaseConfig.apiKey,project:firebaseConfig.projectId}:null};
 /* leaving this page for another one (language switch, notification tap): iOS keeps the old page alive in the
