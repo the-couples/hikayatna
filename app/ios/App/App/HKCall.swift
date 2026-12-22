@@ -53,6 +53,13 @@ final class HKCall: NSObject {
     let rHub = HKFrameHub(), lHub = HKFrameHub()
     private var face = "user"
     private var camWanted = true
+    /// screen sharing: its own picture source and track, in the camera's place while it runs
+    private var sSource: RTCVideoSource?
+    private var sTrack: RTCVideoTrack?
+    private var sCap: RTCVideoCapturer?
+    private var sharing = false
+    /// the partner's camera is off and no screen comes from there: no floating window with a black picture
+    private var partnerPic = true
     private var gatherWait: [() -> Void] = []
     private var statsTimer: Timer?
     private var downSince: Date?
@@ -102,7 +109,11 @@ final class HKCall: NSObject {
         case "remote": remote(b, done: done)
         case "mute": aTrack?.isEnabled = !(b["on"] as? Bool ?? false); done(["ok": true])
         case "cam": setCam(b["on"] as? Bool ?? true); done(["ok": true])
-        case "flip": face = b["face"] as? String ?? "user"; if camWanted { startCamera() }; done(["ok": true])
+        case "camon": openCam(b["face"] as? String ?? "user", done: done)
+        case "vid": addVideo(done: done)
+        case "scr": screen(b["on"] as? Bool ?? false, done: done)
+        case "rcam": partnerPicture(b["on"] as? Bool ?? true); done(["ok": true])
+        case "flip": face = b["face"] as? String ?? "user"; if camWanted && !sharing { startCamera() }; done(["ok": true])
         case "fx": fx.setEffect(b["fx"] as? String ?? ""); done(["ok": true])
         case "views": layoutViews(b)
         case "lab": views["callflv"]?.label = b["t"] as? String
@@ -179,6 +190,7 @@ final class HKCall: NSObject {
         HKRec.shared.callStarting()
         state = "new"
         downSince = nil
+        partnerPic = true
         let asrc = factory.audioSource(with: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil))
         let at = factory.audioTrack(with: asrc, trackId: "a0")
         at.isEnabled = !mute
@@ -186,14 +198,9 @@ final class HKCall: NSObject {
         aTrack = at
         if video {
             if cam {
-                let src = factory.videoSource()
-                fx.source = src
-                let vt = factory.videoTrack(with: src, trackId: "v0")
+                let vt = makeCamTrack()
                 vt.isEnabled = camWanted
-                vt.add(lHub)
                 pc.add(vt, streamIds: ["hk"])
-                vSource = src
-                vTrack = vt
                 if camWanted { startCamera() }
             } else {
                 _ = pc.addTransceiver(of: .video)  // no camera: still receive the partner's video
@@ -288,6 +295,9 @@ final class HKCall: NSObject {
         }
         aTrack = nil; vTrack = nil; vSource = nil; remoteVideo = nil; fx.source = nil
         active = false
+        sharing = false; sTrack = nil; sSource = nil; sCap = nil
+        HKScreen.shared.onFrame = nil
+        HKScreen.shared.stop()
         state = "closed"
         let w = gatherWait; gatherWait = []; w.forEach { $0() }
         layoutViews(["bg": false, "list": [[String: Any]]()])
@@ -348,12 +358,122 @@ final class HKCall: NSObject {
     private func setCam(_ on: Bool) {
         camWanted = on
         vTrack?.isEnabled = on
-        if on { startCamera() } else {
-            capturer?.stopCapture()
-            #if targetEnvironment(simulator)
-            pattern?.stop(); pattern = nil
-            #endif
+        if on { if !sharing { startCamera() } } else { stopCamera() }
+    }
+
+    private func stopCamera() {
+        capturer?.stopCapture()
+        #if targetEnvironment(simulator)
+        pattern?.stop(); pattern = nil
+        #endif
+    }
+
+    private func makeCamTrack() -> RTCVideoTrack {
+        if let t = vTrack { return t }
+        let src = factory.videoSource()
+        fx.source = src
+        let vt = factory.videoTrack(with: src, trackId: "v0")
+        vt.add(lHub)
+        vSource = src
+        vTrack = vt
+        return vt
+    }
+
+    // MARK: voice call -> video call (2026-12-22)
+
+    /// the camera opens in the middle of a call (a voice call that becomes a video call, or it was off / not allowed before)
+    private func openCam(_ f: String, done: @escaping ([String: Any]) -> Void) {
+        guard let p = pc else { done(["err": "closed"]); return }
+        Self.access(.video) { ok in
+            guard self.pc === p else { done(["err": "closed"]); return }
+            guard ok else { done(["ok": true, "cam": false]); return }
+            self.video = true
+            self.face = f
+            self.camWanted = true
+            self.makeCamTrack().isEnabled = true
+            if !self.sharing { self.startCamera() }
+            self.wireVideo(p) { done(["ok": true, "cam": true]) }
+            CallPip.log("HKRTC camera opened during the call")
         }
+    }
+
+    /// the caller's side: the call gets a video line (the page then sends a new offer)
+    private func addVideo(done: @escaping ([String: Any]) -> Void) {
+        guard let p = pc else { done(["err": "closed"]); return }
+        video = true
+        q.async {
+            if !p.transceivers.contains(where: { $0.mediaType == .video && !$0.isStopped }) {
+                let i = RTCRtpTransceiverInit()
+                i.direction = .sendRecv
+                i.streamIds = ["hk"]
+                _ = p.addTransceiver(of: .video, init: i)
+            }
+            DispatchQueue.main.async { self.wireVideo(p) { done(["ok": true]) } }
+        }
+    }
+
+    /// what this phone sends on the call's video line: the shared screen, else the camera, else nothing
+    private func wireVideo(_ p: RTCPeerConnection, _ then: (() -> Void)? = nil) {
+        guard pc === p, video else { then?(); return }
+        let t: RTCVideoTrack? = sharing ? sTrack : vTrack
+        q.async {
+            let all = p.transceivers.filter { $0.mediaType == .video && !$0.isStopped }
+            if let x = all.first(where: { !$0.mid.isEmpty }) ?? all.first {
+                if x.direction != .sendRecv { var e: NSError?; x.setDirection(.sendRecv, error: &e); if let e = e { CallPip.log("HKRTC direction error \(e)") } }
+                if x.sender.track !== t && x.sender.track?.trackId != t?.trackId { x.sender.track = t }
+            }
+            DispatchQueue.main.async { if self.pc === p { self.capVideo(p) }; then?() }
+        }
+    }
+
+    // MARK: screen sharing (the extension's pictures: HKScreen.swift)
+
+    /// on: wait for the screen and show iOS's sheet, where the user starts it. off: stop.
+    private func screen(_ on: Bool, done: @escaping ([String: Any]) -> Void) {
+        guard active, pc != nil else { done(["err": "closed"]); return }
+        guard on else { HKScreen.shared.stop(); done(["ok": true]); return }
+        let h = HKScreen.shared
+        h.onState = { [weak self] live in self?.sharingChanged(live) }
+        if sTrack == nil {
+            let src = factory.videoSource(forScreenCast: true)
+            let t = factory.videoTrack(with: src, trackId: "s0")
+            sSource = src; sTrack = t; sCap = RTCVideoCapturer(delegate: src)
+        }
+        let src = sSource, cap = sCap
+        h.onFrame = { pb, rot in
+            guard let src = src, let cap = cap else { return }
+            let r: RTCVideoRotation = rot == 90 ? ._90 : rot == 180 ? ._180 : rot == 270 ? ._270 : ._0
+            src.capturer(cap, didCapture: RTCVideoFrame(buffer: RTCCVPixelBuffer(pixelBuffer: pb), rotation: r, timeStampNs: Int64(CACurrentMediaTime() * 1e9)))
+        }
+        guard h.listen() else { CallPip.log("HKSCR cannot listen"); done(["err": "listen"]); return }
+        if let v = webView { h.ask(in: v) }
+        CallPip.log("HKSCR waiting for the screen")
+        done(["ok": true])
+    }
+
+    private func sharingChanged(_ on: Bool) {
+        guard active, let p = pc, on != sharing else { return }
+        sharing = on
+        CallPip.log("HKSCR sharing=\(on)")
+        if on { video = true; stopCamera() } else {
+            HKScreen.shared.stop()
+            if camWanted && vTrack != nil { startCamera() }
+        }
+        wireVideo(p)
+        // the partner's app hears it at once, also while this page sleeps in the background; the call's record follows
+        say(on ? "scr1" : "scr0")
+        event(["t": "scr", "on": on])
+    }
+
+    private func say(_ m: String) {
+        guard let d = dc else { return }
+        q.async { if d.readyState == .open { d.sendData(RTCDataBuffer(data: Data(m.utf8), isBinary: false)) } }
+    }
+
+    private func partnerPicture(_ on: Bool) {
+        guard on != partnerPic else { return }
+        partnerPic = on
+        if !on { pip.disable() } else if active, video, remoteVideo != nil, state == "connected" { pip.enable(rHub) }
     }
 
     // MARK: offer / answer
@@ -372,6 +492,10 @@ final class HKCall: NSObject {
 
     private func answer(done: @escaping ([String: Any]) -> Void) {
         guard let pc = pc else { done(["err": "closed"]); return }
+        wireVideo(pc) { self.makeAnswer(pc, done: done) }
+    }
+
+    private func makeAnswer(_ pc: RTCPeerConnection, done: @escaping ([String: Any]) -> Void) {
         q.async {
             pc.answer(for: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)) { [weak self] sdp, err in
                 guard let sdp = sdp else { DispatchQueue.main.async { done(["err": err?.localizedDescription ?? "answer"]) }; return }
@@ -550,6 +674,7 @@ final class HKCall: NSObject {
             v.alpha = CGFloat(Self.num(d["a"], 1))
             v.isHidden = src.isEmpty || v.alpha < 0.01 || v.frame.width < 2 || v.frame.height < 2
             v.mirror = d["m"] as? Bool ?? false
+            v.whole = d["c"] as? Bool ?? false
             v.layer.cornerRadius = CGFloat(Self.num(d["r"]))
             v.layer.borderWidth = CGFloat(Self.num(d["bw"]))
             v.layer.borderColor = UIColor(white: 1, alpha: CGFloat(Self.num(d["ba"]))).cgColor
@@ -568,7 +693,7 @@ final class HKCall: NSObject {
         t.add(rHub)
         CallPip.log("HKRTC partner video")
         event(["t": "rv"])
-        if state == "connected" { pip.enable(rHub) }
+        if state == "connected", partnerPic { pip.enable(rHub) }
     }
 }
 
@@ -605,7 +730,7 @@ extension HKCall: RTCPeerConnectionDelegate {
             guard self.pc === peerConnection else { return }
             self.state = s
             CallPip.log("HKRTC state \(s) active=\(HKCall.appActive)")
-            if s == "connected", self.video, self.remoteVideo != nil { self.pip.enable(self.rHub) }
+            if s == "connected", self.video, self.remoteVideo != nil, self.partnerPic { self.pip.enable(self.rHub) }
             self.event(["t": "state", "s": s])
             HKCallKit.shared.mediaState(s)
         }
@@ -632,10 +757,11 @@ extension HKCall: RTCDataChannelDelegate {
     }
 
     func dataChannel(_ dataChannel: RTCDataChannel, didReceiveMessageWith buffer: RTCDataBuffer) {
-        guard String(data: buffer.data, encoding: .utf8) == "bye" else { return }
+        let m = String(data: buffer.data, encoding: .utf8) ?? ""
+        guard ["bye", "scr1", "scr0"].contains(m) else { return }
         DispatchQueue.main.async {
             guard self.dc === dataChannel else { return }
-            self.remoteGone("bye")
+            if m == "bye" { self.remoteGone("bye") } else { self.event(["t": "rscr", "on": m == "scr1"]) }
         }
     }
 }
@@ -676,6 +802,8 @@ final class HKVideoView: UIView {
     /// keep showing frames while the app is in the background (the floating window)
     var keepsRunning = false
     var mirror = false { didSet { if mirror != oldValue { setNeedsLayout() } } }
+    /// show the whole picture (a shared screen) instead of filling the box
+    var whole = false { didSet { if whole != oldValue { dl.videoGravity = whole ? .resizeAspect : .resizeAspectFill } } }
     /// upright size of the video, when it changes
     var onSize: ((CGSize) -> Void)?
     private weak var hub: HKFrameHub?
@@ -1200,7 +1328,7 @@ extension HKCall {
         CallPip.log("HKRTC resync state=\(state) rv=\(remoteVideo != nil)")
         // answered while there was no page: the floating video window could not be prepared then
         if let wv = webView { ensureContainers(wv) }
-        if state == "connected", video, remoteVideo != nil { pip.enable(rHub) }
+        if state == "connected", video, remoteVideo != nil, partnerPic { pip.enable(rHub) }
         if remoteVideo != nil { event(["t": "rv"]) }
         event(["t": "state", "s": state])
     }

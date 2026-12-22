@@ -137,6 +137,8 @@ final class HKCallKit: NSObject {
         case "answered": pageAnswered(b["cid"] as? String ?? "")
         case "end": pageEnded(b["cid"] as? String ?? "")
         case "sync": HKCall.shared.resync()
+        case "video": // the voice call became a video call: the system's call screen shows it as one
+            if let c = cur, !c.ended, c.cid == b["cid"] as? String ?? "", !c.video { c.video = true; provider?.reportCall(with: c.uuid, updated: update(c)) }
         default: break
         }
     }
