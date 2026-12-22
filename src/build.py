@@ -174,7 +174,7 @@ rep("function setEdit(m){chReply=null;","function setEdit(m){if(Date.now()-m.t>=
 rep("$('#chsend').onclick=()=>{if(chEdit){const m=chEdit,nt=chin.value.trim();","$('#chsend').onclick=()=>{if(chEdit&&Date.now()-chEdit.t>=18e5){chEdit=null;$('#chrp').hidden=true;chin.value='';chGrow();toast(window.__editExpired?window.__editExpired():'');return}if(chEdit){const m=chEdit,nt=chin.value.trim();")
 # Apple 1.2 (user-generated content): filter, report, block
 rep("const db={uid:null,base:'',collection:p=>mkCol(collection(fs,db.base+p)),doc:p=>mkDoc(doc(fs,db.base+p))};","const db={uid:null,base:'',collection:p=>mkCol(collection(fs,db.base+p)),doc:p=>mkDoc(doc(fs,db.base+p))};window.__rootCol=p=>mkCol(collection(fs,p));window.__rootDoc=p=>mkDoc(doc(fs,p));")
-rep("(mtext?linkify(esc(mtext)):'')","(mtext?linkify(esc(window.__hkClean?window.__hkClean(mtext):mtext)):'')")
+rep("mtext?linkify(esc(mtext)):'')","mtext?linkify(esc(window.__hkClean?window.__hkClean(mtext):mtext)):'')")
 rep(" chat.slice(start,end).forEach(m=>{"," chat.slice(start,end).forEach(m=>{if(window.__hkHide&&window.__hkHide(m))return;")
 rep("function jumpUI(){","window.__hkRender=()=>{try{renderChat()}catch(x){}};function jumpUI(){")
 rep("(mine?'<button data-a=\"del\" class=\"dl\">🗑️ احذف</button>':'')+'</div>';","(mine?'<button data-a=\"del\" class=\"dl\">🗑️ احذف</button>':'<button data-a=\"report\" class=\"dl\">'+(window.__hkT?window.__hkT('report'):'🚩')+'</button>')+'</div>';")
