@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 # Generates the public store pages (privacy, terms, support, delete account) in Arabic + English.
-# Usage: python3 legal_gen.py support@email
+# Usage: python3 legal_gen.py [support@email]
 import os, sys, html
-EMAIL = sys.argv[1] if len(sys.argv) > 1 else 'EMAIL'
+EMAIL = sys.argv[1] if len(sys.argv) > 1 else 'hikayatnaapp@gmail.com'
 UPDATED_AR = '19 ديسمبر 2026'
 UPDATED_EN = 'December 19, 2026'
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'legal')
