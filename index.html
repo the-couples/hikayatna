@@ -6929,8 +6929,10 @@ const freeCode=async()=>{for(let i=0;i<5;i++){const c=genCode(),s=await getDoc(d
 /* the invite code after somebody left: the one who leaves withdraws the old code (it would let them back in), and the one
    who stayed makes a new one when they want to invite somebody */
 window.__invite={ok:async c=>{await authed;const s=await getDoc(doc(fs,'invites',c));return s.exists()&&s.data().cid===db.base.split('/')[1]},
- fresh:async()=>{await authed;const cid=db.base.split('/')[1],c=await freeCode(),b=writeBatch(fs);
-  b.set(doc(fs,'invites',c),{cid});b.update(doc(fs,'couples',cid),{code:c});b.set(doc(fs,db.base+'meta/couple'),{code:c},{merge:true});await b.commit();return c}};
+ /* the invite first, on the server: this phone shows its own changes at once, so a code written together with the rest
+    was on the card before it worked */
+ fresh:async()=>{await authed;const cid=db.base.split('/')[1],c=await freeCode();await setDoc(doc(fs,'invites',c),{cid});
+  const b=writeBatch(fs);b.update(doc(fs,'couples',cid),{code:c});b.set(doc(fs,db.base+'meta/couple'),{code:c},{merge:true});await b.commit();return c}};
 const O=document.getElementById('onb'),OX=document.getElementById('onbx');
 const esc2=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TABS2=[['moments','لحظاتنا'],['album','ألبومنا'],['fit','رياضتنا'],['cal','تقويمنا'],['us','بيننا'],['games','ألعابنا'],['house','بيتنا'],['wish','أمنياتنا'],['plans','خططنا'],['stats','أرقامنا']];
