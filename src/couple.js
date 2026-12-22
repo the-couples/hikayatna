@@ -4,7 +4,7 @@ const A=()=>window.__app;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let cdoc=null,dismissed=false;
 /* joined = a second member is in the couple (any key: older couples did not always use 'leen') */
-const partnerJoined=()=>!!(cdoc&&cdoc.members&&(cdoc.members.leen||Object.values(cdoc.members).filter(Boolean).length>=2));
+const partnerJoined=()=>!!(cdoc&&cdoc.members&&Object.values(cdoc.members).filter(Boolean).length>=2);
 const code=()=>(cdoc&&cdoc.code)||(A()&&A().COUPLE&&A().COUPLE.code)||'';
 /* the code shows (home + settings) for as long as the partner has not joined the couple with their own account */
 const needInvite=()=>!!(cdoc&&!partnerJoined()&&code());
@@ -24,7 +24,23 @@ async function shareCode(){
   try{if(navigator.share){await navigator.share({text:t});return}}catch(x){if(x&&x.name==='AbortError')return}
   try{await navigator.clipboard.writeText(t);A().toast('نُسخت رسالة الدعوة، الصقها لشريكك')}catch(x){A().toast('الكود: '+code())}
 }
+/* a code stops working when somebody leaves the space: then the card offers to make a new one instead of showing it */
+let okCode='',badCode='',asking='',making=false;
+async function checkCode(){
+  const c=code();if(!needInvite()||!c||c===okCode||c===badCode||c===asking||!window.__invite)return;
+  asking=c;try{if(await window.__invite.ok(c))okCode=c;else badCode=c}catch(x){}asking='';
+  if(badCode===c)repaint();
+}
+async function newCode(){
+  if(making)return;making=true;
+  try{okCode=await window.__invite.fresh();if(cdoc)cdoc={...cdoc,code:okCode};repaint()}
+  catch(x){A().toast('ما زبط، جرّب كمان مرة')}
+  making=false;
+}
+function repaint(){homeCard();const c=document.querySelector('#inforow .invc');if(c&&needInvite())c.outerHTML=inviteCard(true)}
 function inviteCard(compact){
+  if(badCode&&code()===badCode)return '<div class="invc'+(compact?' cmp':'')+'"><div class="invt"><b>💌 في مكان لشريك بمساحتكم</b><span>الكود القديم بطل يشتغل. اعمل كود جديد لتدعي شريكك</span></div>'+
+    '<div class="inva"><button type="button" class="btn pri" data-inv="new">اعمل كود جديد</button>'+(compact?'':'<button type="button" class="invx" data-inv="x" aria-label="لاحقًا">لاحقًا</button>')+'</div></div>';
   return '<div class="invc'+(compact?' cmp':'')+'"><div class="invt"><b>💌 شريكك لم ينضم بعد</b><span>أرسل له كود الدعوة ليدخل مساحتكما</span></div>'+
     '<div class="invcode" dir="ltr">'+esc(code())+'</div>'+
     '<div class="inva"><button type="button" class="btn pri" data-inv="share">شارك الدعوة</button><button type="button" class="btn" data-inv="copy">انسخ الكود</button>'+
@@ -87,7 +103,7 @@ function openInfo(){
 
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-inv]');
-  if(b){const k=b.dataset.inv;if(k==='copy')copyCode();else if(k==='share')shareCode();else if(k==='x'){dismissed=true;homeCard()}return}
+  if(b){const k=b.dataset.inv;if(k==='copy')copyCode();else if(k==='new')newCode();else if(k==='share')shareCode();else if(k==='x'){dismissed=true;homeCard()}return}
   if(e.target.closest('#info-open')){try{A().close()}catch(x){}setTimeout(openInfo,250)}
 });
 new MutationObserver(()=>{settingsRows();if(document.getElementById('v-home')&&!document.getElementById('invhome')&&needInvite()&&!dismissed)homeCard()}).observe(document.documentElement,{childList:true,subtree:true});
@@ -97,7 +113,7 @@ function coupleTick(){
   const a=A();if(!a||!a.cid||!a.coupleWatch)return;
   if(cdoc&&document.getElementById('invhome')&&!needInvite())homeCard();
   if(a.cid!==lastCid){lastCid=a.cid;dismissed=false;if(unwatch)try{unwatch()}catch(x){}
-    unwatch=a.coupleWatch(c=>{cdoc=c||null;homeCard()});}
+    unwatch=a.coupleWatch(c=>{cdoc=c||null;homeCard();checkCode()});}
 }
 /* at startup check often, so the invite card is there when the page first appears (not a second later, pushing the
    page down); then every 1.5 s as before */

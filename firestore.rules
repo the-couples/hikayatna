@@ -7,6 +7,11 @@ service cloud.firestore {
     function isMember(cid) {
       return signedIn() && request.auth.uid in coupleDoc(cid).data.members.values();
     }
+    // مساحة فيها شخص واحد بس (الشريك لسا ما انضم، أو طلع)
+    function isAlone(cid) {
+      return isMember(cid) && coupleDoc(cid).data.members.size() == 1;
+    }
+    function inviteDoc(code) { return get(/databases/$(database)/documents/invites/$(code)); }
 
     // كل مستخدم بيقرا ويكتب ملفو بس
     match /users/{uid} {
@@ -14,10 +19,11 @@ service cloud.firestore {
     }
 
     // أكواد الدعوة: أي حدا مسجّل بيقدر يفحص كود معيّن، بس ما بيقدر يشوف القائمة
+    // الكود بيعمله أي عضو موجود، طالما في محل فاضي بالمساحة (مو بس اللي عمل المساحة)
     match /invites/{code} {
       allow get: if signedIn();
-      allow create: if signedIn()
-        && coupleDoc(request.resource.data.cid).data.members.hassan == request.auth.uid;
+      allow create: if isAlone(request.resource.data.cid)
+        && request.resource.data.keys().hasOnly(['cid']);
       allow delete: if signedIn() && isMember(resource.data.cid);
       allow list, update: if false;
     }
@@ -35,19 +41,54 @@ service cloud.firestore {
         && request.resource.data.members.size() == 1;
       allow read: if isMember(cid);
       // حذف مساحة الزوجين بالكامل (لما آخر عضو يحذف حسابه)
-      allow delete: if isMember(cid);
-      // الأعضاء بيعدّلوا، والشريك التاني بينضم مرة وحدة بس
-      allow update: if isMember(cid) || (
-        signedIn()
-        && !('leen' in resource.data.members)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
-        && request.resource.data.members.leen == request.auth.uid
-        && request.resource.data.members.hassan == resource.data.members.hassan
-      );
+      allow delete: if isAlone(cid);
 
-      // كل بيانات الزوجين (لحظات، صور، محادثة…)
-      match /{rest=**} {
-        allow read, write: if isMember(cid);
+      // قائمة الأعضاء: عضو بيقدر يشيل حاله بس، ما بيقدر يشيل شريكه أو يبدّله أو يضيف حدا
+      function membersKept() {
+        return request.resource.data.members == resource.data.members;
+      }
+      function leaves() {
+        return request.resource.data.members.diff(resource.data.members).affectedKeys().size() == 1
+          && request.resource.data.members.diff(resource.data.members).removedKeys().size() == 1
+          && !(request.auth.uid in request.resource.data.members.values());
+      }
+      // الانضمام: بس على المحل الفاضي، وبس إذا كود الدعوة لسا شغّال (لما حدا يطلع، كوده القديم بيبطل)
+      function takesSeat(role) {
+        return signedIn()
+          && resource.data.members.size() == 1
+          && !(role in resource.data.members)
+          && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([role])
+          && request.resource.data.members[role] == request.auth.uid
+          && inviteDoc(resource.data.code).data.cid == cid;
+      }
+      allow update: if (isMember(cid) && (membersKept() || leaves()))
+        || (takesSeat('leen')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members']))
+        // محل اللي عمل المساحة (إذا طلع): بدو يبعت الكود نفسه كمان
+        || (takesSeat('hassan')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'joinCode'])
+          && request.resource.data.joinCode == resource.data.code);
+
+      // كل بيانات الزوجين (لحظات، صور، محادثة…) ما عدا نصوص الرسائل المؤجلة
+      match /{col}/{rest=**} {
+        allow read, write: if isMember(cid) && col != 'letterBody';
+      }
+
+      // نص الرسالة المؤجلة: اللي كتبها بيشوفها ويعدّلها، والتاني ما بيقدر يقراها قبل وقتها (بتوقيت السيرفر)
+      match /letterBody/{id} {
+        function wroteIt(d) {
+          return isMember(cid) && coupleDoc(cid).data.members[d.from] == request.auth.uid;
+        }
+        allow get: if isMember(cid) && (resource == null
+          || wroteIt(resource.data)
+          || !('openAt' in resource.data) || !(resource.data.openAt is timestamp)
+          || request.time >= resource.data.openAt);
+        // القائمة كاملة: بس لآخر عضو باقي، لحتى يقدر يمسح كل شي مع حسابه
+        allow list: if isAlone(cid);
+        allow create: if wroteIt(request.resource.data) && request.resource.data.openAt is timestamp;
+        allow update: if wroteIt(resource.data) && wroteIt(request.resource.data)
+          && request.resource.data.openAt is timestamp;
+        allow delete: if isAlone(cid) || wroteIt(resource.data);
       }
     }
   }

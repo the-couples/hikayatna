@@ -4482,10 +4482,13 @@ function notifyOpened(){if(!me)return;let seen={};try{seen=JSON.parse(localStora
  fresh.forEach(l=>seen[l.id]=1);try{localStorage.setItem('hl-seen',JSON.stringify(seen))}catch(x){}
  const o=fresh[0].to;toast(fresh.length===1?WHO[o]+' '+opV(o)+' '+'«{t}» mektubunu'.replace('{t}',()=>fresh[0].title||'Mektup'):WHO[o]+' '+opV(o)+' '+'mektuplarından {n} tanesini'.replace('{n}',fresh.length),'Görüntüle',()=>goTab('us'))}
 const dleft=iso=>Math.round((pd(iso)-pd(today()))/864e5);
+/* l.at = the moment it opens (midnight where it was written). The server refuses the text before that, so a partner in
+   another time zone sees it as still locked until then instead of an error */
+const lready=l=>dleft(l.openAt)<=0&&(!l.at||Date.now()>=l.at);
 function lettersHtml(){
  if(!me)return '';
  const inbox=letters.filter(l=>l.to===me).sort((a,b)=>String(a.openAt).localeCompare(String(b.openAt))),sent=letters.filter(l=>l.from===me).sort((a,b)=>String(a.openAt).localeCompare(String(b.openAt)));
- const row=(l,mine)=>{const n=dleft(l.openAt),ready=n<=0,when=pd(l.openAt).toLocaleDateString(L,{day:'numeric',month:'long',year:'numeric'});
+ const row=(l,mine)=>{const n=dleft(l.openAt),ready=lready(l),when=pd(l.openAt).toLocaleDateString(L,{day:'numeric',month:'long',year:'numeric'});
   return '<div class="lt'+(ready&&!mine?' ready':'')+'">'+envSvg+'<div class="body"><b>'+esc(l.title||'Mektup')+'</b><div class="small" style="margin:2px 0 0">'+(mine?'senden '+LI(l.to)+' · '+(l.openedAt?'<span class="seen">✓ '+WHO[l.to]+' '+opV(l.to)+' '+openedWhen(l.openedAt)+'</span>':ready?'ulaştı, '+(G[l.to]==='f'?'henüz açmadı':'henüz açmadı'):'açılış: '+when):(l.openedAt?'<span class="seen">✓ açtı '+openedWhen(l.openedAt)+'</span>':ready?'Ulaştı! Şimdi açabilirsin':'Kilitli · açılış: '+inDays(n)))+'</div></div>'+
    (mine&&l.openedAt?'':mine?'<button class="more" data-ledit="'+esc(l.id)+'" aria-label="Düzenle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>':'<button class="lbtn'+(ready?'':' lock')+'" data-lopen="'+esc(l.id)+'">'+(ready?'Aç':'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>')+'</button>')+'</div>'};
  return '<div class="sec"><h2>Geleceğe mektuplar</h2>'+(inbox.length?inbox.map(l=>row(l,false)).join(''):'<p class="hint" style="margin:0">Henüz sana mektup yok.</p>')+
@@ -4502,19 +4505,19 @@ function openLetterEditor(l){
  $('#lf2').addEventListener('submit',async e=>{e.preventDefault();const text=$('#lt-x').value.trim(),d=$('#lt-d').value;if(!text||!d)return;
   const ref=l.id?db.collection('letters').doc(l.id):db.collection('letters').doc();const openD=pd(d);close();
   try{await db.doc('letterBody/'+ref.id).set({from:me,to,text,openAt:openD});
-   await ref.set({from:me,to,title:$('#lt-t').value.trim(),openAt:d,openedAt:l.openedAt||0,createdAt:l.createdAt||Date.now()});
+   await ref.set({from:me,to,title:$('#lt-t').value.trim(),openAt:d,at:openD.getTime(),openedAt:l.openedAt||0,createdAt:l.createdAt||Date.now()});
    toast(l.id?'Kaydedildi':'Kilitlendi ve gönderildi '+LI(to))}catch(x){toast('Kaydedilemedi. Firestore kurallarını kontrol et')}});
  const del=$('#ltdel');if(del)del.onclick=async()=>{close();try{await db.collection('letters').doc(l.id).delete();await db.doc('letterBody/'+l.id).delete();toast('Silindi')}catch(x){toast('Silinemedi')}};
 }
 async function readLetter(l){
- const n=dleft(l.openAt);if(n>0)return toast('Kilitli · açılış: '+inDays(n));
+ const n=dleft(l.openAt);if(n>0)return toast('Kilitli · açılış: '+inDays(n));if(!lready(l))return toast('Kilitli · açılış: '+openedWhen(l.at));
  open('<div class="paper"><p class="hint" style="text-align:center;margin:0">Mektup açılıyor…</p></div>');
  try{const s=await db.doc('letterBody/'+l.id).get();if(!s.exists)throw 0;const t=String(s.data().text||'');
   if(!scrim.classList.contains('on'))return;
   sheet.innerHTML='<div class="grab"></div><div class="paper"><small>'+pd(l.openAt).toLocaleDateString(L,{day:'numeric',month:'long',year:'numeric'})+'</small><h2>'+esc(l.title||'senin için')+'</h2><p></p><div class="sig">'+WHO[l.from]+'</div></div>';
   sheet.querySelector('.paper p').textContent=t;
   if(!l.openedAt)db.collection('letters').doc(l.id).update({openedAt:Date.now()}).catch(()=>{});
- }catch(x){sheet.innerHTML='<div class="grab"></div><p class="hint">Şu an açılamadı, sonra dene.</p>'}
+ }catch(x){sheet.innerHTML='<div class="grab"></div><p class="hint">'+(x&&x.code==='permission-denied'?'Yazıldığı yerde henüz zamanı gelmedi, biraz sonra tekrar dene.':'Şu an açılamadı, sonra dene.')+'</p>'}
 }
 
 /* ---------- between us ---------- */
@@ -4745,7 +4748,7 @@ async function backup(){
  /* the backup is the couple's own file: album photos and captions go in unlocked */
  try{if(out.data.photos){await phOpen(out.data.photos);out.data.photos.forEach(p=>{if(p.thumb&&typeof p.thumb!=='string')p.thumb=''})}}catch(x){}
  out.data.meta={};for(const k of ['settings','people']){try{const r=await db.doc('meta/'+k).get();if(r.exists)out.data.meta[k]=r.data()}catch(x){}}
- out.data.letterBody=[];for(const l of letters){try{const r=await db.doc('letterBody/'+l.id).get();if(r.exists)out.data.letterBody.push({id:l.id,...r.data()})}catch(x){}}
+ out.data.letterBody=[];for(const l of letters){if(l.to===me&&!lready(l))continue;try{const r=await db.doc('letterBody/'+l.id).get();if(r.exists)out.data.letterBody.push({id:l.id,...r.data()})}catch(x){}}
  /* full photos one by one (from this phone when they live here), written straight into the file: all of them at once in memory closed the app */
  const pts=[JSON.stringify(out).slice(0,-2)+',"photoFull":['];{let n=0,buf='';for(const p of out.data.photos||[]){let d='';try{d=await fullOf(p,true)}catch(x){}if(!d||d===p.thumb)continue;buf+=(n++?',':'')+JSON.stringify({id:p.id,data:d});if(buf.length>4e6){pts.push(new Blob([buf]));buf=''}}pts.push(buf+']}}')}
  const name='backup-'+today()+'.json',blob=new Blob(pts,{type:'application/json'});
@@ -5581,7 +5584,7 @@ const A=()=>window.__app;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let cdoc=null,dismissed=false;
 /* joined = a second member is in the couple (any key: older couples did not always use 'leen') */
-const partnerJoined=()=>!!(cdoc&&cdoc.members&&(cdoc.members.leen||Object.values(cdoc.members).filter(Boolean).length>=2));
+const partnerJoined=()=>!!(cdoc&&cdoc.members&&Object.values(cdoc.members).filter(Boolean).length>=2);
 const code=()=>(cdoc&&cdoc.code)||(A()&&A().COUPLE&&A().COUPLE.code)||'';
 /* the code shows (home + settings) for as long as the partner has not joined the couple with their own account */
 const needInvite=()=>!!(cdoc&&!partnerJoined()&&code());
@@ -5601,7 +5604,23 @@ async function shareCode(){
   try{if(navigator.share){await navigator.share({text:t});return}}catch(x){if(x&&x.name==='AbortError')return}
   try{await navigator.clipboard.writeText(t);A().toast('Davet mesajı kopyalandı, partnerine yapıştır')}catch(x){A().toast('Kod: '+code())}
 }
+/* a code stops working when somebody leaves the space: then the card offers to make a new one instead of showing it */
+let okCode='',badCode='',asking='',making=false;
+async function checkCode(){
+  const c=code();if(!needInvite()||!c||c===okCode||c===badCode||c===asking||!window.__invite)return;
+  asking=c;try{if(await window.__invite.ok(c))okCode=c;else badCode=c}catch(x){}asking='';
+  if(badCode===c)repaint();
+}
+async function newCode(){
+  if(making)return;making=true;
+  try{okCode=await window.__invite.fresh();if(cdoc)cdoc={...cdoc,code:okCode};repaint()}
+  catch(x){A().toast('Olmadı, tekrar dene')}
+  making=false;
+}
+function repaint(){homeCard();const c=document.querySelector('#inforow .invc');if(c&&needInvite())c.outerHTML=inviteCard(true)}
 function inviteCard(compact){
+  if(badCode&&code()===badCode)return '<div class="invc'+(compact?' cmp':'')+'"><div class="invt"><b>💌 Alanınızda bir partner için yer var</b><span>Eski kod artık çalışmıyor. Partnerini davet etmek için yeni bir kod oluştur</span></div>'+
+    '<div class="inva"><button type="button" class="btn pri" data-inv="new">Yeni kod oluştur</button>'+(compact?'':'<button type="button" class="invx" data-inv="x" aria-label="Sonra">Sonra</button>')+'</div></div>';
   return '<div class="invc'+(compact?' cmp':'')+'"><div class="invt"><b>💌 Partnerin henüz katılmadı</b><span>Alanınıza katılması için davet kodunu gönder</span></div>'+
     '<div class="invcode" dir="ltr">'+esc(code())+'</div>'+
     '<div class="inva"><button type="button" class="btn pri" data-inv="share">Daveti paylaş</button><button type="button" class="btn" data-inv="copy">Kodu kopyala</button>'+
@@ -5664,7 +5683,7 @@ function openInfo(){
 
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-inv]');
-  if(b){const k=b.dataset.inv;if(k==='copy')copyCode();else if(k==='share')shareCode();else if(k==='x'){dismissed=true;homeCard()}return}
+  if(b){const k=b.dataset.inv;if(k==='copy')copyCode();else if(k==='new')newCode();else if(k==='share')shareCode();else if(k==='x'){dismissed=true;homeCard()}return}
   if(e.target.closest('#info-open')){try{A().close()}catch(x){}setTimeout(openInfo,250)}
 });
 new MutationObserver(()=>{settingsRows();if(document.getElementById('v-home')&&!document.getElementById('invhome')&&needInvite()&&!dismissed)homeCard()}).observe(document.documentElement,{childList:true,subtree:true});
@@ -5674,7 +5693,7 @@ function coupleTick(){
   const a=A();if(!a||!a.cid||!a.coupleWatch)return;
   if(cdoc&&document.getElementById('invhome')&&!needInvite())homeCard();
   if(a.cid!==lastCid){lastCid=a.cid;dismissed=false;if(unwatch)try{unwatch()}catch(x){}
-    unwatch=a.coupleWatch(c=>{cdoc=c||null;homeCard()});}
+    unwatch=a.coupleWatch(c=>{cdoc=c||null;homeCard();checkCode()});}
 }
 /* at startup check often, so the invite card is there when the page first appears (not a second later, pushing the
    page down); then every 1.5 s as before */
@@ -6906,6 +6925,12 @@ function startApp(base,who,legacy){db.base=base;db.who=who;if(db.uid&&/^couples\
  onSnapshot(doc(fs,base+'meta/couple'),s=>{const c={...(s.exists()?s.data():{}),legacy};try{window.__applyCouple&&window.__applyCouple(c)}catch(x){}go()},()=>go());}
 const ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const genCode=()=>{const a=new Uint32Array(6);crypto.getRandomValues(a);return [...a].map(n=>ALPH[n%ALPH.length]).join('')};
+const freeCode=async()=>{for(let i=0;i<5;i++){const c=genCode(),s=await getDoc(doc(fs,'invites',c));if(!s.exists())return c}throw 0};
+/* the invite code after somebody left: the one who leaves withdraws the old code (it would let them back in), and the one
+   who stayed makes a new one when they want to invite somebody */
+window.__invite={ok:async c=>{await authed;const s=await getDoc(doc(fs,'invites',c));return s.exists()&&s.data().cid===db.base.split('/')[1]},
+ fresh:async()=>{await authed;const cid=db.base.split('/')[1],c=await freeCode(),b=writeBatch(fs);
+  b.set(doc(fs,'invites',c),{cid});b.update(doc(fs,'couples',cid),{code:c});b.set(doc(fs,db.base+'meta/couple'),{code:c},{merge:true});await b.commit();return c}};
 const O=document.getElementById('onb'),OX=document.getElementById('onbx');
 const esc2=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TABS2=[['moments','Anlarımız'],['album','Albüm'],['fit','Spor'],['cal','Takvim'],['us','Aramızda'],['games','Oyunlar'],['house','Evimiz'],['wish','Dilekler'],['plans','Planlar'],['stats','İstatistikler']];
@@ -6920,11 +6945,16 @@ function onbJoin(u){OX.innerHTML='<h1>Davet kodu</h1><p class="s">Kodu partnerin
  document.getElementById('o-go').onclick=async()=>{const E=document.getElementById('o-err'),b=document.getElementById('o-go');const code=document.getElementById('o-code').value.trim().toUpperCase();if(code.length!==6){E.textContent='Kod 6 karakterdir';return}
   b.disabled=true;b.textContent='Bir saniye…';E.textContent='';
   try{const inv=await getDoc(doc(fs,'invites',code));if(!inv.exists())throw{m:'Bu kod mevcut değil'};const cid=inv.data().cid;
-   try{await updateDoc(doc(fs,'couples',cid),{'members.leen':u.uid})}catch(x){throw{m:'Bu alanda zaten iki kişi var'}}
-   await setDoc(doc(fs,'users',u.uid),{cid,role:'leen',email:u.email||'',createdAt:Date.now()});
-   const base='couples/'+cid+'/';try{await updateDoc(doc(fs,base+'meta/people'),{leen:u.uid})}catch(x){}
-   const bd=document.getElementById('o-bd').value;if(bd)await setDoc(doc(fs,base+'profiles/leen'),{bday:bd});
-   O.classList.remove('on');startApp(base,'leen',false)}
+   /* the free place is usually the second one; when the person who made the space has left, it is theirs (firestore.rules
+      wants the code itself for that one) */
+   let role='leen';
+   try{await updateDoc(doc(fs,'couples',cid),{'members.leen':u.uid})}
+   catch(x){if(!x||x.code!=='permission-denied')throw x;role='hassan';
+    try{await updateDoc(doc(fs,'couples',cid),{'members.hassan':u.uid,joinCode:code})}catch(y){if(!y||y.code!=='permission-denied')throw y;throw{m:'Bu alanda zaten iki kişi var'}}}
+   await setDoc(doc(fs,'users',u.uid),{cid,role,email:u.email||'',createdAt:Date.now()});
+   const base='couples/'+cid+'/';try{await updateDoc(doc(fs,base+'meta/people'),{[role]:u.uid})}catch(x){}
+   const bd=document.getElementById('o-bd').value;if(bd)await setDoc(doc(fs,base+'profiles/'+role),{bday:bd});
+   O.classList.remove('on');startApp(base,role,false)}
   catch(x){E.textContent=x&&x.m||'Olmadı, tekrar dene';b.disabled=false;b.textContent='Katıl'}}}
 function onbNew(u){let logo='';
  const gsel=(id,v)=>'<select class="in" id="'+id+'"><option value="m"'+(v==='m'?' selected':'')+'>Erkek</option><option value="f"'+(v==='f'?' selected':'')+'>Kadın</option></select>';
@@ -6946,7 +6976,7 @@ function onbNew(u){let logo='';
   const n1=document.getElementById('o-n1').value.trim(),n2=document.getElementById('o-n2').value.trim();if(!n1||!n2){E.textContent='İki ismi de yaz';return}
   const sections=[...OX.querySelectorAll('.cbx input[value]:checked')].map(x=>x.value);if(!sections.length){E.textContent='En az bir bölüm seç';return}
   b.disabled=true;b.textContent='Hazırlanıyor…';E.textContent='';
-  try{let code='';for(let i=0;i<5&&!code;i++){const c=genCode();const s=await getDoc(doc(fs,'invites',c));if(!s.exists())code=c}if(!code)throw 0;
+  try{const code=await freeCode();
    const cref=doc(collection(fs,'couples'));await setDoc(cref,{members:{hassan:u.uid},code,createdAt:Date.now(),createdIso:new Date().toISOString(),plan:window.__NATIVE?'store':'beta',founding:!window.__NATIVE});
    await setDoc(doc(fs,'invites',code),{cid:cref.id});
    const base='couples/'+cref.id+'/';
@@ -6986,7 +7016,8 @@ window.__deleteAccount=async()=>{await authed;const u=auth.currentUser;if(!u)ret
    if(!Object.keys(m).length){for(const c of COUPLE_COLS)try{await wipeDocs((await getDocs(collection(fs,'couples',cid,c))).docs.map(d=>d.ref))}catch(x){}
     if(cd.code)try{await deleteDoc(doc(fs,'invites',cd.code))}catch(x){}
     await deleteDoc(doc(fs,'couples',cid))}
-   else await updateDoc(doc(fs,'couples',cid),{members:m})}}
+   else{if(cd.code)try{await deleteDoc(doc(fs,'invites',cd.code))}catch(x){}
+    await updateDoc(doc(fs,'couples',cid),{members:m})}}}
  try{await deleteDoc(doc(fs,'users',u.uid))}catch(x){}
  await deleteUser(u);try{['hk-last','hl-couple','hl-me-cache'].forEach(k=>localStorage.removeItem(k))}catch(x){}location.reload()}catch(x){if(x&&x.code==='reauth'){if(x.m)alert(x.m);return}alert(x&&x.code==='auth/requires-recent-login'?'Güvenlik için: çıkış yapıp tekrar giriş yap, sonra hesabı sil':'Silme başarısız, tekrar dene')}};
 
