@@ -2826,6 +2826,9 @@ function callOnDoc(d){if(!d||!d.cid||!me)return;
    else if(d.state==='declined'){callLog('missed');callEnd(G[other(me)]==='f'?'Arama reddedildi':'Aramayı reddetti')}
    else if(d.state==='ended'&&call.state!=='ended'){callLog('done',d.dur||(call.t0?Math.round((Date.now()-call.t0)/1000):0));callEnd('Arama bitti')}}
   else if(['ended','cancelled','missed'].includes(d.state))callEnd(d.state==='ended'?'Arama bitti':'Arama iptal edildi');
+  /* still ringing here although it was answered or declined: that was on this person's other device (iPhone + iPad). This one
+     steps back; its Decline would have ended the running call. Answering here always leaves 'incoming' before the record says so */
+  else if(call.state==='incoming'&&(d.state==='accepted'||d.state==='declined'))callEnd(d.state==='accepted'?'Diğer cihazında yanıtlandı':'Arama reddedildi');
   return}
  /* both called each other at the same moment: the later call is the one on record. This phone's call was replaced, so it steps back and rings with the other one */
  if(call&&call.role==='out'&&(call.sent||call.state==='ringing')&&!call.ans&&d.to===me&&d.state==='ringing'&&d.cid!==callLastId&&Date.now()-(d.t||0)<45000){callNlog('glare: taking '+d.cid);callCleanup()}
@@ -4022,7 +4025,7 @@ async function enablePush(){try{localStorage.removeItem('hl-push-off')}catch(x){
  catch(x){toast('Bildirimler açılamadı, tekrar dene')}pushBanner()}
 async function disablePush(){try{localStorage.setItem('hl-push-off','1')}catch(x){}
  try{const reg=swReg||(pushOK()?await navigator.serviceWorker.getRegistration():null);const sub=reg&&await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(x){}
- try{if(db&&me)await db.doc('push/'+me).delete()}catch(x){}toast('Bildirimler kapalı 🔕');pushUI();pushBanner()}
+ try{if(db&&me&&(!window.__hkPushOwn||window.__hkPushOwn()))await db.doc('push/'+me).delete()}catch(x){}toast('Bildirimler kapalı 🔕');pushUI();pushBanner()}
 function togglePush(){if(pushIsOn())disablePush();else enablePush()}
 function pushUI(){const on=pushIsOn(),b=$('#chbell');if(b){const bi=$('#chbelli')||b,bl=$('#chbelll');if(bl)bl.textContent=on?'Bildirimler açık':'Bildirimler kapalı';bi.innerHTML=on?'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>':'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 9.5-4.9M18 9c0 6 2.5 7.5 2.5 7.5H8"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/><path d="M3 3l18 18"/></svg>';b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}const t=$('#s-push');if(t)t.setAttribute('aria-pressed',on)}
 $('#chbell').onclick=()=>{chDD(false);togglePush()};
@@ -4065,7 +4068,7 @@ function notifyOther(title,body,tag,target,kind){const K=kind&&kind.call?'call':
    away the partner's working iPhone address, so nothing arrived until they opened the app again */
 function pushDropDead(o,ps,gone){try{const g=new Set(gone),nd={...ps};delete nd.id;if(nd.sub&&g.has(nd.sub.endpoint)){delete nd.sub;delete nd.endpoint;delete nd.ua}if(nd.fcm&&g.has(nd.fcm))delete nd.fcm;
  (nd.sub||nd.fcm||nd.voip?db.doc('push/'+o).set(nd):db.doc('push/'+o).delete()).catch(()=>{})}catch(x){}}
-function onPushDocs(docs){pushSubs={};docs.forEach(d=>pushSubs[d.id]=d);window.__hkPushSubs=pushSubs;pushRefresh();if(me&&!pushSubs[me]&&window.__hkPushHeal)window.__hkPushHeal()}
+function onPushDocs(docs){pushSubs={};docs.forEach(d=>pushSubs[d.id]=d);window.__hkPushSubs=pushSubs;pushRefresh();/* no address saved, or an iPad's while this iPhone can take them (native.js): save this device's again */if(me&&window.__hkPushHeal&&(!pushSubs[me]||(pushSubs[me].pad&&window.__NATPUSH&&window.__hkPad===false)))window.__hkPushHeal()}
 /* open a section from a notification / link as soon as the app is ready. The iPhone app calls window.__hkGo when a
    notification is tapped, so the page opens it in place: reloading the whole page there (while iOS brings the app
    back) left the page without its safe-area margins (header under the clock, typing bar under the bottom menu) */

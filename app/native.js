@@ -53,6 +53,28 @@
     /* two addresses in push/<me>: fcm (notifications) and, in the iPhone app, voip (calls on the system call screen,
        HKCallKit.swift; venv = dev for Xcode builds, prod for App Store builds). Each save keeps the other one. */
     var fcmTok='',vTok='',vEnv='';
+    /* One record per person, so the device in it is the one that gets the notifications and calls. A person who also opens
+       the app on an iPad keeps them on the iPhone: the iPad (pad:1) saves its addresses only when there is no iPhone in the
+       record, or that iPhone hasn't been opened for 30 days (it renews its record every 3 days). The iPhone always may. */
+    var pad=C.getPlatform()==='ios'&&!/iPhone|iPod/.test(navigator.userAgent);window.__hkPad=pad;
+    function mine(cur){return !!cur&&((fcmTok&&cur.fcm===fcmTok)||(vTok&&cur.voip===vTok))}
+    function phoneHas(cur){return !!cur&&!cur.pad&&!!(cur.fcm||cur.voip)&&!mine(cur)&&Date.now()-(cur.t||0)<30*864e5}
+    /* turning notifications off here may only erase this device's own record */
+    window.__hkPushOwn=function(){var me=window.__app&&window.__app.me,s=window.__hkPushSubs;return !(pad&&s&&phoneHas(s[me]))};
+    function put(db,me,cur){
+      if(pad&&phoneHas(cur))return;
+      /* the iPhone takes the record back from an iPad once its notifications work (fcm), not with the call address alone */
+      if(!pad&&cur&&cur.pad&&!fcmTok)return;
+      var k=cur&&!!cur.pad===pad?cur:null;
+      var f=fcmTok||(k&&k.fcm)||'',v=vTok||(k&&k.voip)||'',ve=v?(vEnv||(k&&k.venv)||'prod'):'';
+      if(!f&&!v)return;
+      /* already saved (same addresses, recent): nothing to write */
+      if(k&&(k.fcm||'')===f&&(k.voip||'')===v&&(k.venv||'')===ve&&k.fgq&&Date.now()-(k.t||0)<3*864e5)return;
+      /* fgq: this app shows no notification while it is open (capacitor.config presentationOptions []), so the partner
+         sends every notification instead of guessing whether we are in the app */
+      var d={t:Date.now(),lang:lang,platform:C.getPlatform(),fgq:1};if(pad)d.pad=1;if(f)d.fcm=f;if(v){d.voip=v;d.venv=ve}
+      db.doc('push/'+me).set(d).catch(function(){});
+    }
     function save(){
       var t0=Date.now(),iv=setInterval(function(){
         var a=window.__app,me=a&&a.me,db=a&&a.db;
@@ -64,14 +86,9 @@
           /* partner blocked: no address, so nothing (notification or call) can reach this phone from them */
           try{if(window.__hkBlocked&&window.__hkBlocked())return}catch(e){}
           var cur=null;try{cur=window.__hkPushSubs&&window.__hkPushSubs[me]}catch(e){}
-          var f=fcmTok||(cur&&cur.fcm)||'',v=vTok||(cur&&cur.voip)||'',ve=v?(vEnv||(cur&&cur.venv)||'prod'):'';
-          if(!f&&!v)return;
-          /* already saved (same addresses, recent): nothing to write */
-          if(cur&&(cur.fcm||'')===f&&(cur.voip||'')===v&&(cur.venv||'')===ve&&cur.fgq&&Date.now()-(cur.t||0)<3*864e5)return;
-          /* fgq: this app shows no notification while it is open (capacitor.config presentationOptions []), so the partner
-             sends every notification instead of guessing whether we are in the app */
-          var d={t:Date.now(),lang:lang,platform:C.getPlatform(),fgq:1};if(f)d.fcm=f;if(v){d.voip=v;d.venv=ve}
-          db.doc('push/'+me).set(d).catch(function(){});
+          /* an iPad asks the server first: the list may not be loaded yet, and it must not push the iPhone out */
+          if(pad)db.doc('push/'+me).get().then(function(s){put(db,me,s.exists?s.data():null)}).catch(function(){});
+          else put(db,me,cur);
         }else if(Date.now()-t0>60000)clearInterval(iv);
       },1000);
     }
