@@ -29,13 +29,14 @@ rep("[an==null?'—':an,'لذكرى الخطوبة']","[an==null?'—':an,(COUPL
 rep(" if(!on.includes(tab))setTimeout(()=>goTab(on[0]),0)}"," if(tab!=='home'&&!on.includes(tab))setTimeout(()=>goTab('home'),0);try{renderHome()}catch(x){}}")
 rep(".g-moments{background:linear-gradient(145deg,#8a63f2,#4b3aa8)}",".g-moments{background:linear-gradient(145deg,#8a63f2,#4b3aa8)}.g-house{background:linear-gradient(145deg,#f2a35e,#c4672a)}.g-wish{background:linear-gradient(145deg,#e66fc9,#8f3aa8)}")
 rep("'عم يتصل فيك'+(G[me]==='f'?'ي':'')","'عم يتصل فيك'")
-css=open(D+'/features.css',encoding='utf-8').read()+'\n'+open(D+'/paywall.css',encoding='utf-8').read()+'\n'+open(D+'/couple.css',encoding='utf-8').read()+'\n'+open(D+'/games.css',encoding='utf-8').read()+'\n'+open(D+'/morning.css',encoding='utf-8').read();js=open(D+'/features.js',encoding='utf-8').read()+'\n'+open(D+'/paywall.js',encoding='utf-8').read()+'\n'+open(D+'/couple.js',encoding='utf-8').read()
+css=open(D+'/features.css',encoding='utf-8').read()+'\n'+open(D+'/paywall.css',encoding='utf-8').read()+'\n'+open(D+'/couple.css',encoding='utf-8').read()+'\n'+open(D+'/games.css',encoding='utf-8').read()+'\n'+open(D+'/ludo.css',encoding='utf-8').read()+'\n'+open(D+'/love.css',encoding='utf-8').read()+'\n'+open(D+'/morning.css',encoding='utf-8').read();js=open(D+'/features.js',encoding='utf-8').read()+'\n'+open(D+'/paywall.js',encoding='utf-8').read()+'\n'+open(D+'/couple.js',encoding='utf-8').read()
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/pushtext.js',encoding='utf-8').read())
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/media.js',encoding='utf-8').read())
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/e2e.js',encoding='utf-8').read())
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/autosave.js',encoding='utf-8').read())
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/socialauth.js',encoding='utf-8').read())
-rep("/*@games.js*/",open(D+'/games.js',encoding='utf-8').read())  # the games page shares the main script's scope
+rep("/*@wyq.js*/",open(D+'/wyq.js',encoding='utf-8').read())  # the couple questions of the "would you rather" game
+rep("/*@games.js*/",open(D+'/games.js',encoding='utf-8').read().replace('/*@ludo.js*/',open(D+'/ludo.js',encoding='utf-8').read()+open(D+'/love.js',encoding='utf-8').read()))  # the games page shares the main script's scope
 rep("/*@morning.js*/",open(D+'/morning.js',encoding='utf-8').read())  # so does the morning (sunrise + coffee cup)
 i=s.rfind('</style>',0,s.find('</head>'));s=s[:i]+css+s[i:]
 i=s.find('<script type="module">');s=s[:i]+'<script>\n'+js+'\n</script>\n'+s[i:]

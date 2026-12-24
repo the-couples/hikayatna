@@ -59,7 +59,7 @@ const viewOf=k=>q(k==='chess'?'#chsv':k==='dama'?'#dmv':k==='uno'?'#unv':'#gst-'
 let tapO=null;
 /* called by every game right before its screen appears: it grows out of the booth that was tapped; the throw button is added */
 window.gmPre=(v,k)=>{v.classList.add('gmv','gmv-'+k);const ti=q('.chstop b',v);if(ti)ti.textContent=ti.textContent.replace(/[\s\u265A-\u265F\u26AA\u26AB\uFE0E\uFE0F]+$/,'');/* black emoji can't be seen on the dark table */if(tapO&&Date.now()-tapO.t<1500){v.style.transformOrigin=tapO.x+'px '+tapO.y+'px'}else v.style.transformOrigin='50% 60%';
- const top=q('.chstop',v);if(top&&!q('.gmrb',top)){const b=document.createElement('button');b.className='x gmrb'+(q('[data-'+({chess:'chs',dama:'dm',uno:'un'}[k]||'none')+'="menu"]',top)?' two':'');b.type='button';b.dataset.gm='rx';b.setAttribute('aria-label','ارمي شي');b.textContent='🍅';top.appendChild(b);
+ const top=q('.chstop',v);if(top&&!q('.gmrb',top)){const b=document.createElement('button');b.className='x gmrb'+(q('[data-'+({chess:'chs',dama:'dm',uno:'un',ludo:'lu'}[k]||'none')+'="menu"]',top)?' two':'');b.type='button';b.dataset.gm='rx';b.setAttribute('aria-label','ارمي شي');b.textContent='🍅';top.appendChild(b);
   const t=document.createElement('div');t.className='gmrx';t.hidden=true;t.innerHTML=RX.map(e=>'<button type="button" data-rx="'+e+'">'+e+'</button>').join('');top.appendChild(t)}
  document.body.classList.add('gm-open')};
 window.gmGone=()=>{setTimeout(()=>{if(!inGame())document.body.classList.remove('gm-open')},260);qa('.gmrx').forEach(x=>x.hidden=true);rxFlush()};
@@ -88,27 +88,28 @@ function rxMeta(){const d=chMeta['gx_'+other(me)];const rid=d&&d.rid||'';if(rxSe
 /* ---------- board: score, level ---------- */
 const LVN=['أول شرارة','خفيفين الضل','ثنائي مرح','ثنائي متناغم','ما حدا بيغلبكن','نجوم السهرة','أسطورة الحي','ملوك الملاهي'];
 const doc=k=>(chMeta&&chMeta[k])||null;
-function wins(w){return ['chess','dama','uno'].reduce((s,k)=>s+(((doc(k)||{}).score||{})[w]||0),0)}
-function level(){const a=wins('hassan')+wins('leen'),c=(doc('wheel')||{}).c||{},xp=a*40+wyrLog.length*12+wyrLog.filter(x=>x.match).length*8+(((doc('cm')||{}).h||[]).length)*6+((c.hassan||0)+(c.leen||0))*4;
+function wins(w){return ['chess','dama','uno','ludo'].reduce((s,k)=>s+(((doc(k)||{}).score||{})[w]||0),0)}
+function level(){const a=wins('hassan')+wins('leen'),c=(doc('wheel')||{}).c||{},xp=a*40+wyrLog.length*12+wyrLog.filter(x=>x.match).length*8+(((doc('cm')||{}).h||[]).length)*6+((c.hassan||0)+(c.leen||0))*4+((doc('love')||{}).n||0)*6;
  const lv=Math.floor((1+Math.sqrt(1+8*xp/60))/2),lo=30*lv*(lv-1),hi=30*lv*(lv+1);return {xp,lv,p:Math.max(.03,Math.min(1,(xp-lo)/(hi-lo))),left:hi-xp,n:LVN[Math.min(LVN.length-1,Math.floor((lv-1)/2))]}}
 
 /* ---------- what each booth says ---------- */
 const NAME={chess:'شطرنج ♟️'.replace(/ ?♟️/,''),dama:'داما ⚫⚪'.replace(/ ?⚫⚪/,''),uno:'أونو 🃏'.replace(/ ?🃏/,''),/* the public name comes from this string's translation */tod:'صراحة ولا جرأة',wyr:'بتفضّل؟',touch:'لمسة عن بعد',draw:'نرسم سوا',wheel:'دور مين؟'};
 const ORDER=['chess','dama','uno','tod','wyr','touch','draw','wheel'];
-function turnOf(k){const d=doc(k);if(!d||d.over)return '';if(k==='chess')return d.fen?((d.fen.split(' ')[1]==='w')===(d.white===me)?me:other(me)):'';if(k==='dama')return d.b?(d.turn===dmMy(d)?me:other(me)):'';return d.hands?d.turn:''}
+function turnOf(k){const d=doc(k);if(!d||d.over)return '';if(k==='chess')return d.fen?((d.fen.split(' ')[1]==='w')===(d.white===me)?me:other(me)):'';if(k==='dama')return d.b?(d.turn===dmMy(d)?me:other(me)):'';if(k==='ludo')return d.pcs?d.turn:'';return d.hands?d.turn:''}
 const here=m=>{const od=m[other(me)]||{};return !!(od.here&&Date.now()-od.here<15000)};
 const spinning=()=>{const d=doc('wheel');return !!(d&&d.by!==me&&Date.now()-(d.t||0)<WH_DUR-600&&Date.now()-(d.t||0)>-3000)};
 function stat(k){const o=other(me),n=nm(o);
- if(k==='chess'||k==='dama'||k==='uno'){const d=doc(k),t=turnOf(k);if(t)return t===me?['دورك!',2]:[fill('دور {n}',{n}),0];if(d&&d.over&&d.over.w)return d.over.w===me?['ربحت 🏆',0]:['بدك تار؟ 😏',1];return ['ابلّشوا',0]}
+ if(k==='chess'||k==='dama'||k==='uno'||k==='ludo'){const d=doc(k),t=turnOf(k);if(t)return t===me?['دورك!',2]:[fill('دور {n}',{n}),0];if(d&&d.over&&d.over.w)return d.over.w===me?['ربحت 🏆',0]:['بدك تار؟ 😏',1];return ['ابلّشوا',0]}
  if(k==='tod'){const d=cmDoc();return d.by?[d.by===me?fill('دور {n}',{n}):'دورك!',d.by===me?0:1]:['ابلّشوا',0]}
  if(k==='wyr'){if(!wyr||wyr.qi==null)return ['ابلّشوا',0];const a=wyr['a_'+me],b=wyr['a_'+o];return !a?[b?fill(fem(o)?'{n} جاوبت!':'{n} جاوب!',{n}):(fem(me)?'جاوبي!':'جاوب!'),b?2:1]:!b?[fill('ناطرين {n}',{n}),0]:['سؤال جديد',0]}
+ if(k==='love'){const d=lvDoc();return d&&d.by===o&&!d.ok&&Date.now()-(d.t||0)<36e5?[fill(fem(o)?'{n} رمت النرد':'{n} رمى النرد',{n}),1]:d&&d.day===lvDay()&&d.k?[fill('قلوب اليوم: {k} ❤️',{k:d.k}),0]:['ارميا النرد',0]}
  if(k==='touch'||k==='draw')return here(k==='touch'?touchDocs:drawLive)?[fill('{n} هون!',{n}),2]:['سوا بنفس اللحظة',0];
  const d=doc('wheel');return spinning()?[fill(fem(d.by)?'{n} عم تلفّ الدولاب…':'{n} عم يلفّ الدولاب…',{n:nm(d.by)}),2]:d&&d.w?[fill('آخر لفّة: {n}',{n:nm(d.w)}),0]:['لفّوا وشوفوا',0]}
 /* what is waiting for me, most urgent first */
 function tickets(){const o=other(me),n=nm(o),r=[],wait=fill(fem(o)?'{n} ناطرتك':'{n} ناطرك',{n});
  if(here(touchDocs))r.push(['touch','🫶',NAME.touch,fill(fem(o)?'{n} ناطرتك جوّا':'{n} ناطرك جوّا',{n})]);if(here(drawLive))r.push(['draw','🎨',NAME.draw,fill(fem(o)?'{n} عم ترسم هلّق':'{n} عم يرسم هلّق',{n})]);
  if(spinning())r.push(['wheel','🎡',NAME.wheel,stat('wheel')[0]]);
- for(const[k,i]of[['uno','🃏'],['chess','♟️'],['dama','⚪']])if(turnOf(k)===me&&(k!=='uno'||(doc(k).n||0)>0)&&(k!=='chess'||(doc(k).hist||[]).length)&&(k!=='dama'||doc(k).n))r.push([k,i,NAME[k],wait]);
+ for(const[k,i]of[['ludo','🎲'],['uno','🃏'],['chess','♟️'],['dama','⚪']])if(turnOf(k)===me&&(k!=='uno'&&k!=='ludo'||(doc(k).n||0)>0)&&(k!=='chess'||(doc(k).hist||[]).length)&&(k!=='dama'||doc(k).n))r.push([k,i,NAME[k],wait]);
  if(wyr&&wyr.qi!=null&&!wyr['a_'+me]&&wyr['a_'+o])r.push(['wyr','🤔',NAME.wyr,fill(fem(o)?'{n} جاوبت، دورك':'{n} جاوب، دورك',{n})]);
  return r.slice(0,3)}
 
@@ -120,7 +121,7 @@ const ART={
  dama:()=>'<div class="a-st s1">'+disc('b',0)+disc('b',9)+disc('b',18)+'</div><div class="a-st s2">'+disc('w',0)+disc('w',9)+'</div><div class="a-hx"><div class="a-hy">'+disc('w',0,'kg')+'</div></div>',
  uno:()=>['r7','bR','W','gD','y3'].map((c,i)=>'<div class="a-c" style="--i:'+(i-2)+'">'+unFace(c,'')+'</div>').join(''),
  tod:()=>'<div class="a-f f1"><i class="cm-t">💬</i><i class="bk"></i></div><div class="a-f f2"><i class="cm-d">🔥</i><i class="bk"></i></div>',
- wyr:()=>'<div class="a-w w1">🏖️</div><div class="a-w w2">🏔️</div><div class="a-or">'+'أو'+'</div>',
+ wyr:()=>'<div class="a-w w1">💌</div><div class="a-w w2">🤗</div><div class="a-or">'+'أو'+'</div>',
  touch:()=>'<div class="a-g"></div><div class="a-t t1"><b>'+esc([...nm(me)||'?'][0])+'</b></div><div class="a-t t2"><b>'+esc([...nm(other(me))||'?'][0])+'</b></div><div class="a-h">❤️</div>',
  draw:()=>'<svg class="a-dr" viewBox="0 0 170 120" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M85 92C40 62 34 24 60 20c14-2 22 10 25 18" stroke="#e0336a" stroke-width="7"/><path d="M85 92C130 62 136 24 110 20c-14-2-22 10-25 18" stroke="#3a8dde" stroke-width="7"/><path d="M18 96q12-12 22 0t22 0" stroke="#2bb39a" stroke-width="5"/><path d="M118 100l8-10 8 10 8-10" stroke="#f5b542" stroke-width="5"/></svg><div class="a-pn">✏️</div>',
  wheel:()=>'<div class="a-wh"><div class="a-wr">'+whSvg()+'</div>'+whRim().replace(/whrg/g,'whrg2')+'</div>'};
@@ -129,7 +130,7 @@ const ART={
 let gmEl=null,sigA='',sigT='',lastLv=0,io=null;
 function build(){const host=q('#games');if(!host)return false;gmEl=document.createElement('div');gmEl.id='gm';gmEl.className='gm';
  gmEl.innerHTML='<div class="gmb"><div class="gml l1"></div><div class="gml l2"></div><div class="gmwr"></div><div class="gmbr"></div><div class="gmlv"><div class="lvt"><b></b><span></span></div><div class="gmbar"><i></i></div></div><div class="gmft"></div></div><div class="gmt"></div><div class="gmg">'+
-  ORDER.map(k=>'<button type="button" class="gt gt-'+k+(k==='uno'||k==='wheel'?' w2':'')+'" data-gm="'+k+'"><span class="ar"></span><span class="aw"></span><span class="tt"><b>'+NAME[k]+'</b><em></em></span></button>').join('')+'</div>';
+  ORDER.map(k=>'<button type="button" class="gt gt-'+k+(['ludo','love','uno','wheel'].includes(k)?' w2':'')+'" data-gm="'+k+'"><span class="ar"></span><span class="aw"></span><span class="tt"><b>'+NAME[k]+'</b><em></em></span></button>').join('')+'</div>';
  host.innerHTML='';host.appendChild(gmEl);
  if('IntersectionObserver'in window){io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('go',e.isIntersecting)),{rootMargin:'40px'});qa('.gt,.gmb',gmEl).forEach(t=>io.observe(t))}else qa('.gt,.gmb',gmEl).forEach(t=>t.classList.add('go'));
  return true}
@@ -145,18 +146,18 @@ function lobby(){if(!me)return;if(!gmEl||!gmEl.isConnected){if(!build())return;s
  ORDER.forEach(k=>{const s=stat(k),t=q('.gt-'+k,gmEl),e=q('em',t);if(e.textContent!==s[0])e.textContent=s[0];const c=String(s[1]);if(t.dataset.s!==c)t.dataset.s=c});q('.gt-wheel',gmEl).classList.toggle('fast',spinning());
  if(tab==='games'&&!inGame())lvCheck(L)}
 /* a new level is celebrated once, when the page is in front */
-function lvCheck(L){if(!wyrLog.length&&!chMeta.chess&&!chMeta.uno&&!chMeta.dama)return;if(!lastLv)lastLv=LS.get('gm-lv',0);if(!lastLv){lastLv=L.lv;LS.set('gm-lv',L.lv);return}
+function lvCheck(L){if(!wyrLog.length&&!chMeta.chess&&!chMeta.uno&&!chMeta.dama&&!chMeta.ludo)return;if(!lastLv)lastLv=LS.get('gm-lv',0);if(!lastLv){lastLv=L.lv;LS.set('gm-lv',L.lv);return}
  if(L.lv>lastLv){lastLv=L.lv;LS.set('gm-lv',L.lv);setTimeout(()=>{if(tab!=='games'||inGame())return;shout(fill('المستوى {l}!',{l:L.lv}),'gold');GFX.confetti();snd('fan');hap('s')},500)}}
 
 /* ---------- full-screen stages: truth or dare, would you rather, wheel ---------- */
 const BACK='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const STG={
  tod:{title:'صراحة ولا جرأة 🎲',make(b){b.innerHTML='<div class="tdw"></div><div class="tds"><div class="tdg"></div><i class="tdk k3"></i><i class="tdk k2"></i><i class="tdk k1"></i><div class="tdc" hidden><div class="tdi"><div class="tdf fr"></div><div class="tdf bk"></div></div></div></div><div class="tdj"></div><div class="tdb"><button type="button" class="cm-t" data-gm="td-t"><i>💬</i>'+'صراحة'+'</button><button type="button" class="cm-d" data-gm="td-d"><i>🔥</i>'+'جرأة'+'</button></div>'},show(){tdRid=null;tdDraw()}},
- wyr:{title:'بتفضّل؟',make(b){b.innerHTML='<div class="wyc"></div><div class="wyb"><button type="button" class="wyh ha" data-gm="wy-a"><span></span><i class="wya"></i></button><div class="wyo"><b></b></div><button type="button" class="wyh hb" data-gm="wy-b"><span></span><i class="wya"></i></button></div><div class="wys"></div><button type="button" class="gbtn" data-gm="wy-n"></button><div class="wym"><i></i><span></span></div>'},show(){wyRid=null;wyDraw()}},
+ wyr:{title:'بتفضّل؟',make(b){b.innerHTML='<div class="wyc"></div><div class="wyb"><button type="button" class="wyh ha" data-gm="wy-a"><span></span><i class="wya"></i></button><div class="wyo"><b></b></div><button type="button" class="wyh hb" data-gm="wy-b"><span></span><i class="wya"></i></button></div><div class="wyz"><div class="wys"></div><div class="wyt" hidden></div></div><button type="button" class="gbtn" data-gm="wy-n"></button><div class="wym"><i></i><span></span></div>'},show(){wyRid=null;wyDraw()}},
  wheel:{title:'دور مين؟ 🎡',make(b){const s=b.parentNode;s.insertBefore(rays('whrays',18,.2),s.firstChild)},show(){const d=whDoc(),left=d?WH_DUR-(Date.now()-(d.t||0)):0;whMount(q('#gst-wheel .gstb'));whSync();whRay();if(d&&d.by!==me&&left>800&&left<WH_DUR+3000&&!whBusy)setTimeout(()=>{if(stg==='wheel'&&!whBusy)whAnim(d,Math.max(1600,Math.min(WH_DUR,left-260)),false)},260)}}};
-function open(k){if(needMe()||proLock('games'))return;const S=STG[k];let v=q('#gst-'+k);if(!v){v=document.createElement('div');v.id='gst-'+k;v.className='chsv gst';v.hidden=true;v.innerHTML='<div class="chstop"><button type="button" class="x" data-gm="close" aria-label="'+'رجوع'+'">'+BACK+'</button><b>'+S.title+'</b><i class="x0"></i></div><div class="gstb"></div>';document.body.appendChild(v);S.make(q('.gstb',v))}
+function open(k){if(needMe()||proLock('games'))return;const S=STG[k];let v=q('#gst-'+k);if(!v){v=document.createElement('div');v.id='gst-'+k;v.className='chsv gst';v.hidden=true;v.innerHTML='<div class="chstop"><button type="button" class="x" data-gm="close" aria-label="'+'رجوع'+'">'+BACK+'</button><b>'+S.title+'</b>'+(S.menu||'<i class="x0"></i>')+'</div><div class="gstb"></div>';document.body.appendChild(v);S.make(q('.gstb',v))}
  gmPre(v,k);stg=window.__gst=k;v.hidden=false;S.show();void v.offsetWidth;v.classList.add('on')}
-function close(){const k=stg;if(!k)return;const v=q('#gst-'+k);stg=window.__gst='';v.classList.remove('on');setTimeout(()=>{if(stg!==k)v.hidden=true},260);gmGone();lobby()}
+function close(){const k=stg;if(!k)return;const v=q('#gst-'+k);stg=window.__gst='';if(STG[k].hide)STG[k].hide();v.classList.remove('on');setTimeout(()=>{if(stg!==k)v.hidden=true},260);gmGone();lobby()}
 /* a notification leads somewhere else: the game on screen goes away first */
 window.gmLeave=a=>{const k=inGame();if(!k||k===(a==='cm'?'tod':a))return;if(k==='chess')chsClose();else if(k==='dama')dmClose();else if(k==='uno')unClose();else close()};
 window.gmOpen=(k,el)=>{if(el){const m=mid(el);tapO={x:m.x,y:m.y,t:Date.now()}}else tapO=null;
@@ -179,20 +180,22 @@ function tdDone(){const d=cmDoc();if(!d.by||d.ok)return;chMeta.cm={...d,ok:1};db
 
 /* would you rather: two halves; the answers meet in the middle */
 let wyRid=null,wySeen='';
-function wyQ(){const qi=wyr&&wyr.qi!=null?wyr.qi:null;if(qi==null)return null;if(wyr.qv>WQV)hkStale();const loc=wyr.sp?wyrBold(qi):WYR[qi];return Array.isArray(wyr.q)&&wyr.q[0]&&(wyr.lg||'ar')===HKLG?wyr.q:(loc||(Array.isArray(wyr.q)?wyr.q:null))}
+function wyQ(){const qi=wyr&&wyr.qi!=null?wyr.qi:null;if(qi==null)return null;if(wyr.qv>WQV)hkStale();const loc=wyr.sp?wyrBold(qi):wyrLoc(qi);return Array.isArray(wyr.q)&&wyr.q[0]&&(wyr.lg||'ar')===HKLG?wyr.q:(loc||(Array.isArray(wyr.q)?wyr.q:null))}
 function wyDraw(){const v=q('#gst-wyr');if(!v||stg!=='wyr')return;const Q=wyQ(),o=other(me),am=Q&&wyr['a_'+me]||'',ao=Q&&wyr['a_'+o]||'',both=!!(am&&ao),same=both&&am===ao,rid=Q?(wyr.rid||'x'):'',b=q('.wyb',v),st=q('.wys',v),nw=q('[data-gm="wy-n"]',v);
- v.classList.toggle('noq',!Q);q('.wyc',v).textContent=Q&&Q[2]?Q[2]+'…':'';
+ v.classList.toggle('noq',!Q);q('.wyc',v).textContent=Q&&Q[2]?Q[2]+(wyr.sp?'…':''):'';q('.wyc',v).classList.toggle('th',!!(Q&&Q[2]&&!wyr.sp));
  ['a','b'].forEach((k,i)=>{const h=q('.wyh.h'+k,v),t=Q?Q[i]:'؟';if(q('span',h).textContent!==t)q('span',h).textContent=t;h.disabled=!Q||!!am;h.classList.toggle('nq',!Q);
   h.classList.toggle('mine',am===k);h.classList.toggle('off',!!am&&am!==k&&!(both&&ao===k));
-  const who=(am===k?[me]:[]).concat(both&&ao===k?[o]:[]),s=who.join();const w=q('.wya',h);if(w.dataset.s!==s){const had=(w.dataset.s||'').split(',');w.dataset.s=s;w.innerHTML=who.map(x=>av(x,had.includes(x)?'':'drop')).join('')}});
+  const who=(am===k?[me]:[]).concat(both&&ao===k?[o]:[]),s=who.join();h.classList.toggle('wav',!!s);const w=q('.wya',h);if(w.dataset.s!==s){const had=(w.dataset.s||'').split(',');w.dataset.s=s;w.innerHTML=who.map(x=>av(x,had.includes(x)?'':'drop')).join('')}});
  const m=q('.wyo b',v),mt=!Q?'🤔':same?'💞':both?'😄':am?av(o,'wait'):'أو';if(m.dataset.s!==mt){m.dataset.s=mt;m.innerHTML=mt;m.parentNode.className='wyo'+(same?' same':both?' diff':'')}
  st.textContent=!Q?'بيطلعلكن نفس السؤال. كل واحد بيختار، والأجوبة بتنكشف لما تجاوبوا التنين.':both?(same?'نفس الاختيار! 💞':'اختلفتوا 😄'):am?fill(fem(o)?'ناطرين {n} تجاوب…':'ناطرين {n} يجاوب…',{n:nm(o)}):ao?fill(fem(o)?'{n} جاوبت، دورك':'{n} جاوب، دورك',{n:nm(o)}):(fem(me)?'اختاري وحدة':'اختار وحدة');
+ const T=q('.wyt',v),tk=both?(!wyr.sp&&wyr.qi>=1000&&(WYL[Math.floor((wyr.qi-1000)/12)]||[,[]])[1][wyr.qi%2])||'ليشرح كل منكما سبب اختياره.':'';if(T.dataset.s!==tk){T.dataset.s=tk;T.hidden=!tk;T.innerHTML=tk?'<b>احكيا معًا</b>'+esc(tk):'';if(tk&&rid===wyRid&&!calm())try{T.animate([{transform:'translateY(18px) scale(.94)',opacity:0},{transform:'none',opacity:1}],{duration:420,delay:900,fill:'backwards',easing:'cubic-bezier(.2,.9,.3,1.05)'})}catch(x){}}
  nw.textContent=!Q?'ابلّشوا':both?'سؤال جديد':'غيّر السؤال';nw.classList.toggle('soft',!!Q&&!both);
  const tot=wyrLog.length,mc=wyrLog.filter(x=>x.match).length,pc=tot?Math.round(mc/tot*100):0;q('.wym',v).hidden=!tot;q('.wym i',v).style.transform='scaleX('+pc/100+')';q('.wym span',v).textContent=tot?fill('متفقين {p}٪',{p:pc}):'';
  if(rid!==wyRid){if(wyRid!==null&&rid){snd('whoosh');try{q('.wyh.ha',v).animate([{transform:'translateX(-105%) rotate(-6deg)'},{transform:'none'}],{duration:460,easing:'cubic-bezier(.2,.9,.3,1.08)'});q('.wyh.hb',v).animate([{transform:'translateX(105%) rotate(6deg)'},{transform:'none'}],{duration:460,delay:60,fill:'backwards',easing:'cubic-bezier(.2,.9,.3,1.08)'});q('.wyo',v).animate([{transform:'scale(0) rotate(-90deg)'},{transform:'none'}],{duration:420,delay:260,fill:'backwards',easing:'cubic-bezier(.3,1.5,.5,1)'})}catch(x){}setTimeout(()=>snd('thud'),380)}wyRid=rid}
  if(both&&LS.get('gm-wy','')!==rid){LS.set('gm-wy',rid);setTimeout(()=>{if(stg!=='wyr')return;const p=mid(q('.wyo',v));if(same){GFX.hearts(p.x,p.y,34);GFX.ring(p.x,p.y,190,'#ffd1dc');snd('win');hap('s')}else{GFX.burst(p.x,p.y,8,{kind:'emoji',e:'😄',v:380,up:120,s:28,l:1.1});shake(b,9);snd('boing');hap('m')}},420)}}
 async function wyPick(k){if(!wyr||wyr['a_'+me])return;wyr={...wyr,['a_'+me]:k};snd('coin');hap('m');const h=q('#gst-wyr .wyh.h'+k),p=mid(h);GFX.sparks(p.x,p.y,18);wyDraw();write(()=>db.doc('wyr/current').update({['a_'+me]:k}))}
 
+/*@ludo.js*/
 /* ---------- inside the board games ---------- */
 /* a move landed: capture, check, crown... (called from the boards' own drawing, ms = when the piece lands) */
 window.gmMove=(k,o)=>{const p=mid(o.sq),v=viewOf(k);setTimeout(()=>{if(inGame()!==k)return;const n=o.caps||0;
@@ -217,7 +220,7 @@ function rays(cls,n,a){const c=document.createElement('canvas'),z=840,h=z/2;c.wi
 /* the end of a game: once per game on each phone, also for the one who opens it later */
 function overlayGone(v){const e=v&&q('.gmov',v);if(e)e.remove()}
 window.gmOver=(k,d,fresh)=>{const v=viewOf(k),w=d&&d.over&&d.over.w;if(!w){overlayGone(v);return}const seen=LS.get('gm-ov',{}),rid=d.rid||'x';if(seen[k]===rid)return;seen[k]=rid;LS.set('gm-ov',seen);if(Date.now()-(d.t||0)>3*864e5)return;
- setTimeout(()=>{if(inGame()!==k)return;const now=doc(k);if(!now||(now.rid||'x')!==rid||!now.over)return;const win=w===me,o=other(me),s=d.score||{},sm=s[me]||0,so=s[o]||0,at=k==='chess'?'chs':k==='dama'?'dm':'un';overlayGone(v);
+ setTimeout(()=>{if(inGame()!==k)return;const now=doc(k);if(!now||(now.rid||'x')!==rid||!now.over)return;const win=w===me,o=other(me),s=d.score||{},sm=s[me]||0,so=s[o]||0,at=k==='chess'?'chs':k==='dama'?'dm':k==='ludo'?'lu':'un';overlayGone(v);
   const e=document.createElement('div');e.className='gmov '+(win?'win':'lost');
   e.innerHTML='<div class="gmoc"><div class="gmo2">'+'<div class="wn">'+av(w,'gbig')+'<i class="cr">👑</i></div><div class="ls">'+av(other(w))+'</div></div><h2>'+esc(win?(fem(me)?'ربحتي!':'ربحت!'):fill(fem(w)?'{n} ربحت':'{n} ربح',{n:nm(w)}))+'</h2><p>'+esc(win?fill(fem(o)?'{n} رح تطلب تار…':'{n} رح يطلب تار…',{n:nm(o)}):'الجولة الجاية إلك')+'</p><div class="gmos"><span>'+esc(nm(me))+'</span><b class="'+(win?'up':'')+'" data-v="'+sm+'">'+(win?Math.max(0,sm-1):sm)+'</b><i>:</i><b class="'+(win?'':'up')+'" data-v="'+so+'">'+(win?so:Math.max(0,so-1))+'</b><span>'+esc(nm(o))+'</span></div><button type="button" class="gbtn" data-'+at+'="new">'+(win?'كمان جولة':'بدي تار! 🔥')+'</button><button type="button" class="gmgh" data-gm="kiss">'+(win?'بوسة مواساة 💋':'بوسة للربحان 💋')+'</button></div>';
   e.insertBefore(rays('ry',20,.3),e.firstChild);v.appendChild(e);
@@ -234,7 +237,7 @@ let trT=0;window.gmTrail=(x,y)=>{const n=performance.now();if(n-trT<28)return;tr
 
 /* ---------- wiring ---------- */
 window.__gmRender=()=>{lobby();if(stg==='tod')tdDraw();else if(stg==='wyr')wyDraw()};
-window.__gmMeta=()=>{if(!me)return;rxMeta();if(spinning()&&tab==='games'){lobby();setTimeout(lobby,WH_DUR)}};
+window.__gmMeta=()=>{if(!me)return;rxMeta();try{luMeta();if(stg==='love')lvDraw()}catch(x){console.error('ludo',x)}if(spinning()&&tab==='games'){lobby();setTimeout(lobby,WH_DUR)}};
 window.gmWheelWon=(w,mine)=>{if(stg!=='wheel')return;const p=mid(q('#whcard .whwrap'));GFX.burst(p.x,p.y,46,{kind:['conf','star','heart'],v:620,up:120,l:1.7});GFX.ring(p.x,p.y,p.w*.75,w==='hassan'?'#ffcf5c':'#ff6f9c');hap('s')};
 document.addEventListener('click',e=>{const rx=e.target.closest('[data-rx]');if(rx){rxThrow(rx.dataset.rx,rx);return}
  const b=e.target.closest('[data-gm]');if(!b||!b.dataset.gm.startsWith('rx'))if(!e.target.closest('.gmrx'))qa('.gmrx').forEach(x=>x.hidden=true);
