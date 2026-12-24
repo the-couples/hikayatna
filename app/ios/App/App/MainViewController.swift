@@ -66,6 +66,10 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         // voice notes played during a call, inside the call's own audio (HKPlay in HKRec.swift)
         wv.configuration.userContentController.addScriptMessageHandler(HKPlay.shared, contentWorld: .page, name: "hkplay")
         HKPlay.shared.webView = wv
+        // videos for the chat: picked without iOS converting them first, made smaller by the video chip (HKVid.swift)
+        wv.configuration.userContentController.addScriptMessageHandler(HKVid.shared, contentWorld: .page, name: "hkvid")
+        HKVid.shared.webView = wv
+        HKVid.shared.host = self
         // location in the chat: send where I am / share it live, Apple Maps pictures (HKLoc.swift)
         wv.configuration.userContentController.addScriptMessageHandler(HKLoc.shared, contentWorld: .page, name: "hkloc")
         // photos/videos shared to حكايتنا from other apps' share sheet (HKShareIn.swift, HKShare extension)
