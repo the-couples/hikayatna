@@ -104,13 +104,14 @@ async function rise(){const my=++busy,v=q('#mrv');half('hassan',1);half('leen',1
 /* ---------- steps ---------- */
 const nextStep=()=>{if(boxNow()&&!boxNow().seen)return 'box';return cup(me)?'end':'cup'};
 function open(as){if(needMe()||!db||!paired())return;let v=q('#mrv');if(!v)v=make();if(on){if(as)set(as);return}
- on=true;window.__mrOn=true;document.body.classList.add('mr-open');v.hidden=false;v.classList.remove('up');holding=false;hold=0;busy=0;
+ if(!on)homeY=window.scrollY;on=true;window.__mrOn=true;document.body.classList.add('mr-open');v.hidden=false;v.classList.remove('up');holding=false;hold=0;busy=0;
  const night=as==='leave'||(!as&&isNight());lv=night?0:base()>=1&&LS.get('mr-up')===day()?1:Math.min(.5,base());lvTo=lv;
  ['hassan','leen'].forEach(w=>half(w,!night&&sun(w)?1:0));place();
  /* full since I was last here: I see it rise */
  step='';if(night)set('leave');else if(full()&&LS.get('mr-up')!==day()){set('sun');setTimeout(()=>on&&step==='sun'&&full()&&rise(),700)}else if(full())set(nextStep());else set('sun');
  void v.offsetWidth;v.classList.add('on');try{Music.hush&&Music.hush(true)}catch(x){}}
-function close(){if(!on)return;const v=q('#mrv');on=false;window.__mrOn=false;holding=false;busy++;cancelAnimationFrame(raf);raf=0;recStop(true);stopPlay();v.classList.remove('on','hold');document.body.classList.remove('mr-open');setTimeout(()=>{if(!on)v.hidden=true},320);step='';shown='';paint()}
+let homeY=0;/* web: Safari leaves the home page slid by the keyboard; put it back while the morning screen still covers it */
+function close(){if(!on)return;const v=q('#mrv');if(!window.__hkKbN&&Math.abs(window.scrollY-homeY)>2)window.scrollTo(0,homeY);on=false;window.__mrOn=false;holding=false;busy++;cancelAnimationFrame(raf);raf=0;recStop(true);stopPlay();v.classList.remove('on','hold');document.body.classList.remove('mr-open');setTimeout(()=>{if(!on)v.hidden=true},320);step='';shown='';paint()}
 function set(s){if(step===s)return;step=s;const v=q('#mrv');v.dataset.step=s;v.classList.toggle('up',full()&&s!=='sun'&&s!=='leave');if(s!=='sun'&&s!=='leave'&&full()){lvTo=1;go()}if(s==='leave'){lvTo=0;go()}shown='';draw()}
 function txt(h,p){const v=q('#mrv'),k=h+'|'+p;if(v._t===k)return;v._t=k;const t=q('.mrtx',v);q('h2',t).textContent=h;q('p',t).textContent=p;try{t.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:420,easing:'cubic-bezier(.2,.8,.3,1)'})}catch(x){}}
 function pan(html,k){const v=q('#mrv'),e=q('.mrpan',v);if(shown===k)return false;shown=k;e.innerHTML=html;if(html)try{e.animate([{opacity:0,transform:'translateY(26px)'},{opacity:1,transform:'none'}],{duration:460,easing:'cubic-bezier(.2,.9,.25,1)'})}catch(x){}return true}
@@ -179,7 +180,7 @@ let dr=null;/* draft: {k,data,dur} */
 window.__mrKb=(h,ms)=>{const v=q('#mrv'),p=v&&q('.mrpan',v);if(!p||!on&&h>0)return;const f=q('.mrta',v),up=h>0&&!!f&&document.activeElement===f,pad=parseFloat(getComputedStyle(v).paddingBottom)||0,l=up?Math.max(0,h-pad+12):0;
  const top=v.clientHeight-pad-p.offsetHeight-l,t=q('.mrtx',v);v.classList.toggle('mrkb',up&&top<t.offsetTop+t.offsetHeight+6);
  p.style.transition='transform '+(ms||250)+'ms cubic-bezier(.38,.7,.125,1)';p.style.transform=l?'translate3d(0,-'+l.toFixed(1)+'px,0)':''};
-if(window.visualViewport&&!window.__hkKbN){const vk=()=>{if(!on)return;const V=visualViewport,h=innerHeight-V.height-V.offsetTop;window.__mrKb(h>120?h:0,220)};visualViewport.addEventListener('resize',vk);visualViewport.addEventListener('scroll',vk)}
+if(window.visualViewport&&!window.__hkKbN){/* what Safari's own sliding still leaves covered, plus its bar with the arrows (60 px, not counted in visualViewport) */const bar=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1?60:0;let vh=visualViewport.height;const vk=()=>{if(!on)return;const V=visualViewport,r=q('#mrv').getBoundingClientRect();vh=Math.max(vh,V.height);const h=r.bottom-(r.top<-1?0:V.offsetTop)/* Safari's rect already holds its own slide, Chrome's does not */-V.height+bar;window.__mrKb(V.height<vh-120&&h>1?h:0,220)};visualViewport.addEventListener('resize',vk);visualViewport.addEventListener('scroll',vk)}
 document.addEventListener('pointerdown',e=>{const a=document.activeElement;if(on&&a&&a.classList&&a.classList.contains('mrta')&&!(e.target.closest&&e.target.closest('.mrlv')))a.blur()},{passive:true});
 function drawLeave(o,f,fo){const b=boxMine();
  if(b&&!dr){txt(fill('في شي ناطر {n} الصبح 🎁',{n:nm(o)}),'بتنفتح لما تطلّعوا الشمس سوا');
