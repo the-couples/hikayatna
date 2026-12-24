@@ -156,7 +156,7 @@ async function recUse(code){const r=st.rec;if(!r||codeNorm(code).length!==24)ret
   await addKey(r.kid,raw,st.cid);kick();redraw();return true}catch(x){return false}}
 
 /* ---- the couple's state: one listener on e2e/, then step() decides what this device should do ---- */
-let stepBusy=false,stepAgain=false,kickT=0;
+const HOLD=true;let stepBusy=false,stepAgain=false,kickT=0;
 function kick(){clearTimeout(kickT);kickT=setTimeout(step,60)}
 function onDocs(docs,srv){const devs={},grants={};let meta=null,rec=null,mig=null;
  docs.forEach(d=>{const id=d.id||'';if(id.startsWith('dev_'))devs[id.slice(4)]={...d,id:id.slice(4)};else if(id.startsWith('g_'))grants[id.slice(2)]=d;
@@ -170,6 +170,10 @@ async function step(){if(stepBusy){stepAgain=true;return}stepBusy=true;
  try{do{stepAgain=false;await stepOnce()}while(stepAgain)}catch(x){log('step',x)}finally{stepBusy=false}}
 async function stepOnce(){const db=DB(),me=ME();if(st.dead||!db||!me||!st.dev||!st.cid)return;
  const mine=st.devs[st.dev.id],has=[...st.keys.keys()].filter(k=>{const r=st.ring[k]||{};return !r.cid||r.cid===st.cid}).sort();
+ /* The web page doesn't switch encryption on by itself yet: Hassan's plan is that it starts together with the App Store build
+    15 (an older app couldn't read the messages, and the old ones are rewritten once and for all). Until then a browser only
+    joins a couple whose encryption is already on. HOLD=false at the release of build 15 (2026-12-24) */
+ if(HOLD&&!window.__NATIVE&&!st.meta)return;
  /* 1. this device is listed, with its role and the keys it holds */
  if(!mine||mine.pub!==st.dev.pub||mine.role!==me||String(mine.has||'')!==has.join(',')){
   await db.doc('e2e/dev_'+st.dev.id).set({pub:st.dev.pub,role:me,plat:NB?'ios':window.__NATIVE?'app':'web',t:Date.now(),has:has.join(','),v:1});return}
