@@ -29,12 +29,13 @@ rep("[an==null?'—':an,'لذكرى الخطوبة']","[an==null?'—':an,(COUPL
 rep(" if(!on.includes(tab))setTimeout(()=>goTab(on[0]),0)}"," if(tab!=='home'&&!on.includes(tab))setTimeout(()=>goTab('home'),0);try{renderHome()}catch(x){}}")
 rep(".g-moments{background:linear-gradient(145deg,#8a63f2,#4b3aa8)}",".g-moments{background:linear-gradient(145deg,#8a63f2,#4b3aa8)}.g-house{background:linear-gradient(145deg,#f2a35e,#c4672a)}.g-wish{background:linear-gradient(145deg,#e66fc9,#8f3aa8)}")
 rep("'عم يتصل فيك'+(G[me]==='f'?'ي':'')","'عم يتصل فيك'")
-css=open(D+'/features.css',encoding='utf-8').read()+'\n'+open(D+'/paywall.css',encoding='utf-8').read()+'\n'+open(D+'/couple.css',encoding='utf-8').read();js=open(D+'/features.js',encoding='utf-8').read()+'\n'+open(D+'/paywall.js',encoding='utf-8').read()+'\n'+open(D+'/couple.js',encoding='utf-8').read()
+css=open(D+'/features.css',encoding='utf-8').read()+'\n'+open(D+'/paywall.css',encoding='utf-8').read()+'\n'+open(D+'/couple.css',encoding='utf-8').read()+'\n'+open(D+'/games.css',encoding='utf-8').read();js=open(D+'/features.js',encoding='utf-8').read()+'\n'+open(D+'/paywall.js',encoding='utf-8').read()+'\n'+open(D+'/couple.js',encoding='utf-8').read()
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/pushtext.js',encoding='utf-8').read())
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/media.js',encoding='utf-8').read())
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/e2e.js',encoding='utf-8').read())
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/autosave.js',encoding='utf-8').read())
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/socialauth.js',encoding='utf-8').read())
+rep("/*@games.js*/",open(D+'/games.js',encoding='utf-8').read())  # the games page shares the main script's scope
 i=s.rfind('</style>',0,s.find('</head>'));s=s[:i]+css+s[i:]
 i=s.find('<script type="module">');s=s[:i]+'<script>\n'+js+'\n</script>\n'+s[i:]
 # ---- native shell (Capacitor) hooks: inert on the web
@@ -118,8 +119,7 @@ rep("async function avRemove(){if(!me||!db)return;const d={img:'',t:Date.now(),b
 rep("document.addEventListener('click',e=>{if(e.target.closest('#chav')&&me&&!document.querySelector('.avov'))avView(other(me));else if(",
     "document.addEventListener('click',e=>{if(")
 # ---- truth or dare (hasan-leen v110): gendered verb as whole words; English "for <name>" tag
-rep("'<p>اختار'+(f?'ي':'')+' صراحة","'<p>'+(f?'اختاري':'اختار')+' صراحة")
-rep("'لـ'+WHO[d.by]","(document.documentElement.lang==='en'?'for ':document.documentElement.lang==='tr'?'':'لـ')+WHO[d.by]")
+
 # ---- no welcome splash for anyone (2026-12-01)
 if " if(true){spDone=true;" not in s: rep(" if(who==='hassan'&&(!COUPLE||COUPLE.legacy)){spDone=true;"," if(true){spDone=true;")
 if '<script>document.documentElement.classList.add("nosp");' not in s: rep('<style>.nosp #splash{display:none!important}</style>','<script>document.documentElement.classList.add("nosp")</script><style>.nosp #splash{display:none!important}</style>')

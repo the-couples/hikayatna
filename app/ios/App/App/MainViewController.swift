@@ -20,6 +20,8 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     private var pinDoc = false
     private lazy var hapLight = UIImpactFeedbackGenerator(style: .light)
     private lazy var hapMed = UIImpactFeedbackGenerator(style: .medium)
+    private lazy var hapHard = UIImpactFeedbackGenerator(style: .heavy)
+    private lazy var hapDone = UINotificationFeedbackGenerator()
     private var kbHeight: CGFloat = -1
     private var kbObserver: NSObjectProtocol?
     private var bgFlushObserver: NSObjectProtocol?
@@ -142,7 +144,9 @@ if self?.callOn == true {
             // "m": a fuller tap (double-tap heart); anything else: the light tick (swipe-to-reply)
             let s = message.body as? String
             if s == "p" { hapLight.prepare(); hapMed.prepare(); return }
-            let g = s == "m" ? hapMed : hapLight
+            // "h": a hard hit (capture, tomato), "s": the success pattern (a win): both only in the games
+            if s == "s" { hapDone.notificationOccurred(.success); hapDone.prepare(); return }
+            let g = s == "h" ? hapHard : s == "m" ? hapMed : hapLight
             g.impactOccurred(); g.prepare(); return
         }
         if message.name == "hkdoc", let body = message.body as? [String: Any],
