@@ -29,6 +29,7 @@
 		7A1C0D2E2F0000010000001A /* HKRec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0D2E2F00000100000019 /* HKRec.swift */; };
 		7A1C0D2E2F000001000000A4 /* HKShrink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0D2E2F000001000000A3 /* HKShrink.swift */; };
 		7A1C0D2E2F000001000000A2 /* HKVid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0D2E2F000001000000A1 /* HKVid.swift */; };
+		7A1C0D2E2F000001000000A6 /* HKMorn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0D2E2F000001000000A5 /* HKMorn.swift */; };
 		7A1C0D2E2F0000010000001C /* HKLoc.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0D2E2F0000010000001B /* HKLoc.swift */; };
 		7A1C0D2E2F00000100000021 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0D2E2F00000100000020 /* ShareViewController.swift */; };
 		7A1C0D2E2F00000100000025 /* HKShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7A1C0D2E2F00000100000024 /* HKShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -95,6 +96,7 @@
 		7A1C0D2E2F00000100000019 /* HKRec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HKRec.swift; sourceTree = "<group>"; };
 		7A1C0D2E2F000001000000A3 /* HKShrink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HKShrink.swift; sourceTree = "<group>"; };
 		7A1C0D2E2F000001000000A1 /* HKVid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HKVid.swift; sourceTree = "<group>"; };
+		7A1C0D2E2F000001000000A5 /* HKMorn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HKMorn.swift; sourceTree = "<group>"; };
 		7A1C0D2E2F0000010000001B /* HKLoc.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HKLoc.swift; sourceTree = "<group>"; };
 		504EC30C1FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		504EC30E1FED79650016851F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -196,6 +198,7 @@
 				7A1C0D2E2F00000100000019 /* HKRec.swift */,
 				7A1C0D2E2F000001000000A3 /* HKShrink.swift */,
 				7A1C0D2E2F000001000000A1 /* HKVid.swift */,
+				7A1C0D2E2F000001000000A5 /* HKMorn.swift */,
 				7A1C0D2E2F0000010000001B /* HKLoc.swift */,
 				7A1C0D2E2F00000100000083 /* HKScreen.swift */,
 				7A1C0D2E2F00000100000031 /* HKShareIn.swift */,
@@ -432,6 +435,7 @@
 				7A1C0D2E2F0000010000001A /* HKRec.swift in Sources */,
 				7A1C0D2E2F000001000000A4 /* HKShrink.swift in Sources */,
 				7A1C0D2E2F000001000000A2 /* HKVid.swift in Sources */,
+				7A1C0D2E2F000001000000A6 /* HKMorn.swift in Sources */,
 				7A1C0D2E2F0000010000001C /* HKLoc.swift in Sources */,
 				7A1C0D2E2F00000100000084 /* HKScreen.swift in Sources */,
 				7A1C0D2E2F00000100000081 /* HKScreenWire.swift in Sources */,

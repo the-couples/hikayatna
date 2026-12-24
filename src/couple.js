@@ -6,6 +6,7 @@ let cdoc=null,dismissed=false;
 /* joined = a second member is in the couple (any key: older couples did not always use 'leen') */
 const partnerJoined=()=>!!(cdoc&&cdoc.members&&Object.values(cdoc.members).filter(Boolean).length>=2);
 const code=()=>(cdoc&&cdoc.code)||(A()&&A().COUPLE&&A().COUPLE.code)||'';
+window.__hkPaired=()=>partnerJoined();
 /* the code shows (home + settings) for as long as the partner has not joined the couple with their own account */
 const needInvite=()=>!!(cdoc&&!partnerJoined()&&code());
 const en=()=>document.documentElement.lang==='en';

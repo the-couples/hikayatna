@@ -70,6 +70,10 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         wv.configuration.userContentController.addScriptMessageHandler(HKVid.shared, contentWorld: .page, name: "hkvid")
         HKVid.shared.webView = wv
         HKVid.shared.host = self
+        // quiet reminders of the couple's morning (HKMorn.swift)
+        wv.configuration.userContentController.addScriptMessageHandler(HKMorn.shared, contentWorld: .page, name: "hkmorn")
+        HKMorn.shared.webView = wv
+        bridge?.notificationRouter.localNotificationHandler = HKMorn.shared
         // location in the chat: send where I am / share it live, Apple Maps pictures (HKLoc.swift)
         wv.configuration.userContentController.addScriptMessageHandler(HKLoc.shared, contentWorld: .page, name: "hkloc")
         // photos/videos shared to حكايتنا from other apps' share sheet (HKShareIn.swift, HKShare extension)

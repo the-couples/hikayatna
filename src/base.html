@@ -1205,15 +1205,43 @@ body.chsel #chlist .cm.sel{background:color-mix(in srgb,var(--gold,#f5c26b) 22%,
 .chrow textarea:focus{border-color:color-mix(in srgb,var(--rose) 45%,var(--line))}
 .chmic{background:var(--rose);color:var(--on);box-shadow:0 4px 12px -6px var(--rose)}
 .chsend{box-shadow:0 4px 12px -6px var(--rose)}
-.moodc{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:4px 0 10px}
-.mdh{position:relative;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 10px 11px;text-align:center;box-shadow:0 8px 22px -16px rgba(0,0,0,.5);transition:transform .15s;-webkit-tap-highlight-color:transparent;color:inherit;font:inherit;display:block;width:100%}
-.mdh.mine{cursor:pointer}.mdh.mine:active{transform:scale(.96)}
-.mdh .mn{font-size:12.5px;font-weight:800;color:var(--mute);display:block}
-.mdh .me2{font-size:40px;line-height:1.15;display:block;margin:4px 0 2px;animation:mdpop .5s cubic-bezier(.3,1.5,.5,1)}
-.mdh .me2.q{opacity:.35;font-size:32px;filter:grayscale(1)}
-.mdh .ml{font-size:14.5px;font-weight:800;display:block}
-.mdh .mt{font-size:12px;color:var(--mute);font-weight:600;display:block;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mdh .med{position:absolute;top:8px;left:8px;width:24px;height:24px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:12px;color:var(--rose)}
+/* today's moods: one card, each half in the colour of its mood, the two melt into each other in the middle */
+.moodc{position:relative;display:grid;grid-template-columns:1fr 1fr;margin:4px 0 12px;border-radius:24px;overflow:hidden;isolation:isolate;box-shadow:0 14px 28px -14px rgba(40,10,60,.5)}
+.moodc:empty{display:none}
+.mdbg{position:absolute;inset:0;z-index:-1}.mdbg.fd{animation:mdfd .8s ease}
+.mdbg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,0) 45%,rgba(0,0,0,.08))}
+.mdh{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:13px 12px 14px;border:0;background:none;color:#fff;font:inherit;text-align:center;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.mdh.mine:active{transform:scale(.95)}
+.mdh .mn{max-width:100%;font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mdh .mf{position:relative;display:grid;place-items:center;width:78px;height:78px;margin:3px 0 1px}
+.mdh .mf::before{content:"";position:absolute;inset:-9px;border-radius:50%;background:radial-gradient(closest-side,var(--mg),transparent);opacity:.8}
+.mdh .me2{position:relative;font-size:52px;line-height:1.15;font-weight:400}.moodc.mdgo .me2{animation:mdfl 3.6s cubic-bezier(.45,.05,.55,.95) 3}
+.mdh.mdpp .mf{animation:mdpop .6s cubic-bezier(.3,1.5,.5,1)}
+.mdh .mp i{position:absolute;bottom:24px;font-size:15px;line-height:1;font-style:normal;font-weight:400;opacity:0}.moodc.mdgo .mp i{animation:mdup 3.2s cubic-bezier(.3,.2,.5,1) .3s 3}
+.mdh .mp i:nth-child(1){left:-9px}.mdh .mp i:nth-child(2){right:-8px;font-size:12px}.mdh .mp i:nth-child(3){left:4px;font-size:11px}.moodc.mdgo .mp i:nth-child(2){animation-delay:1.4s}.moodc.mdgo .mp i:nth-child(3){animation-delay:2.4s;animation-iteration-count:2}
+.mdh .ml{max-width:100%;font-size:17px;font-weight:900;line-height:1.35}
+.mdh .mt{max-width:100%;margin-top:3px;font-size:13px;font-weight:700;line-height:1.4}.mdh .mt q{quotes:none;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow-wrap:anywhere}
+.mdh .mt.mnt{margin-top:6px;padding:4px 11px;border-radius:13px;background:rgba(0,0,0,.2)}
+.mdh .mt.mgo{margin-top:7px;padding:6px 16px;border-radius:99px;background:#fff;color:#3b3f97;font-size:13.5px;font-weight:900}
+.mdh .med{position:absolute;bottom:1px;inset-inline-start:-6px;width:26px;height:26px;border-radius:50%;background:#fff;color:#4a3f96;display:grid;place-items:center;box-shadow:0 3px 8px -2px rgba(20,5,40,.5)}
+.mdh .mq{position:relative;width:62px;height:62px;border-radius:50%;border:2.5px dashed rgba(255,255,255,.8);display:grid;place-items:center}
+.moodc.mdgo .mine .mq{animation:mdbr 2.4s cubic-bezier(.45,.05,.55,.95) 4}
+.mdh .mw{display:flex;gap:6px}.mdh .mw i{width:7px;height:7px;border-radius:50%;background:#fff;opacity:.8}.moodc.mdgo .mw i{animation:mddt 1.6s cubic-bezier(.45,.05,.55,.95) 6}.moodc.mdgo .mw i:nth-child(2){animation-delay:.2s}.moodc.mdgo .mw i:nth-child(3){animation-delay:.4s}
+.mdh .ml::first-letter,.mdgrid button span::first-letter{text-transform:uppercase}
+.mdh.mdno .ml{font-size:15px;font-weight:800}
+.mdm{position:absolute;left:50%;top:55px;width:36px;height:36px;margin-left:-18px;pointer-events:none}
+.mdm::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #fff;opacity:0}
+.mdm b{position:absolute;inset:0;border-radius:50%;background:#fff;color:#c3c6de;box-shadow:0 5px 14px -4px rgba(20,5,40,.55)}.mdm.on b{color:#e5264f}.mdm svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.moodc.mdgo .mdm.on b{animation:mdht 1.7s cubic-bezier(.4,0,.4,1) 6}.moodc.mdgo .mdm.eq::before{animation:mdrg 1.7s cubic-bezier(.2,.6,.4,1) 6}
+.mdm.of{opacity:.7}
+body.chat-still .moodc *,body.mr-open .moodc *{animation-play-state:paused!important}
+@keyframes mdfd{from{opacity:0}}
+@keyframes mdfl{0%,100%{transform:translate3d(0,0,0)}25%{transform:translate3d(0,-3px,0) rotate(-5deg)}75%{transform:translate3d(0,-3px,0) rotate(5deg)}}
+@keyframes mdup{0%{transform:translate3d(0,10px,0) scale(.5);opacity:0}30%{opacity:1}65%{opacity:.8}100%{transform:translate3d(0,-46px,0) scale(1.05);opacity:0}}
+@keyframes mdbr{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes mddt{0%,60%,100%{transform:translate3d(0,0,0);opacity:.8}30%{transform:translate3d(0,-5px,0);opacity:1}}
+@keyframes mdht{0%,42%,100%{transform:scale(1)}14%{transform:scale(1.14)}28%{transform:scale(1.03)}35%{transform:scale(1.1)}}
+@keyframes mdrg{0%{transform:scale(1);opacity:.9}70%,100%{transform:scale(1.75);opacity:0}}
 @keyframes mdpop{from{transform:scale(.4);opacity:0}}
 .attov{position:fixed;inset:0;z-index:90;background:rgba(5,6,20,.35);opacity:0;pointer-events:none;transition:opacity .2s}
 .attov.on{opacity:1;pointer-events:auto}
@@ -1322,10 +1350,10 @@ body.chsel #chlist .cm.sel{background:color-mix(in srgb,var(--gold,#f5c26b) 22%,
 
 .mdgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 12px}
 .mdgrid button{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit;color:inherit;transition:transform .12s,border-color .2s,background .2s}
-.mdgrid button b{font-size:30px;line-height:1.1}
+.mdgrid button b{font-size:32px;line-height:1.1}
 .mdgrid button span{font-size:12px;font-weight:800}
 .mdgrid button:active{transform:scale(.92)}
-.mdgrid button.on{border-color:var(--rose);background:color-mix(in srgb,var(--rose) 16%,var(--card))}
+.mdgrid button.on{border-color:transparent;background:radial-gradient(circle at 50% 36%,var(--mg),transparent 62%) var(--mb);color:#fff}.mdgrid button.on b{animation:mdpop .45s cubic-bezier(.3,1.5,.5,1)}
 #chav[data-mood]{position:relative}
 #chav[data-mood]::after{content:attr(data-mood);position:absolute;right:-5px;bottom:-5px;font-size:15px;line-height:1;background:var(--card);border-radius:50%;padding:2px;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 @keyframes waPop{from{transform:scale(.4) rotate(-30deg);opacity:0}to{transform:none;opacity:1}}
@@ -1352,7 +1380,7 @@ body.chsel #chlist .cm.sel{background:color-mix(in srgb,var(--gold,#f5c26b) 22%,
 .cvid .vring{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px}
 .cvid .vring circle{fill:none;stroke-width:4}
 .cvid .vring .bg{stroke:rgba(255,255,255,.25)}.cvid .vring .fg{stroke:#fff;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .25s}
-.vview{position:fixed;inset:0;z-index:95;background:#000;display:flex;align-items:center;justify-content:center;animation:kfade .25s ease}
+.vview{position:fixed;inset:0;z-index:95;background:#000;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + 62px) 0 env(safe-area-inset-bottom);animation:kfade .25s ease}
 .vview[hidden]{display:none}
 .vview video{width:100%;max-height:100%;background:#000}
 .vvx{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;z-index:2;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:20px;display:grid;place-items:center}
@@ -1487,7 +1515,7 @@ body.chsel #chlist .cm.sel{background:color-mix(in srgb,var(--gold,#f5c26b) 22%,
 
 <div class="callv" id="callv" hidden><video id="callrv" playsinline autoplay muted></video><div class="cvsh"></div><video id="calllv" playsinline autoplay muted></video><button class="cmin" id="callmin" aria-label="رجوع للتطبيق"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="cside"><button class="cs2" id="callscr" aria-label="مشاركة الشاشة" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2.5"/><path d="M12 14.5V2.5M8.6 5.9L12 2.5l3.4 3.4"/></svg></button><button class="cs2" id="callfxb" aria-label="فلاتر" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L15 9"/><path d="M13.5 7.5l3 3"/><path d="M18 2.5v3M16.5 4h3M20.5 9v2.4M19.3 10.2h2.4M9 3v2M8 4h2"/></svg></button></div><div class="cfxs" id="callfxs" hidden></div><div class="top"><div class="cring"><span class="cav" id="callav"></span></div><b id="callnm"></b><span id="callst"></span><span id="callaway" hidden></span><span id="callsct" hidden></span><button type="button" id="callsec" hidden aria-label="رمز أمان المكالمة"></button></div><div class="cask" id="callscrc" hidden><b id="callscrt"></b><div><button type="button" class="ok red" id="callscrx">وقّف المشاركة</button></div></div><div class="cask" id="callask" hidden><b id="callaskt"></b><div><button type="button" class="ok" id="callasky">📹 افتح كاميرتي</button><button type="button" id="callaskn">مو هلأ</button></div></div><div class="cbtns"><button class="cb2 cvo" id="callcam" aria-label="الكاميرا" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/><path class="sl" d="M3 3l18 18"/></svg></button><button class="cb2 cao" id="callup" aria-label="حوّلها لمكالمة فيديو"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg></button><button class="cb2 cvo" id="callflip" aria-label="قلب الكاميرا"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><path d="M9.5 12.5a2.8 2.8 0 0 1 5 -1.2M14.5 14a2.8 2.8 0 0 1-5 1.2"/><path d="M14.6 9.6v1.8h-1.8M9.4 16.4v-1.8h1.8"/></svg></button><button class="cb2" id="callspk" aria-label="سبيكر" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12.5 5v14l-5-4.5H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.6 6.4a7.6 7.6 0 0 1 0 11.2"/></svg></button><button class="cb2" id="callmute" aria-label="كتم المايك" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/><path class="sl" d="M4 4l16 16"/></svg></button><button class="cb2 red" id="callend" aria-label="إنهاء المكالمة"><svg viewBox="0 0 24 24" fill="currentColor" style="transform:rotate(135deg)"><path d="M6.6 3.5h3l1.6 4.4-2.1 1.4a11.5 11.5 0 0 0 5.6 5.6l1.4-2.1 4.4 1.6v3a2 2 0 0 1-2.1 2A16.8 16.8 0 0 1 4.6 5.6a2 2 0 0 1 2-2.1z"/></svg></button><button class="cb2 green" id="callok" aria-label="رد"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 3.5h3l1.6 4.4-2.1 1.4a11.5 11.5 0 0 0 5.6 5.6l1.4-2.1 4.4 1.6v3a2 2 0 0 1-2.1 2A16.8 16.8 0 0 1 4.6 5.6a2 2 0 0 1 2-2.1z"/></svg></button></div></div>
 <button class="cpill" id="callpill" hidden aria-label="رجوع للمكالمة"><span class="cdot"></span><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M6.6 3.5h3l1.6 4.4-2.1 1.4a11.5 11.5 0 0 0 5.6 5.6l1.4-2.1 4.4 1.6v3a2 2 0 0 1-2.1 2A16.8 16.8 0 0 1 4.6 5.6a2 2 0 0 1 2-2.1z"/></svg><b id="callpnm"></b><span id="callpt"></span></button>
-<div class="cfl" id="callfl" hidden><video id="callflv" playsinline autoplay muted></video><video id="callflm" playsinline autoplay muted></video><span class="cflst" id="callflst"></span><span class="cflx" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></span></div> <div class="vview" id="vview" hidden><button class="vvx" id="vvx" aria-label="سكّر">✕</button><video id="vvv" playsinline controls preload="auto"></video></div>
+<div class="cfl" id="callfl" hidden><video id="callflv" playsinline autoplay muted></video><video id="callflm" playsinline autoplay muted></video><span class="cflst" id="callflst"></span><span class="cflx" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></span></div> <div class="vview" id="vview" hidden><button class="vvx" id="vvx" aria-label="سكّر"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><video id="vvv" playsinline controls preload="auto"></video></div>
 <nav class="bnav" id="bnav"><button class="bn" data-go="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>الرئيسية</span></button><button class="bn" id="chBtn" aria-label="محادثتنا"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 20.5l1.6-5.2A8.4 8.4 0 1 1 21 11.5z"/></svg><span>محادثتنا</span><i class="chbadge" id="chBadge" hidden></i></button><button class="bn" data-go="moments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-9.3-9C1 8.6 3.3 5 6.8 5c2 0 3.6 1.1 5.2 3 1.6-1.9 3.2-3 5.2-3C20.7 5 23 8.6 21.3 12 19 16.6 12 21 12 21z"/></svg><span>لحظاتنا</span></button><button class="bn" data-go="album"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg><span>ألبومنا</span></button><button class="bn" data-go="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>المزيد</span></button></nav>
 <div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="login" id="login"><form id="lf"><div class="lheart">💞</div><h1 id="l-t">حكايتنا</h1><p id="l-sub" style="opacity:.75;margin:-8px 0 16px;font-size:14px">فوت على حسابك</p>
@@ -1702,7 +1730,7 @@ function rebuildAudio(){audStale=false;try{Music.reset()}catch(x){}try{if(actx)a
 /* 2026-12-21: every touch woke the page's audio, also the touch on "send" while a voice note was recording: WebKit then
    took the iPhone's audio from the recorder (log: "interruption began" ~0.2 s before the stop) and the last second of
    the note was lost. The page leaves the audio alone while the microphone is on and for the mic / record bar's touches */
-const recTouch=e=>!!(window.__hkRecOn||(e&&e.target&&e.target.closest&&e.target.closest('#chmic,#chdict,#chrec')));
+const recTouch=e=>!!(window.__hkRecOn||(e&&e.target&&e.target.closest&&e.target.closest('#chmic,#chdict,#chrec,.mrrec,.mrre')));
 function onAudioTouch(e){if(recTouch(e))return;if(audStale||(actx&&actx.state==='closed')){rebuildAudio();return}unlockAudio();
  if(actx&&actx.state!=='running'){const c=actx;setTimeout(()=>{if(actx===c&&c.state!=='running')audStale=true},350)}}
 ['pointerdown','touchstart','touchend','click'].forEach(n=>document.addEventListener(n,onAudioTouch,{passive:true,capture:true}));
@@ -2113,6 +2141,7 @@ async function wyrNew(){Music.sfx.pop();try{notifyGame('wyr','بتفضّل؟')}c
  else{const P=WYR,cur=wyr&&wyr.qi!=null&&!wyr.sp?[wyr.qi]:[],lg=wyrLog.filter(x=>!x.sp);let used=new Set(lg.map(x=>x.qi).concat(cur));if(used.size>=P.length)used=new Set(lg.slice().sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,40).map(x=>x.qi).concat(cur));const pool=[];for(let i=0;i<P.length;i++)if(!used.has(i))pool.push(i);qi=pool.length?pool[Math.floor(Math.random()*pool.length)]:Math.floor(Math.random()*P.length)}
  const qt=sp?wyrBold(qi):WYR[qi];await write(()=>db.doc('wyr/current').set({qi,sp,nb,qv:WQV,lg:HKLG,q:qt?qt.slice(0,3):null,rid:Date.now().toString(36),a_hassan:'',a_leen:'',by:me,t:Date.now()}))}
 /*@games.js*/
+/*@morning.js*/
 /* chat */
 const CQUICK=['❤️','😘','🥰','😍','🥺','😂','🤍','💋','🫶','😊','🙈','🔥'];
 const CEMO=[['حب',['❤️','🤍','💕','💞','💖','💗','💓','💘','💝','❣️','💌','💋','😘','😚','😙','🥰','😍','🫶','🤗','💑','💏','👫','💍','🌹','💐','🌷']],
@@ -2906,7 +2935,7 @@ function onChat(docs){const before=chSeenIds;
    if(!chOpen)toast('💬 '+(WHO[m.by]||'')+': '+(m.loc?'📍 موقع':m.live?'📡 موقع مباشر':m.stk?'🌟 ستيكر':m.aud?'🎤 رسالة صوتية':m.afile?'🎵 ملف صوتي':m.dfile?'📄 '+(m.dname||'مستند'):m.img?'📷 صورة':(m.text||'').slice(0,40)),'افتح',openChat)}}
  chSeenIds=new Set(chat.map(m=>m.id));renderChat()}
 let chMetaSig='';
-function onChatMeta(docs){chMeta={};docs.forEach(d=>chMeta[d.id]=d);try{window.__gmMeta&&window.__gmMeta()}catch(x){}try{if(chOpen)locPaint();liveResume()}catch(x){}try{ckReady()}catch(x){}try{window.__hkMeta&&window.__hkMeta(chMeta,me)}catch(x){}try{if(!secMoving&&docs.some(d=>d.id&&d.id.startsWith('sx_')))setTimeout(secMove,1500)}catch(x){}try{avRender()}catch(x){}try{moodRender()}catch(x){}try{whOnMeta()}catch(x){}try{if(chMeta.call)callOnDoc(chMeta.call)}catch(x){}try{const us=JSON.stringify(chMeta.uno||null);if(us!==unSig){const first=!unSig;unSig=us;if(!first){renderGames();if(unView)unRender()}}}catch(x){}try{const ds=JSON.stringify(chMeta.dama||null);if(ds!==dmSig){const first=!dmSig;dmSig=ds;if(!first){renderGames();if(dmView)dmRender()}}}catch(x){}try{const ks=JSON.stringify(chMeta.chess||null);if(ks!==chsSig){const first=!chsSig;chsSig=ks;if(!first){renderGames();if(chsView)chsRender()}}}catch(x){}try{const cs=JSON.stringify(chMeta.cm||null);if(cs!==cmSig){const first=!cmSig;cmSig=cs;if(!first||chMeta.cm)renderGames()}}catch(x){}if(chOpen){chStatus();const sg=((chMeta[other(me)]||{}).read||0)+'|'+chAct();if(sg!==chMetaSig){chMetaSig=sg;renderChat()}}else{chMetaSig='';chBadge()}navAct()}
+function onChatMeta(docs){chMeta={};docs.forEach(d=>chMeta[d.id]=d);try{window.__gmMeta&&window.__gmMeta()}catch(x){}try{window.__mrMeta&&window.__mrMeta()}catch(x){console.error('mr',x)}try{if(chOpen)locPaint();liveResume()}catch(x){}try{ckReady()}catch(x){}try{window.__hkMeta&&window.__hkMeta(chMeta,me)}catch(x){}try{if(!secMoving&&docs.some(d=>d.id&&d.id.startsWith('sx_')))setTimeout(secMove,1500)}catch(x){}try{avRender()}catch(x){}try{moodRender()}catch(x){}try{whOnMeta()}catch(x){}try{if(chMeta.call)callOnDoc(chMeta.call)}catch(x){}try{const us=JSON.stringify(chMeta.uno||null);if(us!==unSig){const first=!unSig;unSig=us;if(!first){renderGames();if(unView)unRender()}}}catch(x){}try{const ds=JSON.stringify(chMeta.dama||null);if(ds!==dmSig){const first=!dmSig;dmSig=ds;if(!first){renderGames();if(dmView)dmRender()}}}catch(x){}try{const ks=JSON.stringify(chMeta.chess||null);if(ks!==chsSig){const first=!chsSig;chsSig=ks;if(!first){renderGames();if(chsView)chsRender()}}}catch(x){}try{const cs=JSON.stringify(chMeta.cm||null);if(cs!==cmSig){const first=!cmSig;cmSig=cs;if(!first||chMeta.cm)renderGames()}}catch(x){}if(chOpen){chStatus();const sg=((chMeta[other(me)]||{}).read||0)+'|'+chAct();if(sg!==chMetaSig){chMetaSig=sg;renderChat()}}else{chMetaSig='';chBadge()}navAct()}
 let fitRaf=0,fitH=0,fitT=-1,maxVH=window.innerHeight;
 addEventListener('resize',()=>{maxVH=Math.max(maxVH,window.innerHeight)});
 /* iOS بيزحّ الصفحة الحقيقية لفوق لما يفتح الكيبورد؛ window.scrollTo صار يحرّك حاوية التمرير، فمنرجّع الصفحة الحقيقية هون */
@@ -2937,13 +2966,13 @@ function kbCls(){requestAnimationFrame(()=>requestAnimationFrame(()=>{const o=kb
  if(!o){const c=$('#ch');if(c&&chOpen&&!kbEnd)c.style.bottom=''}}))}
 function kbPin(on){on=!!on;if(!KBN||on===kbPinS)return;kbPinS=on;try{window.webkit.messageHandlers.hkkb.postMessage({pin:on})}catch(x){}}
 if(KBN){document.documentElement.classList.add('kbn');
- document.addEventListener('focusin',e=>{const t=e.target;kbPin(chOpen&&!!(t&&t.closest&&t.closest('#ch')))},true);
+ document.addEventListener('focusin',e=>{const t=e.target;kbPin(!!(t&&t.closest&&(chOpen&&t.closest('#ch')||t.closest('#mrv'))))},true);
  document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!a||a===document.body)kbPin(chOpen)},0),true)}
 window.__hkKb=function(h,dur){h=Math.max(0,Math.round(+h||0));kbH=h;const open=h>0;
  if(kbEnd){const f=kbEnd;kbEnd=null;f()}
- const ms=Math.max(120,Math.min(700,Math.round((+dur||.25)*1000)));document.documentElement.style.setProperty('--kbd',ms+'ms');
+ const ms=Math.max(120,Math.min(700,Math.round((+dur||.25)*1000)));document.documentElement.style.setProperty('--kbd',ms+'ms');try{window.__mrKb&&window.__mrKb(h,ms)}catch(x){}
  const c=$('#ch');
- if(!chOpen||!c){document.body.classList.toggle('kbopen',open);if(c)c.style.bottom='';return}
+ if(!chOpen||!c){document.body.classList.toggle('kbopen',open&&!window.__mrOn);if(c)c.style.bottom='';return}
  const bar=c.querySelector('.chbar');
  const b0=parseFloat(getComputedStyle(c).bottom)||0,b1=open?h:safeB(),d=b1-b0,st0=chl.scrollTop,stick=chStick;
  const fixB=()=>{c.style.bottom=open?h+'px':''};
@@ -3985,7 +4014,7 @@ function onTouchDocs(){if(tvOpen){tvPresence();tvOther()}const o=other(me),od=to
 setInterval(()=>{if(tvOpen){tvPresence();tvOther()}},3000);
 
 /* ---------- music & sfx ---------- */
-function gameOn(){try{return !document.hidden&&!chOpen&&(tab==='games'||dvOpen||tvOpen||chsView||dmView||unView||window.__gst)}catch(x){return tab==='games'}}
+function gameOn(){try{return !document.hidden&&!chOpen&&(tab==='games'||dvOpen||tvOpen||chsView||dmView||unView||window.__gst||window.__mrOn)}catch(x){return tab==='games'}}
 const Music=(()=>{
  const mf=m=>440*Math.pow(2,(m-69)/12);
  const P={morning:{bpm:84,prob:.82,perc:1,oct:[12,24],chords:[[60,64,67],[57,60,64],[53,57,60],[55,59,62]],pad:0.100,pl:0.140,wave:'triangle'},
@@ -4048,6 +4077,11 @@ const Music=(()=>{
   splat(){if(!wake())return;const t=now();nz(t,.2,.55,'lowpass',2600,170);gl(260,58,t,.17,.4)},
   boing(){if(!wake())return;const t=now();gl(190,540,t,.13,.28,'triangle');gl(540,250,t+.13,.22,.22,'triangle')},
   fw(){if(!wake())return;nz(now(),.55,.26,'lowpass',3400,260)},
+  /* the morning: a heartbeat while the finger holds the sun, my half, both halves, the coffee */
+  beat(k){if(!wake())return;const t=now(),v=.22+.3*(k||0);gl(92+50*(k||0),46,t,.16,v);gl(78+44*(k||0),42,t+.17,.15,v*.7)},
+  half(){if(!wake())return;const t=now();[60,64,67,72,76].forEach((m,i)=>sf(mf(m),t+i*.09,1.5,.2,'triangle'))},
+  dawn(){if(!wake())return;const t=now();[48,55,60,64,67,72,76,79,84].forEach((m,i)=>sf(mf(m),t+i*.15,2.6-i*.1,.17,i%2?'triangle':'sine'));[0,.12,.27,.9,1.02,1.18,1.9,2.02].forEach((d,i)=>gl(2300+(i%3)*330,3250+(i%2)*260,t+1.25+d,.09,.05))},
+  pour(){if(!wake())return;const t=now();nz(t,1.05,.16,'bandpass',620,1500,1.4);[0,.13,.27,.4,.55,.7,.84].forEach((d,i)=>gl(300+i*46,430+i*60,t+d,.1,.07))},
   heart(){if(!wake())return;const t=now();sf(mf(76),t,.35,.25);sf(mf(83),t+.09,.55,.22)},
   alarm(){if(!wake())return;const t=now();sf(mf(76),t,.13,.24,'square');sf(mf(70),t+.14,.24,.24,'square')},
   touch(){if(!ctx||!gameOn())return;const t=ctx.currentTime;sf(660,t,.25,.25,'sine');sf(990,t+.04,.2,.12,'sine')},
@@ -4830,15 +4864,26 @@ function pgSub(t){try{
 const MOODS=[['😍','مغروم','مغرومة'],['😊','مبسوط','مبسوطة'],['🥰','رومانسي','رومانسية'],['😌','رايق','رايقة'],['🥳','فرحان','فرحانة'],['🥺','مشتاق','مشتاقة'],['💪','متحمّس','متحمّسة'],['😴','تعبان','تعبانة'],['😔','زعلان','زعلانة'],['😤','معصّب','معصّبة'],['🤯','مضغوط','مضغوطة'],['🤒','مريض','مريضة']];
 const mdLbl=(who,i)=>MOODS[i]?MOODS[i][G[who]==='f'?2:1]:'';
 function mdGet(who){const d=chMeta&&chMeta['mood_'+who];return d&&d.day===today()&&MOODS[d.i]?d:null}
-let mdSig='';
+/* colours of each mood [glow, deep (white text on it stays readable)] and what floats around the face */
+const MDC=[['#ff86b4','#b3174f','💗'],['#ffdc73','#b85200','✨'],['#ffa3d2','#a3296f','🌹'],['#8fe6cb','#12705c','🍃'],['#f3a8ff','#7a2fb5','🎉'],['#b3c0ff','#4a3fb0','💭'],['#ffb48c','#b8321c','⚡️'],['#a9bdf0','#2f3f7d','💤'],['#a3cdee','#2c5a80','💧'],['#ffa294','#9e1f1f','💢'],['#dfa8ff','#6b2f86','💫'],['#cfe69a','#4d6a14','🫖']];
+const mdHt='<path fill="currentColor" d="M18 25.6c-.3 0-.6-.1-.8-.3-4.3-3.6-7.4-6.4-7.4-9.9 0-2.6 2-4.6 4.5-4.6 1.5 0 2.8.7 3.7 1.8.9-1.1 2.2-1.8 3.7-1.8 2.5 0 4.5 2 4.5 4.6 0 3.5-3.1 6.3-7.4 9.9-.2.2-.5.3-.8.3z"/>',
+ mdHt2='<g transform="translate(5.2 2.6) scale(.62)" opacity=".62">'+mdHt+'</g><g transform="translate(6.4 9.2) scale(.8)">'+mdHt+'</g>';
+/* the card moves for ~10 s: when it changes, when the page comes back and when the partner's side is tapped; then it rests (battery) */
+function mdRun(){const b=$('#moodc');if(!b||!b.firstChild)return;b.classList.remove('mdgo');void b.offsetWidth;b.classList.add('mdgo')}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)mdRun()});
+let mdSig='',mdWas=null,mdBg='';
 function moodRender(){const box=$('#moodc');if(!box)return;const ws=G[me]==='f'?['leen','hassan']:['hassan','leen'];
- const sg=ws.map(w=>{const d=mdGet(w);return d?d.i+':'+d.t+':'+(d.note||''):'-'}).join('|')+me+today();
+ const sgs=ws.map(w=>{const d=mdGet(w);return d?d.i+':'+d.t+':'+(d.note||''):'-'}),sg=sgs.join('|')+me+today()+(WHO[ws[0]]||'')+'/'+(WHO[ws[1]]||'');
  try{const o=mdGet(other(me));const av=$('#chav');if(av){if(o)av.dataset.mood=MOODS[o.i][0];else delete av.dataset.mood}}catch(x){}
  if(sg===mdSig)return;mdSig=sg;
- box.innerHTML=ws.map(w=>{const d=mdGet(w),mine=w===me,f=G[w]==='f';
-  const nm=(WHO[w]||'')+(mine?' (إنت'+(f?'ي':'')+')':'');
-  if(!d)return '<button class="mdh'+(mine?' mine':'')+'" '+(mine?'data-mood="1"':'disabled')+'><span class="mn">'+esc(nm)+'</span><span class="me2 q">🙂</span><span class="ml">'+(mine?(f?'شو مزاجك اليوم؟':'شو مزاجك اليوم؟'):(f?'لسّا ما حطّت مزاجها':'لسّا ما حطّ مزاجه'))+'</span><span class="mt">'+(mine?'كبّس واختار':'&nbsp;')+'</span></button>';
-  return '<button class="mdh'+(mine?' mine':'')+'" '+(mine?'data-mood="1"':'disabled')+'>'+(mine?'<span class="med">✎</span>':'')+'<span class="mn">'+esc(nm)+'</span><span class="me2">'+MOODS[d.i][0]+'</span><span class="ml">'+esc(mdLbl(w,d.i))+'</span><span class="mt">'+esc(d.note||hm(d.t))+'</span></button>'}).join('')}
+ const ds=ws.map(mdGet),was=mdWas,both=!!(ds[0]&&ds[1]),eq=both&&ds[0].i===ds[1].i;mdWas=sgs;
+ const c0=ds[0]?MDC[ds[0].i][1]:'#4a55b5',c1=ds[1]?MDC[ds[1].i][1]:ds[0]?'#3b4080':'#39407f',bg='linear-gradient('+(document.documentElement.dir==='rtl'?270:90)+'deg,'+c0+' 26%,'+c1+' 74%)';
+ const fade=!!mdBg&&mdBg!==bg;box.style.background=mdBg||bg;mdBg=bg;
+ box.innerHTML='<i class="mdbg'+(fade?' fd':'')+'" style="background:'+bg+'"></i>'+ws.map((w,k)=>{const d=ds[k],mine=w===me,f=G[w]==='f',nw=was&&was[k]!==sgs[k];
+  const nm=(WHO[w]||'')+(mine?' (إنت'+(f?'ي':'')+')':''),hd='<button type="button" class="mdh'+(mine?' mine':'')+(d?'':' mdno')+(nw?' mdpp':'')+'" style="--mg:'+(d?MDC[d.i][0]:'rgba(190,200,255,.55)')+'" '+(mine?'data-mood="1"':'data-mdp="1"')+'>';
+  if(!d)return hd+'<span class="mn">'+esc(nm)+'</span><span class="mf"><span class="mq">'+(mine?'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>':'<span class="mw" aria-hidden="true"><i></i><i></i><i></i></span>')+'</span></span><span class="ml">'+(mine?'شو مزاجك اليوم؟':(f?'لسّا ما حطّت مزاجها':'لسّا ما حطّ مزاجه'))+'</span>'+(mine?'<span class="mt mgo">كبّس واختار</span>':'')+'</button>';
+  return hd+'<span class="mn">'+esc(nm)+'</span><span class="mf"><span class="mp" aria-hidden="true">'+('<i>'+MDC[d.i][2]+'</i>').repeat(3)+'</span><span class="me2">'+MOODS[d.i][0]+'</span>'+(mine?'<span class="med" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/></svg></span>':'')+'</span><span class="ml">'+esc(mdLbl(w,d.i))+'</span><span class="mt'+(d.note?' mnt':'')+'">'+(d.note?'<q>'+esc(d.note)+'</q>':esc(hm(d.t)))+'</span></button>'}).join('')
+  +'<span class="mdm'+(eq?' on eq':both?' on':' of')+'" aria-hidden="true"><b><svg viewBox="0 0 36 36">'+(eq?mdHt2:mdHt)+'</svg></b></span>';box.classList.add('mdgo')}
 function avImg(w){const d=chMeta&&chMeta['av_'+w];return d&&typeof d.img==='string'&&d.img.startsWith('data:image/')?d.img:''}
 function avPaint(el,w){if(!el)return;const u=avImg(w);if(u){el.style.backgroundImage='url("'+u+'")';el.classList.add('hasav')}else{el.style.backgroundImage='';el.classList.remove('hasav')}}
 let avSig='';function avRender(){const sg=['hassan','leen'].map(w=>((chMeta||{})['av_'+w]||{}).t||0).join('|');
@@ -4856,13 +4901,13 @@ function avPick(){if(needMe()||!db)return;const inp=document.createElement('inpu
 async function avRemove(){if(!me||!db)return;const d={img:'',t:Date.now(),by:me};chMeta['av_'+me]=d;avRender();try{await db.doc('chatmeta/av_'+me).set(d);toast('انشالت الصورة')}catch(x){}}
 document.addEventListener('click',e=>{if(e.target.closest('#chav')&&me&&!document.querySelector('.avov'))avView(other(me));else if(e.target.closest('#s-avch')||e.target.closest('#s-ava'))avPick();else if(e.target.closest('#s-avrm'))avRemove()});
 function moodPick(){if(needMe()||!db)return;const cur=mdGet(me),f=G[me]==='f';
- open('<h2 style="text-align:center;margin-bottom:4px">شو مزاجك اليوم؟</h2><p style="text-align:center;color:var(--mute);font-weight:700;margin:0 0 6px">'+(WHO[other(me)]||'')+' رح '+(G[other(me)]==='f'?'تعرف':'يعرف')+' فوراً 💌</p><div class="mdgrid">'+MOODS.map((m,i)=>'<button data-mi="'+i+'"'+(cur&&cur.i===i?' class="on"':'')+'><b>'+m[0]+'</b><span>'+mdLbl(me,i)+'</span></button>').join('')+'</div><input class="in" id="mdnote" maxlength="60" placeholder="كلمة صغيرة (اختياري)… مثلاً: اشتقتلك" value="'+esc(cur&&cur.note||'')+'"><button class="btn" id="mdsave" style="width:100%;margin-top:12px" disabled>حفظ</button>');
+ open('<h2 style="text-align:center;margin-bottom:4px">شو مزاجك اليوم؟</h2><p style="text-align:center;color:var(--mute);font-weight:700;margin:0 0 6px">'+(WHO[other(me)]||'')+(G[other(me)]==='f'?' رح تعرف فوراً 💌':' رح يعرف فوراً 💌')+'</p><div class="mdgrid">'+MOODS.map((m,i)=>'<button type="button" data-mi="'+i+'" style="--mg:'+MDC[i][0]+';--mb:'+MDC[i][1]+'"'+(cur&&cur.i===i?' class="on"':'')+'><b>'+m[0]+'</b><span>'+mdLbl(me,i)+'</span></button>').join('')+'</div><input class="in" id="mdnote" maxlength="60" placeholder="كلمة صغيرة (اختياري)… مثلاً: اشتقتلك" value="'+esc(cur&&cur.note||'')+'"><button class="btn" id="mdsave" style="width:100%;margin-top:12px" disabled>حفظ</button>');
  let sel=cur?cur.i:-1;const sv=$('#mdsave');sv.disabled=sel<0;
  sheet.querySelectorAll('[data-mi]').forEach(b=>b.onclick=()=>{sel=+b.dataset.mi;sheet.querySelectorAll('[data-mi]').forEach(x=>x.classList.toggle('on',x===b));sv.disabled=false;try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}});
  sv.onclick=async()=>{if(sel<0)return;const note=($('#mdnote').value||'').trim().slice(0,60),d={i:sel,note,t:Date.now(),day:today(),by:me};
   try{chMeta['mood_'+me]=d;moodRender();close();await db.doc('chatmeta/mood_'+me).set(d);try{CSnd.react()}catch(x){}
    notifyOther(MOODS[sel][0]+' '+(WHO[me]||''),(f?'مزاجها':'مزاجه')+' اليوم: '+mdLbl(me,sel)+(note?' · '+note:''),'home','home')}catch(x){toast('ما انحفظ المزاج، جرّب كمان مرة')}}}
-document.addEventListener('click',e=>{if(e.target.closest('#moodc [data-mood]'))moodPick()});
+document.addEventListener('click',e=>{if(e.target.closest('#moodc [data-mood]'))moodPick();else if(e.target.closest('#moodc [data-mdp]'))mdRun()});
 function renderHome(){try{moodRender()}catch(x){}const hc=$('#hcnt');if(!hc)return;
  const n=settings.start?Math.max(0,Math.floor((pd(today())-pd(settings.start))/864e5)):0;
  const an=settings.start?nextOf(settings.start).days:null;
@@ -4882,7 +4927,7 @@ try{const sk=$('#sky');if(sk&&window.IntersectionObserver)new IntersectionObserv
 function secByTitle(t){const hs=[...document.querySelectorAll('main h2')].filter(h=>h.textContent.includes(t));const h=hs.find(x=>x.offsetParent)||hs[0];return h?(h.closest('.sec,.card,section>div')||h):null}
 function flashTo(get,delay){setTimeout(()=>{const el=typeof get==='function'?get():get;if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('gflash');void el.offsetWidth;el.classList.add('gflash');setTimeout(()=>el.classList.remove('gflash'),1800)},delay||380)}
 function goTarget(t){t=String(t||'');const i=t.indexOf(':'),a=i<0?t:t.slice(0,i),id=i<0?'':t.slice(i+1);
- try{if(a!=='chat'&&chOpen)closeChat()}catch(x){}try{gmLeave(a)}catch(x){}try{if(sheet&&sheet.closest&&document.querySelector('.scrim.on'))close()}catch(x){}
+ try{if(a!=='chat'&&chOpen)closeChat()}catch(x){}try{gmLeave(a)}catch(x){}try{__mrHold();if(a!=='morn')mrClose()}catch(x){}try{if(sheet&&sheet.closest&&document.querySelector('.scrim.on'))close()}catch(x){}
  if(['draw','touch','wyr','cm','tod','chess','dama','uno','wheel','games'].includes(a)&&proLock('games'))return;
  switch(a){
   case 'chat':try{openChat()}catch(x){}return;
@@ -4898,6 +4943,7 @@ function goTarget(t){t=String(t||'');const i=t.indexOf(':'),a=i<0?t:t.slice(0,i)
   case 'dama':goTab('games');setTimeout(dmOpen,400);return;
   case 'uno':goTab('games');setTimeout(unOpen,400);return;
   case 'wheel':goTab('games');setTimeout(()=>gmOpen('wheel'),400);return;
+  case 'morn':goTab('home');window.scrollTo({top:0});setTimeout(()=>mrOpen(),260);return;
   case 'secret':try{openChat()}catch(x){}return;
   case 'moment':goTab('moments');if(id)flashTo(()=>{const b=document.querySelector('#v-moments [data-edit="'+CSS.escape(id)+'"]');return b&&(b.closest('article,.card')||b)});return;
   case 'weight':goTab('fit');return;
@@ -5065,7 +5111,7 @@ let updShown=false;
 async function checkUpdate(){if(updShown||!/^https?:/.test(location.protocol))return;
  try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/name="app-ver" content="([^"]+)"/);
   if(m&&m[1]!==APP_VER){updShown=true;toast('في نسخة جديدة من التطبيق','حدّث',()=>{location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))});
-   const busy=()=>{try{const a=document.activeElement;return !!(call||chOpen||dvOpen||tvOpen||chsView||dmView||unView||window.__hkRecOn||vIdx>-1||$('#scrim').classList.contains('on')||(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)))}catch(x){return false}};
+   const busy=()=>{try{const a=document.activeElement;return !!(call||chOpen||dvOpen||tvOpen||chsView||dmView||unView||window.__gst||window.__mrOn||window.__hkRecOn||vIdx>-1||$('#scrim').classList.contains('on')||(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)))}catch(x){return false}};
    const go=()=>{if(busy()){setTimeout(go,15000);return}location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))};setTimeout(go,8000)}}catch(x){}}
 setTimeout(checkUpdate,3000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 
