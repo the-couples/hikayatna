@@ -61,8 +61,43 @@ let tapO=null;
 window.gmPre=(v,k)=>{v.classList.add('gmv','gmv-'+k);const ti=q('.chstop b',v);if(ti)ti.textContent=ti.textContent.replace(/[\s\u265A-\u265F\u26AA\u26AB\uFE0E\uFE0F]+$/,'');/* black emoji can't be seen on the dark table */if(tapO&&Date.now()-tapO.t<1500){v.style.transformOrigin=tapO.x+'px '+tapO.y+'px'}else v.style.transformOrigin='50% 60%';
  const top=q('.chstop',v);if(top&&!q('.gmrb',top)){const b=document.createElement('button');b.className='x gmrb'+(q('[data-'+({chess:'chs',dama:'dm',uno:'un',ludo:'lu'}[k]||'none')+'="menu"]',top)?' two':'');b.type='button';b.dataset.gm='rx';b.setAttribute('aria-label','ارمي شي');b.textContent='🍅';top.appendChild(b);
   const t=document.createElement('div');t.className='gmrx';t.hidden=true;t.innerHTML=RX.map(e=>'<button type="button" data-rx="'+e+'">'+e+'</button>').join('');top.appendChild(t)}
- document.body.classList.add('gm-open')};
-window.gmGone=()=>{setTimeout(()=>{if(!inGame())document.body.classList.remove('gm-open')},260);qa('.gmrx').forEach(x=>x.hidden=true);rxFlush()};
+ document.body.classList.add('gm-open');gpE=Date.now();gpSync()};
+window.gmGone=()=>{gpSync();setTimeout(()=>{if(!inGame())document.body.classList.remove('gm-open')},260);qa('.gmrx').forEach(x=>x.hidden=true);rxFlush()};
+
+/* ---------- who is in which game (chatmeta/gp_<role>: g = the game, '' = none) ----------
+   Going into a game tells the partner: a small card on top when their app is open, a notification when it is closed. The notification waits
+   2 s (a look inside for a moment tells nobody), comes once per game in 10 minutes, and two games are at least 45 s apart.
+   Nothing is written when the app is left in the middle of a game: chatmeta/<role>.fg already says whether that person is there */
+const GIC={ludo:'🎲',love:'💞',uno:'🃏',chess:'♟️',dama:'⚪',tod:'🔥',wyr:'🤔',touch:'🫶',draw:'🎨',wheel:'🎡'};
+const gmNow=()=>{let k=inGame();try{k=k||(dvOpen?'draw':tvOpen?'touch':'')}catch(x){}return k};
+let gpG='',gpW=0,gpT=0,gpN=0,gpX=0,gpOwn=0,gpSeen=null,gpMate='',gpSig='';
+window.gpSync=()=>{clearTimeout(gpT);gpT=setTimeout(()=>{const g=gmNow();if(g===gpG||!me||!db)return;gpG=g;gpMate='';gpW=Date.now();db.doc('chatmeta/gp_'+me).set({g,t:gpW,rid:gpW.toString(36)}).catch(()=>{});clearTimeout(gpN);if(g)gpN=setTimeout(gpPush,2000);else if(tab==='games')lobby();gpMeta()},350)};
+function gpPush(){const g=gmNow();if(!g||g!==gpG||document.hidden)return;const w=45000-(Date.now()-gpAt);if(w>0){gpN=setTimeout(gpPush,w);return}notifyGame(g,NAME[g],1)}
+/* back in the app after a long while with a game still open: that is going in again */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&gpG&&Date.now()-gpW>6e5){gpG='';gpSync()}});
+/* the partner's game right now, or null */
+const gpOf=()=>{const o=other(me),d=chMeta['gp_'+o];if(!d||!d.g||!NAME[d.g])return null;const n=Date.now(),f=(chMeta[o]||{}).fg;return f&&n-f<80000||f!==0&&n-(d.t||0)<80000?d:null};
+function gpMeta(){const d=gpOf(),g=d?d.g:'';clearTimeout(gpX);
+ /* the app was closed in the middle of a game last time: take that back, once, at the start */
+ if(!gpOwn){gpOwn=1;const m=chMeta['gp_'+me];if(m&&m.g&&!gpG&&!gmNow())db.doc('chatmeta/gp_'+me).set({g:'',t:Date.now(),rid:''}).catch(()=>{})}
+ if(d)gpX=setTimeout(gpMeta,30000);if(g!==gpSig){gpSig=g;if(tab==='games'&&!inGame())lobby()}
+ if(!d){if(!(chMeta['gp_'+other(me)]||{}).g)gpHide();return}
+ if(g===gmNow()){gpSaw(d);if(gpMate!==g&&gpG===g){gpMate=g;gpCard(d,1)}return}
+ gpMate='';if(gpSeen===null)gpSeen=LS.get('gm-gp','');if(gpSeen===d.rid||document.hidden||Date.now()-d.t>9e5)return;
+ /* not over a call, the morning screen, a voice note or the subscription page: the next look (30 s) tries again */
+ const c=q('#callv');if(c&&!c.hidden&&!c.classList.contains('min')||window.__mrOn||window.__hkRecOn||document.documentElement.classList.contains('pw-on'))return;
+ gpSaw(d);gpCard(d,0)}
+function gpSaw(d){if(gpSeen!==d.rid){gpSeen=d.rid;LS.set('gm-gp',d.rid)}}
+let gpC=null,gpCT=0;
+function gpHide(){const e=gpC;if(!e)return;gpC=null;clearTimeout(gpCT);const t=getComputedStyle(e).transform;e.style.pointerEvents='none';e.animate([{transform:t==='none'?'translateY(0)':t,opacity:1},{transform:'translateY(-120%)',opacity:0}],{duration:240,easing:'cubic-bezier(.5,0,.8,.4)',fill:'forwards'});setTimeout(()=>e.remove(),240)}
+/* same: we are both in it now (only a word, nothing to press) */
+function gpCard(d,same){gpHide();const o=other(me),n=esc(nm(o)),e=document.createElement('div');e.className='gpc'+(same?' sm':'');e.setAttribute('role','status');
+ e.innerHTML='<span class="gpa">'+av(o)+'<i>'+GIC[d.g]+'</i></span><span class="gpt"><b>'+(same?fill('{n} صار معك هون ❤️',{n}):fill(fem(o)?'{n} فاتت على «{g}»':'{n} فات على «{g}»',{n,g:esc(NAME[d.g])}))+'</b>'+(same?'':'<small>'+'يلا نلعب سوا!'+'</small>')+'</span>'+(same?'':'<button type="button">'+'العب'+'</button>');
+ document.body.appendChild(e);gpC=e;gpCT=setTimeout(()=>{if(gpC===e)gpHide()},same?2600:7000);if(!same)snd('coin');hap(same?1:'m');if(same)return;
+ let y0=null,dy=0;e.addEventListener('pointerdown',v=>{y0=v.clientY;dy=0;try{e.setPointerCapture(v.pointerId)}catch(x){}});
+ e.addEventListener('pointermove',v=>{if(y0===null)return;dy=v.clientY-y0;e.style.transform='translateY('+(dy<0?dy:dy*.15)+'px)'});
+ const up=()=>{if(y0===null)return;y0=null;if(gpC!==e)return;if(dy<-18)gpHide();else if(Math.abs(dy)<8){gpHide();/* the card starts leaving first, then the game opens */setTimeout(()=>goTarget(d.g),40)}else e.style.transform=''};
+ e.addEventListener('pointerup',up);e.addEventListener('pointercancel',()=>{y0=null;e.style.transform=''})}
 
 /* ---------- throwing things at each other, live (chatmeta/gx_<role>) ---------- */
 const RX=['❤️','😂','👏','😱','🍅','💋'],RXK={'❤️':'love','💋':'love','😂':'gold','👏':'party','😱':'cool','🍅':'hot'};
@@ -98,7 +133,7 @@ const ORDER=['chess','dama','uno','tod','wyr','touch','draw','wheel'];
 function turnOf(k){const d=doc(k);if(!d||d.over)return '';if(k==='chess')return d.fen?((d.fen.split(' ')[1]==='w')===(d.white===me)?me:other(me)):'';if(k==='dama')return d.b?(d.turn===dmMy(d)?me:other(me)):'';if(k==='ludo')return d.pcs?d.turn:'';return d.hands?d.turn:''}
 const here=m=>{const od=m[other(me)]||{};return !!(od.here&&Date.now()-od.here<15000)};
 const spinning=()=>{const d=doc('wheel');return !!(d&&d.by!==me&&Date.now()-(d.t||0)<WH_DUR-600&&Date.now()-(d.t||0)>-3000)};
-function stat(k){const o=other(me),n=nm(o);
+function stat(k){const o=other(me),n=nm(o),p=gpOf();if(p&&p.g===k)return [fill('{n} هون!',{n}),2];
  if(k==='chess'||k==='dama'||k==='uno'||k==='ludo'){const d=doc(k),t=turnOf(k);if(t)return t===me?['دورك!',2]:[fill('دور {n}',{n}),0];if(d&&d.over&&d.over.w)return d.over.w===me?['ربحت 🏆',0]:['بدك تار؟ 😏',1];return ['ابلّشوا',0]}
  if(k==='tod'){const d=cmDoc();return d.by?[d.by===me?fill('دور {n}',{n}):'دورك!',d.by===me?0:1]:['ابلّشوا',0]}
  if(k==='wyr'){if(!wyr||wyr.qi==null)return ['ابلّشوا',0];const a=wyr['a_'+me],b=wyr['a_'+o];return !a?[b?fill(fem(o)?'{n} جاوبت!':'{n} جاوب!',{n}):(fem(me)?'جاوبي!':'جاوب!'),b?2:1]:!b?[fill('ناطرين {n}',{n}),0]:['سؤال جديد',0]}
@@ -108,9 +143,10 @@ function stat(k){const o=other(me),n=nm(o);
 /* what is waiting for me, most urgent first */
 function tickets(){const o=other(me),n=nm(o),r=[],wait=fill(fem(o)?'{n} ناطرتك':'{n} ناطرك',{n});
  if(here(touchDocs))r.push(['touch','🫶',NAME.touch,fill(fem(o)?'{n} ناطرتك جوّا':'{n} ناطرك جوّا',{n})]);if(here(drawLive))r.push(['draw','🎨',NAME.draw,fill(fem(o)?'{n} عم ترسم هلّق':'{n} عم يرسم هلّق',{n})]);
- if(spinning())r.push(['wheel','🎡',NAME.wheel,stat('wheel')[0]]);
- for(const[k,i]of[['ludo','🎲'],['uno','🃏'],['chess','♟️'],['dama','⚪']])if(turnOf(k)===me&&(k!=='uno'&&k!=='ludo'||(doc(k).n||0)>0)&&(k!=='chess'||(doc(k).hist||[]).length)&&(k!=='dama'||doc(k).n))r.push([k,i,NAME[k],wait]);
- if(wyr&&wyr.qi!=null&&!wyr['a_'+me]&&wyr['a_'+o])r.push(['wyr','🤔',NAME.wyr,fill(fem(o)?'{n} جاوبت، دورك':'{n} جاوب، دورك',{n})]);
+ const p=gpOf(),dup=()=>r.some(x=>x[0]===p.g);if(p&&!dup())r.push([p.g,GIC[p.g],NAME[p.g],fill(fem(o)?'{n} ناطرتك جوّا':'{n} ناطرك جوّا',{n})]);
+ if(spinning()&&!(p&&p.g==='wheel'))r.push(['wheel','🎡',NAME.wheel,stat('wheel')[0]]);
+ for(const[k,i]of[['ludo','🎲'],['uno','🃏'],['chess','♟️'],['dama','⚪']])if(turnOf(k)===me&&(k!=='uno'&&k!=='ludo'||(doc(k).n||0)>0)&&(k!=='chess'||(doc(k).hist||[]).length)&&(k!=='dama'||doc(k).n)&&!(p&&p.g===k))r.push([k,i,NAME[k],wait]);
+ if(wyr&&wyr.qi!=null&&!wyr['a_'+me]&&wyr['a_'+o]&&!(p&&p.g==='wyr'))r.push(['wyr','🤔',NAME.wyr,fill(fem(o)?'{n} جاوبت، دورك':'{n} جاوب، دورك',{n})]);
  return r.slice(0,3)}
 
 /* ---------- booth drawings ---------- */
@@ -159,7 +195,7 @@ function open(k){if(needMe()||proLock('games'))return;const S=STG[k];let v=q('#g
  gmPre(v,k);stg=window.__gst=k;v.hidden=false;S.show();void v.offsetWidth;v.classList.add('on')}
 function close(){const k=stg;if(!k)return;const v=q('#gst-'+k);stg=window.__gst='';if(STG[k].hide)STG[k].hide();v.classList.remove('on');setTimeout(()=>{if(stg!==k)v.hidden=true},260);gmGone();lobby()}
 /* a notification leads somewhere else: the game on screen goes away first */
-window.gmLeave=a=>{const k=inGame();if(!k||k===(a==='cm'?'tod':a))return;if(k==='chess')chsClose();else if(k==='dama')dmClose();else if(k==='uno')unClose();else close()};
+window.gmLeave=a=>{try{if(dvOpen&&a!=='draw')closeDraw();if(tvOpen&&a!=='touch')closeTouch()}catch(x){}const k=inGame();if(!k||k===(a==='cm'?'tod':a))return;if(k==='chess')chsClose();else if(k==='dama')dmClose();else if(k==='uno')unClose();else close()};
 window.gmOpen=(k,el)=>{if(el){const m=mid(el);tapO={x:m.x,y:m.y,t:Date.now()}}else tapO=null;
  if(k==='chess')chsOpen();else if(k==='dama')dmOpen();else if(k==='uno')unOpen();else if(k==='touch')openTouch();else if(k==='draw')openDraw();else if(STG[k])open(k)};
 
@@ -237,7 +273,7 @@ let trT=0;window.gmTrail=(x,y)=>{const n=performance.now();if(n-trT<28)return;tr
 
 /* ---------- wiring ---------- */
 window.__gmRender=()=>{lobby();if(stg==='tod')tdDraw();else if(stg==='wyr')wyDraw()};
-window.__gmMeta=()=>{if(!me)return;rxMeta();try{luMeta();if(stg==='love')lvDraw()}catch(x){console.error('ludo',x)}if(spinning()&&tab==='games'){lobby();setTimeout(lobby,WH_DUR)}};
+window.__gmMeta=()=>{if(!me)return;rxMeta();try{gpMeta()}catch(x){console.error('gp',x)}try{luMeta();if(stg==='love')lvDraw();else lvCall()}catch(x){console.error('ludo',x)}if(spinning()&&tab==='games'){lobby();setTimeout(lobby,WH_DUR)}};
 window.gmWheelWon=(w,mine)=>{if(stg!=='wheel')return;const p=mid(q('#whcard .whwrap'));GFX.burst(p.x,p.y,46,{kind:['conf','star','heart'],v:620,up:120,l:1.7});GFX.ring(p.x,p.y,p.w*.75,w==='hassan'?'#ffcf5c':'#ff6f9c');hap('s')};
 document.addEventListener('click',e=>{const rx=e.target.closest('[data-rx]');if(rx){rxThrow(rx.dataset.rx,rx);return}
  const b=e.target.closest('[data-gm]');if(!b||!b.dataset.gm.startsWith('rx'))if(!e.target.closest('.gmrx'))qa('.gmrx').forEach(x=>x.hidden=true);

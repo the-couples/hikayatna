@@ -38,9 +38,6 @@ const LUQ=['من منّا قال «أحبك» أولًا؟','من منّا يش�
 const LUC={hassan:['#ffe49a','#ffb52e','#b86a05'],leen:['#ffc3d7','#ff5f93','#a81550']};
 /* the 52 squares as [row, column], from my start square on */
 const LUT=(()=>{const t=[],l=(r,c,dr,dc,n)=>{for(let k=0;k<n;k++)t.push([r+dr*k,c+dc*k])};l(13,6,-1,0,5);l(8,5,0,-1,6);l(7,0,0,1,1);l(6,0,0,1,6);l(5,6,-1,0,6);l(0,7,0,1,1);l(0,8,1,0,6);l(6,9,0,1,6);l(7,14,0,1,1);l(8,14,0,-1,6);l(9,8,1,0,6);l(14,7,0,1,1);l(14,6,0,1,1);return t})();
-function luXY(w,p,i,np){let x,y;if(p<0){if(np===2){x=i?4.1:.9;y=11.5}else{x=i%2?3.85:1.15;y=i>1?12.8:10.1}}
- else if(p<51)[y,x]=LUT[p];else if(p<56){y=13-(p-51);x=7}else{x=7+(i-(np-1)/2)*.6;y=8.02}
- return w===me?{x,y}:{x:14-x,y:14-y}}
 const luDefs=s=>'<defs>'+['hassan','leen'].map(w=>'<radialGradient id="lh'+w[0]+s+'" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="'+LUC[w][0]+'"/><stop offset=".5" stop-color="'+LUC[w][1]+'"/><stop offset="1" stop-color="'+LUC[w][2]+'"/></radialGradient><linearGradient id="lb'+w[0]+s+'"><stop offset="0" stop-color="'+LUC[w][1]+'"/><stop offset=".3" stop-color="'+LUC[w][0]+'"/><stop offset=".62" stop-color="'+LUC[w][1]+'"/><stop offset="1" stop-color="'+LUC[w][2]+'"/></linearGradient>').join('')+'</defs>';
 const luPawn=(w,s)=>'<svg viewBox="0 0 40 54" aria-hidden="true"><ellipse cx="21" cy="47" rx="15" ry="5" fill="#1c0b2e" opacity=".3"/><path d="M7 43.500c0-3.400 3.500-4.500 5-8 2-4.800 3.200-9 3.700-13h8.600c.5 4 1.700 8.200 3.700 13 1.500 3.500 5 4.600 5 8 0 4-6 5.800-13 5.800S7 47.500 7 43.500z" fill="url(#lb'+w[0]+s+')" stroke="#fff" stroke-width="1.7"/><ellipse cx="20" cy="23" rx="8" ry="2.700" fill="'+LUC[w][2]+'" opacity=".75"/><circle cx="20" cy="13" r="10.500" fill="url(#lh'+w[0]+s+')" stroke="#fff" stroke-width="1.700"/><ellipse cx="16.200" cy="8.300" rx="3.700" ry="2.400" fill="#fff" opacity=".8" transform="rotate(-24 16.200 8.300)"/></svg>';
 const LUH='M0 3.100C-4.400.3-4-3.200-1.800-3.200C-.8-3.200-.2-2.500 0-1.900C.2-2.500.8-3.200 1.800-3.200C4-3.200 4.400.3 0 3.100Z';
@@ -60,28 +57,30 @@ const luCube=()=>'<span class="lucam"><span class="luq"><u></u><u></u><u></u>'+[
 const LUF={1:[0,0],2:[0,-90],3:[-90,0],4:[90,0],5:[0,90],6:[0,180]};   /* turn of the cube that shows each face */
 
 NAME.ludo='لودو';ORDER.unshift('ludo');
-ART.ludo=()=>'<div class="a-lb"><div class="a-li">'+luBoard('hassan','leen','b')+'</div><div class="a-lp p1">'+luPawn('hassan','b')+'</div><div class="a-lp p2">'+luPawn('leen','b')+'</div><div class="a-ld"><div class="a-lj">'+luCube()+'</div></div></div>';
+/*@ludoart.js*/
+ART.ludo=()=>'<div class="a-lb"><img class="a-li" src="'+LUART[0]+'" alt=""><div class="a-lp"><img src="'+LUART[1]+'" alt=""></div><div class="a-ld"><div class="a-lj">'+luCube()+'</div></div></div>';
+
+/*@ludo3d.js*/
 
 /* ---------- the screen ---------- */
-let luS=null,luRun=0,luBusy=false,luC=24,luR={a:0,b:0},luHold=null,luTc=0,luSig='',luPSig='',luAuto=0,luNT=0,luNF=null;
-const luDoc=()=>{const d=doc('ludo');return d&&d.pcs?d:null},luV=()=>q('#gst-ludo'),luWait=ms=>new Promise(r=>setTimeout(r,ms)),luTok=(w,i)=>q('.lut[data-t="'+w+i+'"]',luV());
-const luTr=(p,s,dy)=>'translate('+(p.x*100).toFixed(1)+'%,'+((p.y-(dy||0))*100).toFixed(1)+'%) scale('+(s||1)+')';
+let luS=null,luRun=0,luBusy=false,luHold=null,luTc=0,luSig='',luPSig='',luAuto=0,luNT=0,luNF=null,luPick=null,luPickA=false,luTch=null;
+const luDoc=()=>{const d=doc('ludo');return d&&d.pcs?d:null},luV=()=>q('#gst-ludo'),luWait=ms=>new Promise(r=>setTimeout(r,ms)),luAt=(w,p,i)=>L3.pos(w,p,i,luS.np);
 STG.ludo={title:'لودو 🎲',menu:'<button type="button" class="x" data-lu="menu" aria-label="خيارات"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg></button><div class="chsdd" hidden><button type="button" data-lu="ask">♻️ لعبة جديدة</button><button type="button" data-lu="sw"></button><button type="button" data-lu="rules">📖 القوانين</button><button type="button" data-lu="resign">🏳️ استسلم</button></div>',
  make(b){b.innerHTML='<div class="lust o"></div><div class="lubw"><div class="lub"></div></div><div class="lust m"></div><div class="lucta"></div>';luWire(b.parentNode)},
- show(){luRun++;luS=null;luBusy=false;luPSig='';const v=luV(),B=q('.lub',v);B.innerHTML=luBoard(me,other(me),'g')+'<i class="lugl m"></i><i class="lugl o"></i><span class="luav m">'+av(me)+'</span><span class="luav o">'+av(other(me)).replace('<span ','<span data-op="1" ')+'</span><div class="luts"></div><button type="button" class="ludie" data-lu="die" aria-label="ارمِ الزهر"><span class="lush"></span><span class="luj">'+luCube()+'</span></button><div class="lusay" aria-live="polite"></div>';
-  luSize();setTimeout(luSize,60);qa('.lunew,.lupay,.lubub',v).forEach(e=>e.remove());luSync();if(!luDoc())gmFirst('ludo',d=>d&&d.pcs,()=>stg==='ludo',luSync,luAsk,close)},
- hide(){luRun++;luS=null;luBusy=false;luHoldEnd();clearTimeout(luAuto);if(luNF)luNF()}};
-function luSize(){const v=luV(),B=v&&q('.lub',v);if(!B||!B.clientWidth)return;luC=B.clientWidth/15;B.style.setProperty('--c',luC.toFixed(2)+'px')}
+ show(){luRun++;luS=luPick=null;luBusy=false;luPSig='';const v=luV(),B=q('.lub',v);B.innerHTML='<button type="button" class="ludie" data-lu="die" aria-label="ارمِ الزهر"></button><div class="lunum" aria-hidden="true"></div><div class="lusay" aria-live="polite"></div>';
+  L3.stop();L3.mount(B);L3.faces();luSize();setTimeout(luSize,60);qa('.lunew,.lupay,.lubub',v).forEach(e=>e.remove());L3.marks({});luSync();L3.intro();if(!luDoc())gmFirst('ludo',d=>d&&d.pcs,()=>stg==='ludo',luSync,luAsk,close)},
+ hide(){luRun++;L3.stop();luS=luPick=null;luBusy=false;luHoldEnd();clearTimeout(luAuto);if(luNF)luNF()}};
+/* the button over my tray: for VoiceOver and for the finger that holds the die */
+function luSize(){const v=luV(),B=v&&q('.lub',v);if(!B||!B.clientWidth)return;L3.size();const b=B.getBoundingClientRect(),a=L3.scr(1.6,0,1.6),c=L3.scr(7.6,0,7.6),D=q('.ludie',B);if(D)D.style.cssText='left:'+(a.x-b.left)+'px;top:'+(a.y-b.top)+'px;width:'+(c.x-a.x)+'px;height:'+(c.y-a.y)+'px'}
 addEventListener('resize',()=>{if(stg==='ludo')luSize()});
 
 /* where every piece stands; pieces that share a square stand side by side */
-const LUO={1:[[0,0,1]],2:[[-.23,0,.88],[.23,0,.88]],3:[[-.26,.1,.8],[.26,.1,.8],[0,-.2,.8]],4:[[-.24,-.16,.74],[.24,-.16,.74],[-.24,.18,.74],[.24,.18,.74]]};
-function luLay(){const v=luV();if(!v||!luS)return;const at={},np=luS.np;
- for(const w of [other(me),me])luS.pcs[w].forEach((p,i)=>{const c=luXY(w,p,i,np),k=p<0||p===56?w+i:c.x+','+c.y;(at[k]=at[k]||[]).push([w,i,p,c])});
- Object.values(at).forEach(l=>l.forEach(([w,i,p,c],n)=>{const e=luTok(w,i);if(!e)return;const o=(LUO[Math.min(4,l.length)])[n%4],s=p===56?.72:p<0?1.12:1.06;e.style.transform=luTr(c);e.style.zIndex=String(10+Math.round((c.y+o[1])*10)+(w===me?1:0));e.firstChild.style.transform='translate('+(o[0]*100)+'%,'+(o[1]*100)+'%) scale('+(o[2]*s).toFixed(2)+')'}))}
-function luTokens(drop){const v=luV(),T=q('.luts',v);T.innerHTML=['leen','hassan'].map(w=>luS.pcs[w].map((p,i)=>'<div class="lut '+(w===me?'m':'o')+'" data-t="'+w+i+'"><div class="lui">'+luPawn(w,'g')+'</div></div>').join('')).join('');luLay();
- if(drop&&!calm())qa('.lui svg',T).forEach((s,k)=>s.animate([{transform:'translateY(-190%) scale(1.3)',opacity:0},{transform:'translateY(0) scale(1)',opacity:1,offset:.6},{transform:'translateY(-22%)',offset:.78},{transform:'none',opacity:1}],{duration:560,delay:120+k*60,easing:'cubic-bezier(.4,.1,.5,1)',fill:'backwards'}))}
-function luDiePut(){const e=q('.ludie',luV());if(!e||!luS)return;e.classList.toggle('m',luS.turn===me);const f=LUF[luS.die||1];luR={a:f[0],b:f[1]};q('.luq',e).style.transform='rotateX('+f[0]+'deg) rotateY('+f[1]+'deg)'}
+const LUO={1:[[0,0,1]],2:[[-.24,.06,.82],[.24,-.06,.82]],3:[[-.25,.2,.72],[.25,.2,.72],[0,-.22,.72]],4:[[-.24,-.22,.66],[.24,-.22,.66],[-.24,.22,.66],[.24,.22,.66]]};
+function luLay(ms){if(!luS)return;const at={};
+ for(const w of [other(me),me])luS.pcs[w].forEach((p,i)=>{const c=luAt(w,p,i),k=p<0||p===56?w+i:c.x+','+c.z;(at[k]=at[k]||[]).push([w+i,c])});
+ Object.values(at).forEach(l=>l.forEach(([id,c],n)=>{const o=(LUO[Math.min(4,l.length)])[n%4];L3.put(id,{x:c.x+o[0],y:c.y,z:c.z+o[1],s:c.s*o[2]},ms)}))}
+function luTokens(drop){const l=[];for(const w of['leen','hassan'])luS.pcs[w].forEach((p,i)=>l.push({w,i,p:luAt(w,p,i)}));L3.tokens(l);luLay();if(drop&&!calm())L3.drop()}
+function luDiePut(){if(luS)L3.dieAt(luS.turn===me,luS.die||1)}
 
 /* the game on the server moved on: start over from it, or play what is new */
 function luSync(){const d=luDoc(),v=luV();if(stg!=='ludo'||!v)return;if(!d)return;
@@ -91,42 +90,35 @@ function luSync(){const d=luDoc(),v=luV();if(stg!=='ludo'||!v)return;if(!d)retur
   if(L.length&&from<L[0].n-1)from=L[0].n-1;if(!L.length)from=d.n;
   const p=JSON.parse(JSON.stringify(d.pcs));let turn=d.turn,die=d.die;for(let k=L.length-1;k>=0&&L[k].n>from;k--){LU.undo(p,L[k]);turn=L[k].w}
   const r=L.filter(e=>e.k==='r'&&e.n<=from).pop();if(from<d.n)die=r?r.v:0;
-  luS={rid:d.rid,n:from,np:d.np,pcs:p,turn,die,w:fresh?0:1};luTokens(fresh||d.n===0);luDiePut()}
+  luS={rid:d.rid,n:from,np:d.np,pcs:p,turn,die,w:fresh?0:1};luPick=null;luTokens(fresh||d.n===0);luDiePut()}
  if(!luBusy)luPump()}
 async function luPump(){luBusy=true;const r=luRun;let played=0;luUi();if(luS.w){luS.w=0;if(luS.n<luDoc().n)await luWait(420);if(r!==luRun)return}
  for(;;){const d=luDoc();if(!d||d.rid!==luS.rid||luS.n>=d.n)break;const e=(d.log||[]).find(x=>x.n===luS.n+1);
-  if(!e){luS={rid:d.rid,n:d.n,np:d.np,pcs:JSON.parse(JSON.stringify(d.pcs)),turn:d.turn,die:d.die};luLay();luDiePut();break}
+  if(!e){luS={rid:d.rid,n:d.n,np:d.np,pcs:JSON.parse(JSON.stringify(d.pcs)),turn:d.turn,die:d.die};luLay(200);luDiePut();break}
   const left=d.n-luS.n;await luPlay(e,left>7?.5:left>3?.72:1,r);if(r!==luRun)return;played++;luS.n=e.n;LS.set('gm-lu',{r:d.rid,n:e.n})}
  luBusy=false;const d=luDoc();if(!d)return;if(d.rid!==luS.rid)return luSync();
- if(JSON.stringify(luS.pcs)!==JSON.stringify(d.pcs)||luS.turn!==d.turn){luS.pcs=JSON.parse(JSON.stringify(d.pcs));luS.turn=d.turn;luLay();luDiePut()}
+ if(JSON.stringify(luS.pcs)!==JSON.stringify(d.pcs)||luS.turn!==d.turn){luS.pcs=JSON.parse(JSON.stringify(d.pcs));luS.turn=d.turn;luLay(200);luDiePut()}
  LS.set('gm-lu',{r:d.rid,n:d.n});luUi();if(d.over){try{gmOver('ludo',d,played>0)}catch(x){}return}overlayGone(luV());
  luPaid();luDebt();
- /* nothing to choose: it goes by itself */
- if(d.turn===me&&d.ph==='m'){const L=LU.legal(d,me,d.die);if(L.length&&L.every(i=>d.pcs[me][i]===d.pcs[me][L[0]]))luAuto=setTimeout(()=>{if(r===luRun&&!luBusy)luMove(L[0])},played?170:500)}}
+ /* nothing to choose: its way lights up and it goes by itself */
+ if(d.turn===me&&d.ph==='m'){const L=LU.legal(d,me,d.die);if(L.length&&L.every(i=>d.pcs[me][i]===d.pcs[me][L[0]])){luShow(L[0],true);luUi();luAuto=setTimeout(()=>{if(r===luRun&&!luBusy)luMove(L[0])},played?620:900)}}}
 
 /* ---------- playing one step ---------- */
-async function luPlay(e,sp,r){const v=luV(),my=e.w===me,o=LU.opp(e.w),alive=()=>r===luRun&&stg==='ludo';
- if(e.k==='r'){await luThrow(e.v,sp);if(!alive())return;luS.die=e.v;const p=mid(q('.luj',v));
-  if(e.v===6&&e.x!=='3'){GFX.burst(p.x,p.y,20,{kind:['star','spark'],pal:'gold',v:330,l:.85});snd('coin');hap('m')}
+async function luPlay(e,sp,r){const v=luV(),my=e.w===me,o=LU.opp(e.w),alive=()=>r===luRun&&stg==='ludo';luShow(-1);
+ if(e.k==='r'){await luThrow(e.v,sp);if(!alive())return;luS.die=e.v;const D=L3.S.die,p=L3.scr(D.x,D.y,D.z);
+  luNum(e.v);if(e.v===6&&e.x!=='3'){GFX.burst(p.x,p.y,20,{kind:['star','spark'],pal:'gold',v:330,l:.85});snd('coin');hap('m')}
   if(e.x==='3'){shake(q('.lubw',v),8);snd('lose');hap('h')}
-  if(e.x){luSay(e.x==='3'?'ثلاث ستات! ضاع الدور 🙈':e.x==='a'?'محاولة أخرى':e.x==='s'?'رمية إضافية!':'لا توجد حركة');await luWait((e.x==='a'?420:820)*sp)}else await luWait(130*sp)}
- else{const el=luTok(e.w,e.i),st=e.b-Math.max(e.a,0),pts=[];
-  if(e.a<0)pts.push(luXY(e.w,-1,e.i,luS.np),luXY(e.w,0,e.i,luS.np));else for(let p=e.a;p<=e.b;p++)pts.push(luXY(e.w,p,e.i,luS.np));
-  luS.pcs[e.w][e.i]=e.b;const T=(e.a<0?460:st*(st>4?168:185))*sp*(calm()?.5:1),n=pts.length-1;el.style.zIndex='600';el.firstChild.style.transform='scale(1.14)';
-  const kf=[];pts.forEach((p,k)=>{kf.push({transform:luTr(p,1),offset:k/n,easing:'cubic-bezier(.25,.6,.5,1)'});if(k<n){const z=pts[k+1];kf.push({transform:luTr({x:(p.x+z.x)/2,y:(p.y+z.y)/2},e.a<0?1.35:1.1,e.a<0?1.5:.5),offset:(k+.5)/n,easing:'cubic-bezier(.5,0,.75,.4)'})}});
-  const an=el.animate(kf,{duration:T,fill:'forwards'});
-  if(e.a<0)snd('whoosh');else for(let k=1;k<=st;k++)setTimeout(()=>{if(!alive())return;try{Music.sfx.step(k)}catch(x){}hap(1)},T*k/n-30);
-  await luWait(T);if(!alive())return;luLay();an.cancel();
-  const at=luXY(e.w,e.b,e.i,luS.np),B=q('.lub',v).getBoundingClientRect(),X=B.left+(at.x+.5)*B.width/15,Y=B.top+(at.y+.5)*B.width/15;
-  if(!calm())el.firstChild.firstChild.animate([{transform:'scale(1.14,.8)'},{transform:'scale(.94,1.1)',offset:.45},{transform:'none'}],{duration:220,easing:'ease-out'});
-  if(e.a<0){GFX.ring(X,Y,luC*2,LUC[e.w][0]);GFX.sparks(X,Y,12);snd('thud');hap('m')}
-  if(e.c&&e.c.length){const l=e.c.map(c=>[c,luTok(o,c.i),luXY(o,c.p,c.i,luS.np),luXY(o,-1,c.i,luS.np)]);
-   GFX.burst(X,Y,30+l.length*12,{kind:['spark','spark','star'],pal:'hot',v:480,l:.85});GFX.ring(X,Y,luC*4,'#ffb23e');shake(q('.lubw',v),my?7:11);snd('splat');hap('h');
-   shout(my?'أكلته! 😋':fill(fem(e.w)?'{n} أكلت حجرك!':'{n} أكل حجرك!',{n:nm(e.w)}),my?'hot':'hot sm');
-   await luWait(120*sp);if(!alive())return;const D=700*sp;
-   l.forEach(([c,t,a,b])=>{luS.pcs[o][c.i]=-1;t.style.zIndex='610';t.animate([{transform:luTr(a,1)},{transform:luTr({x:(a.x+b.x)/2,y:Math.min(a.y,b.y)-2.4},1.7),offset:.5,easing:'cubic-bezier(.5,0,.8,.5)'},{transform:luTr(b,1)}],{duration:D,easing:'cubic-bezier(.2,.6,.5,1)'});t.firstChild.firstChild.animate([{transform:'rotate(0)'},{transform:'rotate('+(b.x<a.x?-1080:1080)+'deg)'}],{duration:D,easing:'linear'})});
-   setTimeout(()=>{if(alive())snd('boing')},D*.2);luLay();qa('.lut',v).forEach(t=>{if(l.some(x=>x[1]===t))t.style.zIndex='610'});await luWait(D);if(!alive())return;luLay();snd('thud');hap('m')}
-  else if(e.b===56){GFX.hearts(X,Y,24);GFX.ring(X,Y,luC*4,LUC[e.w][0]);GFX.burst(X,Y,26,{kind:['conf','star'],pal:'party',v:470,up:120,l:1.3});snd('win');hap('s');luSay(my?'وصل إلى البيت! 🏠':fill('وصل حجر {n} 🏠',{n:nm(e.w)}));luStrip();await luWait(560*sp)}
+  if(e.x){luSay(e.x==='3'?'ثلاث ستات! ضاع الدور 🙈':e.x==='a'?'محاولة أخرى':e.x==='s'?'رمية إضافية!':'لا توجد حركة');await luWait((e.x==='a'?420:820)*sp)}else await luWait(150*sp)}
+ else{const id=e.w+e.i,st=e.b-Math.max(e.a,0),pts=[],q0=calm()?.5:1;
+  if(e.a<0)pts.push(luAt(e.w,-1,e.i),luAt(e.w,0,e.i));else for(let p=e.a;p<=e.b;p++)pts.push(luAt(e.w,p,e.i));
+  luS.pcs[e.w][e.i]=e.b;if(e.a<0)snd('whoosh');
+  await L3.hop(id,pts,(e.a<0?640:st*(st>4?205:225))*sp*q0,{w:e.a<0?'':e.w,h:e.a<0?2.5:.72,step:k=>{if(!alive()||e.a<0)return;try{Music.sfx.step(k)}catch(x){}hap(1)}});L3.trailOff();
+  if(!alive())return;luLay(180);const at=pts[pts.length-1],{x:X,y:Y}=L3.scr(at.x,at.y+.2,at.z),c=L3.cell();
+  if(e.a<0){GFX.ring(X,Y,c*2,LUC[e.w][0]);GFX.sparks(X,Y,12);snd('thud');hap('m')}
+  if(e.c&&e.c.length){L3.punch(at,.16);GFX.burst(X,Y,30+e.c.length*12,{kind:['spark','spark','star'],pal:'hot',v:480,l:.85});GFX.ring(X,Y,c*4,'#ffb23e');shake(q('.lubw',v),my?7:11);snd('splat');hap('h');
+   shout(my?'أكلته! 😋':fill(fem(e.w)?'{n} أكلت حجرك!':'{n} أكل حجرك!',{n:nm(e.w)}),my?'hot':'hot sm');e.c.forEach(c=>{luS.pcs[o][c.i]=-1});setTimeout(()=>{if(alive())snd('boing')},160*sp);
+   await Promise.all(e.c.map(c=>L3.fly(o+c.i,luAt(o,-1,c.i),980*sp*q0)));if(!alive())return;luLay();snd('thud');hap('m')}
+  else if(e.b===56){L3.punch(at,.14);GFX.hearts(X,Y,24);GFX.ring(X,Y,c*4,LUC[e.w][0]);GFX.burst(X,Y,26,{kind:['conf','star'],pal:'party',v:470,up:120,l:1.3});snd('win');hap('s');luSay(my?'وصل إلى البيت! 🏠':fill('وصل حجر {n} 🏠',{n:nm(e.w)}));luStrip();await luWait(620*sp)}
   else await luWait(90*sp);
   if(!alive())return;luStrip()}
  if(luS.turn!==e.nx){luS.turn=e.nx;luUi();await luPass(sp)}}
@@ -138,21 +130,25 @@ async function cubeThrow(D,r,v,c,T){const J=q('.luj',D),Q=q('.luq',D),H=q('.lush
  H.animate([{transform:'scale(1)',opacity:.5},{transform:'scale(1.5)',opacity:.18,offset:.24},{transform:'scale(1)',opacity:.5,offset:.48},{transform:'scale(1.25)',opacity:.28,offset:.64},{transform:'scale(1)',opacity:.5,offset:.79},{transform:'scale(1)',opacity:.5}],{duration:T});
  [[.48,'h'],[.79,'m']].forEach(([k,h])=>setTimeout(()=>{if(stg===on)hap(h)},T*k));
  await luWait(T);r.a=f[0];r.b=f[1];Q.style.transform='rotateX('+r.a+'deg) rotateY('+r.b+'deg)';A.cancel()}
-function luThrow(v,sp){luHoldEnd();try{Music.sfx.dice()}catch(z){}return cubeThrow(q('.ludie',luV()),luR,v,luC,(calm()?380:960)*sp)}
+function luThrow(v,sp){luHoldEnd();try{Music.sfx.dice(1)}catch(z){}return L3.toss(v,(calm()?420:1080)*sp,{hit:k=>{if(stg==='ludo')hap(k===1?'h':k===2?'m':1)}})}
+/* the number that was rolled, big for a moment */
+function luNum(n){const e=q('.lunum',luV()),D=L3.S.die,p=L3.scr(D.x,D.y+1.5,D.z);if(!e)return;const b=e.parentNode.getBoundingClientRect();e.style.left=(p.x-b.left)+'px';e.style.top=(p.y-b.top)+'px';e.innerHTML='<b class="'+(n===6?'six':'')+'">'+n+'</b>'}
 /* ...and it hops over to the other tray */
-async function luPass(sp){const D=q('.ludie',luV()),m=luS.turn===me,a=m?0:150,b=m?150:0,T=(calm()?200:480)*sp;D.classList.toggle('m',m);snd('whoosh');
- D.animate([{transform:'translate('+a+'%,'+a+'%) scale(1)',easing:'cubic-bezier(.3,.4,.6,1)'},{transform:'translate('+(m?96:54)+'%,'+(m?50:64)+'%) scale(1.35)',offset:.5,easing:'cubic-bezier(.4,0,.7,.6)'},{transform:'translate('+b+'%,'+b+'%) scale(1)'}],{duration:T});await luWait(T);if(m&&stg==='ludo')hap('m')}
+async function luPass(sp){const m=luS.turn===me;snd('whoosh');await L3.pass(m,(calm()?240:620)*sp);if(m&&stg==='ludo')hap('m')}
+/* the piece under the finger shows its way and its new place (-1: none). It goes when it is tapped again, or its new place, or the button */
+function luShow(i,auto){const d=luDoc();luPickA=!!auto;if(i<0||!luReady(d)||d.ph!=='m'||!LU.legal(d,me,d.die).includes(i)){if(luPick!==null){luPick=null;L3.sel(null)}return}
+ if(luPick===i)return;luPick=i;const a=d.pcs[me][i],b=a<0?0:a+d.die,e=LU.move(d,i).log.pop(),P=[];if(a<0)P.push(luAt(me,-1,i),luAt(me,0,i));else for(let p=a;p<=b;p++)P.push(luAt(me,p,i));L3.sel(me+i,P,e.c.map(c=>other(me)+c.i),a<0);hap(1);snd('pop')}
 let luSayT=0;function luSay(t){const e=q('.lusay',luV());if(!e)return;e.innerHTML='<span>'+esc(t)+'</span>';clearTimeout(luSayT);luSayT=setTimeout(()=>{e.innerHTML=''},1500)}
 
 /* ---------- names, status, buttons ---------- */
 function luStrip(){const v=luV(),d=luDoc();if(!v||!d||!luS)return;for(const[w,c]of[[other(me),'.lust.o'],[me,'.lust.m']]){const n=luS.pcs[w].filter(p=>p===56).length,k=((d.caps||{})[w]||0)-(d.log||[]).reduce((s,e)=>s+(e.n>luS.n&&e.w===w&&e.c?e.c.length:0),0),h='<b>'+esc(nm(w))+'</b><span class="luhm">'+luS.pcs[w].map((p,i)=>'<i class="'+w+(i<n?' on':'')+'"></i>').join('')+'</span>'+(k?'<em>'+esc(fill('أكل: {k}',{k}))+'</em>':'');const e=q(c,v);if(e._h!==h){e._h=h;e.innerHTML=h}}}
 const luOwes=d=>!!(d&&d.sw&&d.db&&!d.over&&!((doc('lup_'+d.db.w)||{}).g===d.rid&&(doc('lup_'+d.db.w)||{}).dn>=d.db.id)),luReady=d=>!!(d&&luS&&!luBusy&&luS.rid===d.rid&&luS.n===d.n&&!d.over&&d.turn===me),luCan=d=>luReady(d)&&d.ph==='r'&&!(luOwes(d)&&d.db.w===me);
 function luUi(){const v=luV(),d=luDoc();if(!v||!d||!luS)return;const o=other(me),rdy=luReady(d),can=luCan(d),L=rdy&&d.ph==='m'?LU.legal(d,me,d.die):[],f=fem(me);
- luStrip();q('.ludie',v).classList.toggle('go',can);q('.lugl.m',v).classList.toggle('on',!d.over&&luS.turn===me);q('.lugl.o',v).classList.toggle('on',!d.over&&luS.turn===o);
- luS.pcs[me].forEach((p,i)=>{const e=luTok(me,i);if(e)e.classList.toggle('can',L.includes(i))});
+ luStrip();const D=q('.ludie',v);D.classList.toggle('go',can);D.setAttribute('aria-disabled',String(!can));L3.marks({turn:d.over?'':luS.turn,go:can,can:L.map(i=>me+i)});
  let h='';if(d.over)h='<div class="lutx">'+esc(d.over.w===me?(f?'ربحتِ الجولة! 🏆':'ربحت الجولة! 🏆'):fill(fem(d.over.w)?'فازت {n} بهذه الجولة':'فاز {n} بهذه الجولة',{n:nm(d.over.w)}))+'</div><button type="button" class="gbtn" data-lu="new">لعبة جديدة</button>';
  else if(luS.turn!==me)h='<div class="lutx">'+esc(fill('الدور على {n}…',{n:nm(o)}))+'</div>';
- else if(L.length)h='<div class="lutx big">'+(f?'اختاري حجرًا':'اختر حجرًا')+'</div>';
+ else if(L.length&&luPick===null)h='<div class="lutx big">'+(f?'اختاري حجرًا':'اختر حجرًا')+'</div><div class="lutx s">'+(f?'اضغطي على حجر لتري أين سيصل':'اضغط على حجر لترى أين سيصل')+'</div>';
+ else if(L.length){const e=LU.move(d,luPick).log.pop(),k=d.die,safe=e.b<51&&LU.SAFE.includes(LU.abs(me,e.b));h='<div class="lutx go">'+esc(e.c.length?fill('سيأكل حجر {n} 😋',{n:nm(o)}):e.a<0?'سيدخل اللعب':e.b===56?'سيصل إلى البيت 🏠':safe?'سيقف على مربع آمن 🤍':k===1?'سيتقدّم مربعًا واحدًا':k===2?'سيتقدّم مربعين':fill('سيتقدّم {k} مربعات',{k}))+'</div>'+(luPickA?'':'<button type="button" class="gbtn" data-lu="mv">'+(f?'حرّكي الحجر':'حرّك الحجر')+'</button>')}
  else{const t=d.turn!==me||luS.n!==d.n||!(d.tr>1)?'':d.tr===2?'بقيت لك محاولتان لتحصل على 6':'أمامك ثلاث محاولات لتحصل على 6';h='<div class="lutx'+(t?'':' s')+'">'+esc(t||(can&&LS.get('gm-luh',0)<4?'الضغط المطوّل على الزهر يهزّه':''))+'</div><button type="button" class="gbtn" data-lu="roll"'+(can?'':' disabled')+'>'+(f?'ارمي الزهر 🎲':'ارمِ الزهر 🎲')+'</button>'}
  const c=q('.lucta',v);if(c._h!==h){c._h=h;c.innerHTML=h}
  q('[data-lu="sw"]',v).textContent=d.sw?'💋 القصاص الحلو: يعمل':'💋 القصاص الحلو: متوقف';q('[data-lu="resign"]',v).hidden=!!d.over}
@@ -172,29 +168,35 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&luNF)luNF(
 function luNew(np){const d=luDoc(),sw=d?d.sw!==false:true,s=(d&&d.score)||(doc('ludo')||{}).score||{};luTc=0;clearTimeout(luNT);luNF=null;
  const el=q('.lunew',luV());if(el)hkOut(el,()=>el.remove(),200);overlayGone(luV());luSave(LU.start(d&&d.first?LU.opp(d.first):me,np===2?2:4,{sw,score:s}));try{notifyGame('ludo','لودو')}catch(x){}}
 /* which game? */
-function luAsk(){const v=luV();if(stg!=='ludo'||q('.lunew',v))return;const e=document.createElement('div');e.className='lunew';e.innerHTML='<div class="lunc"><h2>لعبة جديدة</h2><button type="button" data-lu="n2"><span class="luic">'+luPawn(me,'g')+luPawn(me,'g')+'</span><span><b>جولة سريعة</b><small>حجران، وواحد منهما على الطريق</small></span></button><button type="button" data-lu="n4"><span class="luic">'+luPawn(me,'g').repeat(4)+'</span><span><b>لعبة كاملة</b><small>أربعة أحجار لكل لاعب</small></span></button><button type="button" class="gmgh" data-lu="nx">رجوع</button></div>';v.appendChild(e)}
+function luAsk(){const v=luV();if(stg!=='ludo'||q('.lunew',v))return;const e=document.createElement('div');e.className='lunew';e.innerHTML='<svg width="0" height="0" style="position:absolute" aria-hidden="true">'+luDefs('g')+'</svg><div class="lunc"><h2>لعبة جديدة</h2><button type="button" data-lu="n2"><span class="luic">'+luPawn(me,'g')+luPawn(me,'g')+'</span><span><b>جولة سريعة</b><small>حجران، وواحد منهما على الطريق</small></span></button><button type="button" data-lu="n4"><span class="luic">'+luPawn(me,'g').repeat(4)+'</span><span><b>لعبة كاملة</b><small>أربعة أحجار لكل لاعب</small></span></button><button type="button" class="gmgh" data-lu="nx">رجوع</button></div>';v.appendChild(e)}
 
 /* ---------- the sweet penalty: a kiss, or a light question ---------- */
 function luDebt(){const v=luV(),d=luDoc(),old=q('.lupay',v);if(!luOwes(d)||d.db.w!==me){if(old)hkOut(old,()=>old.remove(),200);return}if(old&&old.dataset.id===d.rid+d.db.id)return;if(old)old.remove();
  const e=document.createElement('div'),o=other(me);e.className='lupay';e.dataset.id=d.rid+d.db.id;e.innerHTML='<b>القصاص الحلو 😏</b><p>'+esc(fill(fem(o)?'{n} أكلت حجرك، والثمن:':'{n} أكل حجرك، والثمن:',{n:nm(o)}))+'</p><div><button type="button" class="gbtn" data-lu="pk">قبلة 💋</button><button type="button" class="gbtn b" data-lu="pq">سؤال 💬</button></div>';
  v.appendChild(e);snd('pop')}
 function luPay(k,a){const d=luDoc();if(!luOwes(d)||d.db.w!==me)return;/* not "id": chMeta puts the document's name there */const r={g:d.rid,dn:d.db.id,k,q:d.db.q,a:a||'',t:Date.now()};chMeta['lup_'+me]=r;db.doc('chatmeta/lup_'+me).set(r).catch(()=>{});
- const e=q('.lupay',luV());if(e)hkOut(e,()=>e.remove(),200);if(k==='k')sendKiss();else{const p=mid(e||q('.lub',luV()));GFX.hearts(p.x,p.y,16);snd('heart');hap('s')}luUi()}
+ const e=q('.lupay',luV());if(e)hkOut(e,()=>e.remove(),200);if(k==='k')sendKiss();else{const p=mid(e||q('.lubw',luV()));GFX.hearts(p.x,p.y,16);snd('heart');hap('s')}luUi()}
 /* the partner's answer is shown once */
 function luPaid(){const o=other(me),p=doc('lup_'+o),d=luDoc();if(!p||!d||p.g!==d.rid||p.k!=='q'||!WHO[p.a]||LUQ[p.q]==null)return;const id=p.g+p.dn;if(luPSig===id||LS.get('gm-lup','')===id)return;luPSig=id;LS.set('gm-lup',id);
  const v=luV(),old=q('.lubub',v);if(old)old.remove();const e=document.createElement('div');e.className='lubub';e.innerHTML=av(o)+'<span><small>'+esc(LUQ[p.q])+'</small><b>'+esc(fill(fem(o)?'{n} اختارت: {a}':'{n} اختار: {a}',{n:nm(o),a:nm(p.a)}))+'</b></span>';v.appendChild(e);snd('heart');hap('m');setTimeout(()=>{if(e.isConnected)hkOut(e,()=>e.remove(),240)},5200)}
 
 /* ---------- touches ---------- */
 /* holding the die shakes it in the hand, letting go throws it */
-function luHoldEnd(){if(!luHold)return;clearTimeout(luHold.t);clearInterval(luHold.i);if(luHold.a)luHold.a.cancel();luHold=null}
+function luHoldEnd(){if(!luHold)return;clearTimeout(luHold.t);clearInterval(luHold.i);L3.hold(false);luHold=null}
+/* the movable piece nearest to the finger */
+function luNear(x,y){const d=luDoc();if(!luReady(d)||d.ph!=='m')return -1;let b=-1,m=Math.max(34,L3.cell()*1.5);LU.legal(d,me,d.die).forEach(i=>{for(const h of[.15,.8]){const p=L3.at3(me+i,h),t=Math.hypot(p.x-x,p.y-y);if(t<m){m=t;b=i}}});return b}
+/* a piece: it shows where it would go; again (or its new place): it goes. The die: hold and throw. Anywhere else: the board turns with the finger */
 function luWire(v){
  const B=q('.lub',v);
- B.addEventListener('pointerdown',e=>{if(!e.target.closest('.ludie')||!luCan(luDoc()))return;const J=q('.luj',v);luHoldEnd();luHold={id:e.pointerId,a:null,i:0,t:setTimeout(()=>{if(!luHold)return;const c=luC;luHold.a=J.animate([{transform:'translate(0,-6px) rotate(-7deg) scale(1.16)'},{transform:'translate('+.22*c+'px,-12px) rotate(8deg) scale(1.2)'},{transform:'translate('+-.24*c+'px,-3px) rotate(-10deg) scale(1.17)'},{transform:'translate('+.12*c+'px,-9px) rotate(6deg) scale(1.2)'},{transform:'translate(0,-6px) rotate(-7deg) scale(1.16)'}],{duration:230,iterations:Infinity});const t=()=>{hap(1);try{Music.sfx.rattle()}catch(x){}};t();luHold.i=setInterval(t,92)},130)}});
- v.addEventListener('pointerup',e=>{if(!luHold||luHold.id!==e.pointerId)return;luHoldEnd();luRoll()});v.addEventListener('pointercancel',()=>luHoldEnd());
- /* a square is small: the piece nearest to the finger is meant */
- B.addEventListener('click',e=>{const c=qa('.lut.can',v);if(!c.length)return;let b=null,m=luC*1.9;c.forEach(t=>{const p=mid(t),x=Math.hypot(p.x-e.clientX,p.y-luC*.3-e.clientY);if(x<m){m=x;b=t}});if(b){hap(1);luMove(+b.dataset.t.slice(-1))}});
+ B.addEventListener('pointerdown',e=>{if(luTch)return;if(e.target.closest('.ludie')&&luCan(luDoc())){luHoldEnd();luHold={id:e.pointerId,i:0,t:setTimeout(()=>{if(!luHold)return;L3.hold(true);const t=()=>{hap(1);try{Music.sfx.rattle()}catch(x){}};t();luHold.i=setInterval(t,92)},130)};return}
+  const i=luNear(e.clientX,e.clientY),s=L3.S.sel;let go=false;if(luPick!==null&&s){const z=s.p[s.p.length-1],p=L3.scr(z.x,z.y+.5,z.z);go=i===luPick||Math.hypot(p.x-e.clientX,p.y-e.clientY)<Math.max(30,L3.cell()*1.2)&&(i<0||Math.hypot(p.x-e.clientX,p.y-e.clientY)<L3.cell()*.7)}
+  luTch={id:e.pointerId,x:e.clientX,y:e.clientY,i,go,t:0};if(i>=0&&!go){clearTimeout(luAuto);luShow(i);luUi()}});
+ v.addEventListener('pointermove',e=>{const t=luTch;if(!t||t.id!==e.pointerId)return;const x=e.clientX-t.x,y=e.clientY-t.y;
+  if(!t.t&&Math.hypot(x,y)>9){t.t=t.i>=0&&!t.go?1:2;if(t.t===2)L3.orbit.on()}if(t.t===2)L3.orbit.to(x,y);else if(t.t===1){const i=luNear(e.clientX,e.clientY);if(i>=0&&i!==luPick){luShow(i);luUi()}}},{passive:true});
+ const up=e=>{const t=luTch;if(t&&t.id===e.pointerId){luTch=null;if(t.t===2)L3.orbit.off();else if(t.go&&e.type==='pointerup'&&luPick!==null)luMove(luPick)}if(luHold&&luHold.id===e.pointerId){const k=e.type==='pointerup';luHoldEnd();if(k)luRoll();else luDiePut()}};v.addEventListener('pointerup',up);v.addEventListener('pointercancel',up);
  v.addEventListener('click',e=>{const b=e.target.closest('[data-lu]'),dd=q('.chsdd',v),k=b?b.dataset.lu:'';if(k==='menu'){dd.hidden=!dd.hidden;return}if(!e.target.closest('.chsdd')||b)dd.hidden=true;if(!b)return;const d=luDoc();
   if(k==='die'||k==='roll')luRoll();
+  else if(k==='mv'){if(luPick!==null)luMove(luPick)}
   else if(k==='new')luNew(d?d.np:4);
   else if(k==='ask'){if(d&&!d.over&&d.n>4&&!confirm('بدك تبلّش لعبة جديدة وتلغي هاي؟'))return;luAsk()}
   else if(k==='n2'||k==='n4')luNew(+k[1]);

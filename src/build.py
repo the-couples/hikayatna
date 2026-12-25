@@ -36,7 +36,7 @@ js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/e
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/autosave.js',encoding='utf-8').read())
 js+='\n'+re.sub(r'[\u0600-\u06FF]',lambda m:'\\u%04x'%ord(m.group(0)),open(D+'/socialauth.js',encoding='utf-8').read())
 rep("/*@wyq.js*/",open(D+'/wyq.js',encoding='utf-8').read())  # the couple questions of the "would you rather" game
-rep("/*@games.js*/",open(D+'/games.js',encoding='utf-8').read().replace('/*@ludo.js*/',open(D+'/ludo.js',encoding='utf-8').read()+open(D+'/love.js',encoding='utf-8').read()))  # the games page shares the main script's scope
+rep("/*@games.js*/",open(D+'/games.js',encoding='utf-8').read().replace('/*@ludo.js*/',open(D+'/ludo.js',encoding='utf-8').read().replace('/*@ludoart.js*/',open(D+'/ludoart.js',encoding='utf-8').read()).replace('/*@ludo3d.js*/',open(D+'/ludo3d.js',encoding='utf-8').read())+open(D+'/love.js',encoding='utf-8').read()))  # the games page shares the main script's scope
 rep("/*@morning.js*/",open(D+'/morning.js',encoding='utf-8').read())  # so does the morning (sunrise + coffee cup)
 i=s.rfind('</style>',0,s.find('</head>'));s=s[:i]+css+s[i:]
 i=s.find('<script type="module">');s=s[:i]+'<script>\n'+js+'\n</script>\n'+s[i:]

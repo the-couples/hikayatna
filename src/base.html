@@ -3901,7 +3901,8 @@ function hkNLog(s){try{window.webkit.messageHandlers.hkaudio.postMessage({log:St
 function fgPing(on){if(!db||!me)return;if(on)hkTokWarm();else fgGone();const v={fg:on?Date.now():0,ver:document.querySelector('meta[name=app-ver]').content},d=db.doc('chatmeta/'+me);try{Promise.resolve(d.update(v)).catch(()=>d.set({...(chMeta[me]||{}),...v}))}catch(x){try{d.set({...(chMeta[me]||{}),...v})}catch(y){}}}
 setInterval(()=>{if(!document.hidden&&window.__hkAppActive!==false)fgPing(true)},60000);setTimeout(()=>fgPing(!document.hidden),2500);
 document.addEventListener('visibilitychange',()=>fgPing(!document.hidden));addEventListener('pagehide',()=>fgPing(false));
-const gNot={};function notifyGame(g,name){const n=Date.now();if(gNot[g]&&n-gNot[g]<600000)return;gNot[g]=n;const f=G[me]==='f';notifyOther('🎮 '+(WHO[me]||''),(f?'فاتت':'فات')+' على لعبة «'+name+'»، '+(f?'تعال العب معها':'تعالي العبي معو'),'game-'+g,g,{game:g})}
+/* ent: from gpPush (games.js), 2 s after going into a game. A new game started by itself right after going in does not send a second one */
+const gNot={};let gpAt=0,gpE=0;function notifyGame(g,name,ent){const n=Date.now();if(!ent&&n-gpE<15000||gNot[g]&&n-gNot[g]<600000)return false;gNot[g]=gpAt=n;const f=G[me]==='f';notifyOther('🎮 '+(WHO[me]||''),(f?'فاتت':'فات')+' على لعبة «'+name+'»، '+(f?'تعال العب معها':'تعالي العبي معو'),'game-in',g,{game:g});return true}
 /* last notification attempts (this phone): chatmeta/pn<me> + localStorage, so a missing notification can be traced */
 function pnLog(s){try{let a=[];try{a=JSON.parse(localStorage.getItem('hl-pnlog')||'[]')}catch(x){}const d=new Date();a.push(d.toISOString().slice(5,16).replace('T',' ')+' '+s);a=a.slice(-15);try{localStorage.setItem('hl-pnlog',JSON.stringify(a))}catch(x){}
  if(db&&me)db.doc('chatmeta/pn'+me).set({t:Date.now(),ver:(document.querySelector('meta[name=app-ver]')||{}).content||'',nat:!!window.__nativePush,log:a.join(' | ')}).catch(()=>{})}catch(x){}}
@@ -3972,10 +3973,10 @@ function onDrawLive(){const o=other(me),od=drawLive[o]||{},here=!!(od.here&&Date
  if(here!==dOtherHere){dOtherHere=here;if(!dvOpen)renderGames()}
  if(dvOpen){$('#dvp').textContent=here?WHO[o]+(G[o]==='f'?' عم ترسم معك 💛':' عم يرسم معك 💛'):'ناطرين '+WHO[o]+(G[o]==='f'?' تفوت…':' يفوت…');dLive()}
  const id=drawLive.idea;if(id&&id.i!=null&&DIDEAS[id.i]&&Date.now()-(id.t||0)<3*36e5){const k=id.i+':'+id.t;if(k!==dIdeaSeen){dIdeaSeen=k;$('#dvi').textContent='💡 ارسموا: '+DIDEAS[id.i];$('#dvi').hidden=false;if(dvOpen)setTimeout(dSize,30)}}}
-function openDraw(){if(needMe())return;if(proLock('games'))return;try{notifyGame('draw','نرسم سوا 🎨')}catch(x){}dvOpen=true;try{Music.duck(true)}catch(x){}hkBack($('#dv'));$('#dv').classList.add('on');$('#dv').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+function openDraw(){if(needMe())return;if(proLock('games'))return;dvOpen=true;gpSync();try{Music.duck(true)}catch(x){}hkBack($('#dv'));$('#dv').classList.add('on');$('#dv').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
  if(!drawSub)drawSub=db.collection('draw').onSnapshot(sn=>onDraw(sn.docs.map(d=>({...d.data(),id:d.id}))),()=>{});
  requestAnimationFrame(()=>{dSize();onDrawLive()});dSend(true);clearInterval(dHb);dHb=setInterval(()=>{if(Date.now()-dLastSend>5000)dSend(true);onDrawLive()},6000)}
-function closeDraw(){dvOpen=false;dCur=null;hkOut($('#dv'),()=>$('#dv').classList.remove('on'),220);$('#dv').setAttribute('aria-hidden','true');document.body.style.overflow='';clearInterval(dHb);dSend(true);try{Music.duck(tab==='games')}catch(x){}renderGames()}
+function closeDraw(){dvOpen=false;gpSync();dCur=null;hkOut($('#dv'),()=>$('#dv').classList.remove('on'),220);$('#dv').setAttribute('aria-hidden','true');document.body.style.overflow='';clearInterval(dHb);dSend(true);try{Music.duck(tab==='games')}catch(x){}renderGames()}
 $('#dvx').onclick=closeDraw;window.addEventListener('resize',()=>{if(dvOpen)dSize()});
 $('#dvidea').onclick=()=>{let i;do{i=Math.floor(Math.random()*DIDEAS.length)}while(drawLive.idea&&i===drawLive.idea.i);try{Music.sfx.pop()}catch(x){}db.doc('drawlive/idea').set({i,t:Date.now(),by:me}).catch(()=>{});drawLive.idea={i,t:Date.now()};onDrawLive()};
 $('#dvundo').onclick=async()=>{const mine=dStrokes.filter(x=>x.by===me&&x.id);const last=mine[mine.length-1];if(!last){toast('ما في خط إلك لترجّعو');return}dStrokes=dStrokes.filter(x=>x!==last);dRedraw();try{await db.collection('draw').doc(last.id).delete()}catch(x){}};
@@ -4003,10 +4004,10 @@ function checkMeet(){const o=other(me),od=touchDocs[o]||{};if(!myT.down||!od.dow
  const d=Math.hypot((myT.x-od.x)*r.width,(myT.y-od.y)*r.height);gmHeat(d,(myT.x+od.x)/2*r.width,(myT.y+od.y)/2*r.height);if(d<70&&Date.now()>meetCool){meetCool=Date.now()+1600;meets++;Music.sfx.meet();$('#tvn').textContent=meets+' 💞';
   const mx=((myT.x+od.x)/2*100).toFixed(1)+'%',my=((myT.y+od.y)/2*100).toFixed(1)+'%';tva.style.setProperty('--mx',mx);tva.style.setProperty('--my',my);tva.classList.add('meet');setTimeout(()=>tva.classList.remove('meet'),1200);
   gmMeet(r.left+(myT.x+od.x)/2*r.width,r.top+(myT.y+od.y)/2*r.height,meets)}}
-function openTouch(){if(needMe())return;if(proLock('games'))return;try{notifyGame('touch','لمسة عن بعد 🤍')}catch(x){}tvOpen=true;Music.duck(true);hkBack($('#tv'));$('#tv').classList.add('on');$('#tv').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';meets=0;$('#tvn').textContent='';$('#tvhint').style.opacity='.6';
+function openTouch(){if(needMe())return;if(proLock('games'))return;tvOpen=true;gpSync();Music.duck(true);hkBack($('#tv'));$('#tv').classList.add('on');$('#tv').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';meets=0;$('#tvn').textContent='';$('#tvhint').style.opacity='.6';
  sendTouch(true);clearInterval(hb);/* a finger held still is sent again every 2.5 s: the other phone hides a finger it has not heard of for 4 s */
  hb=setInterval(()=>{const g=Date.now()-lastSend;if(g>5000||(myT.down&&g>2400&&tvHere()))sendTouch(true)},1200);tvPresence();tvOther()}
-function closeTouch(){tvOpen=false;Music.duck(tab==='games');myT.down=false;hkOut($('#tv'),()=>$('#tv').classList.remove('on'),220);$('#tv').setAttribute('aria-hidden','true');document.body.style.overflow='';clearInterval(hb);tgMe.classList.remove('on');sendTouch(true)}
+function closeTouch(){tvOpen=false;gpSync();Music.duck(tab==='games');myT.down=false;hkOut($('#tv'),()=>$('#tv').classList.remove('on'),220);$('#tv').setAttribute('aria-hidden','true');document.body.style.overflow='';clearInterval(hb);tgMe.classList.remove('on');sendTouch(true)}
 $('#tvx').onclick=closeTouch;
 function tvXY(e){const r=tva.getBoundingClientRect(),p=e.touches?e.touches[0]:e;return {x:Math.min(1,Math.max(0,(p.clientX-r.left)/r.width)),y:Math.min(1,Math.max(0,(p.clientY-r.top)/r.height))}}
 const tvDown=e=>{e.preventDefault();unlockAudio();Music.sfx.touch();const p=tvXY(e);myT={...p,down:true};tgMe.classList.add('on');tvPos(tgMe,p.x,p.y);$('#tvhint').style.opacity='0';tvPing(true);checkMeet()};
@@ -4094,7 +4095,7 @@ const Music=(()=>{
   meet(){if(!ctx||!gameOn())return;const t=ctx.currentTime;[72,76,79,84,88].forEach((m,i)=>sf(mf(m),t+i*.07,1.1,.32,'triangle'));sf(mf(96),t+.38,1.4,.18,'sine')},
   tick(){if(!ctx||!gameOn())return;const t=ctx.currentTime;sf(1200,t,.08,.25,'square');sf(800,t+.03,.1,.12,'sine')},
   /* ludo: the die on the wooden tray, the die shaken in the hand, one square further (a little higher every step) */
-  dice(){if(!wake())return;const t=now();[[0,.1],[.44,.5],[.53,.22],[.74,.34],[.8,.14],[.86,.09]].forEach(([d,v])=>{nz(t+d,.05,v,'bandpass',1900,650,1.1);gl(430,150,t+d,.07,v*.8,'triangle')})},
+  dice(k){if(!wake())return;const t=now();(k?[[0,.1],[.45,.5],[.51,.18],[.71,.34],[.77,.12],[.885,.15],[.94,.07]]:[[0,.1],[.44,.5],[.53,.22],[.74,.34],[.8,.14],[.86,.09]]).forEach(([d,v])=>{nz(t+d,.05,v,'bandpass',1900,650,1.1);gl(430,150,t+d,.07,v*.8,'triangle')})},
   rattle(){if(!wake())return;const t=now(),f=1500+Math.random()*900;nz(t,.035,.2,'bandpass',f,f*.6,1.6);gl(f*.35,f*.2,t,.03,.12,'triangle')},
   step(n){if(!wake())return;const t=now();sf(mf(67+[0,2,4,7,9,12][((n||1)-1)%6]),t,.16,.24,'triangle');nz(t,.03,.1,'bandpass',900,500,1)},
   clk(){if(!ctx||!gameOn())return;sf(1750,ctx.currentTime,.04,.14,'triangle')},
