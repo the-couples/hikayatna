@@ -44,7 +44,7 @@ body.gm-open .toast{z-index:99}.kissfx{z-index:97}
 .gt .tt{position:absolute;inset:auto 0 0;z-index:2;padding:34px 14px 13px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;background:linear-gradient(transparent,color-mix(in srgb,var(--b) 86%,transparent) 48%)}
 .gt .tt b{font-weight:900;font-size:19px;line-height:1.15}.gt .tt em{font-style:normal;font-weight:800;font-size:13px;line-height:1.2;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.17);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gt[data-s="1"] .tt em{background:#fff3dc;color:#5a1a2a}.gt[data-s="2"] .tt em{background:#ffcf5c;color:#4a1c00}.gt[data-s="2"]{box-shadow:0 0 0 3px #ffcf5c,0 14px 28px -12px rgba(255,180,60,.6)}
-.gt:not(.go) *,.gmb:not(.go) *,.gm-open .gm *{animation-play-state:paused!important}
+.gt:not(.go) *,.gmb:not(.go) *,.gm-open .gm *,.gm-full .gm *{animation-play-state:paused!important}
 .gt-chess{--a:#9a6a3c;--b:#2a180c;--aw:#6b3f1d}.gt-dama{--a:#b3324a;--b:#33060f;--aw:#e8a12c}.gt-uno{--a:#5b34c4;--b:#160a3c;--aw:#e53950}.gt-tod{--a:#a22a86;--b:#2a0a35;--aw:#3f7bf0}
 .gt-wyr{--a:#14877f;--b:#062c33;--aw:#ff7a59}.gt-touch{--a:#2c3a8c;--b:#0b0f30;--aw:#ff6f9c}.gt-draw{--a:#fffaf0;--b:#ffe6c4;--aw:#2bb39a}.gt-wheel{--a:#6a2a86;--b:#1c0b3a;--aw:#ffb52e}
 .gt-draw .tt{color:#4a2413}.gt-draw .tt em{background:rgba(74,36,19,.12)}.gt-draw[data-s="2"] .tt em{background:#ffcf5c}

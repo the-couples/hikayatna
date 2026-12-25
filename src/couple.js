@@ -392,14 +392,14 @@ function paintU(){uRaf=0;const y=window.scrollY;
  if(show!==uOn){U.style.visibility=show?'visible':'hidden';uOn=show}
  const over=show&&y<0;
  /* وقت الارتداد: خلفية الهيدر الأصلية بتختفي وبتضل وحدة بس (الممدودة)، فما بيبيّن في صورتين فوق بعض */
- if(over!==hOver){hOver=over;if(over)syncAnims();h&&h.classList.toggle('hkst',over);if(!over&&uDirty)resyncU()}
+ if(over!==hOver){hOver=over;if(over)syncAnims();U.classList.toggle('mv',over);if(!over&&window.__hkRest)window.__hkRest.freeze();h&&h.classList.toggle('hkst',over);if(!over&&uDirty)resyncU()}
  const t=over?'translate3d(0,0,0) scale('+(1-y/(uh-UB)).toFixed(4)+')':'translate3d(0,0,0)';
  if(t!==U.__t){U.style.transform=t;U.__t=t}}
 let hOver=false;
 /* الغيوم المنسوخة لازم تكون بنفس مكان الأصلية بالضبط */
 function syncAnims(){try{const h=hero(),a=h&&h.querySelector(':scope>.sky'),b=U&&U.querySelector('.sky');if(!a||!b||!a.getAnimations)return;
  const A=a.getAnimations({subtree:true}),B=b.getAnimations({subtree:true});
- for(let i=0;i<Math.min(A.length,B.length);i++){if(A[i].currentTime!=null)B[i].currentTime=A[i].currentTime}}catch(e){}}
+ for(let i=0;i<Math.min(A.length,B.length);i++){if(A[i].currentTime!=null){B[i].currentTime=A[i].currentTime;if(B[i].playbackRate!==1)B[i].playbackRate=1}}}catch(e){}}
 addEventListener('scroll',()=>{if(!uRaf)uRaf=requestAnimationFrame(paintU)},{passive:true});
 /* الطبقة بتنبنى مرة وحدة من قبل (مش وقت ما توصل الصفحة لفوق)، لحتى ما يصير أي حساب تخطيط وقت حركة الزخم */
 function prep(){if(syncU()){U.classList.add('on');U.style.visibility='hidden';uOn=false;paintU()}}

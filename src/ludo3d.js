@@ -131,7 +131,7 @@ void main(){float a=0.;int t=int(Q.y+.5);vec3 c=C.rgb;
  const bare=(a,b)=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,a],[gl.FRAGMENT_SHADER,b]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);gl.attachShader(p,h);p['s'+t]=h}gl.linkProgram(p);return p};
  const uni=p=>{if(!gl.getProgramParameter(p,gl.LINK_STATUS)&&!gl.isContextLost())throw new Error('l3 '+gl.getProgramInfoLog(p)+[gl.VERTEX_SHADER,gl.FRAGMENT_SHADER].map(t=>gl.getShaderInfoLog(p['s'+t])).join(' '));const u={};for(let i=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS)-1;i>=0;i--){const n=gl.getActiveUniform(p,i).name;u[n.replace('[0]','')]=gl.getUniformLocation(p,n)}p.u=u;return p};
  function load(m){const a=gl.createVertexArray();gl.bindVertexArray(a);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.v),gl.STATIC_DRAW);[[3,0],[3,12],[3,24],[1,36]].forEach(([n,o],i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,40,o)});gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(m.i),gl.STATIC_DRAW);gl.bindVertexArray(null);return{a,n:m.i.length}}
- function init(){P0=bare(VS,FS);P1=bare(VX,FX);PS=bare(`#version 300 es
+ function init(){shK='';P0=bare(VS,FS);P1=bare(VX,FX);PS=bare(`#version 300 es
 layout(location=0)in vec3 p;layout(location=3)in float m;uniform mat4 V,M;void main(){gl_Position=m>8.5?vec4(9,9,9,1):V*M*vec4(p,1.);}`,`#version 300 es
 void main(){}`);[P0,P1,PS].forEach(uni);
   ms={bd:load(board(me,other(me))),pw:load(pawn()),di:load(die()),ba:load(ball())};who=me;
@@ -157,29 +157,32 @@ void main(){}`);[P0,P1,PS].forEach(uni);
  const SHV=mul(new Float32Array([1/11.6,0,0,0,0,1/11.6,0,0,0,0,-2/44,0,0,0,-1,1]),look(LT.map(v=>v*22),[0,0,0],[0,0,-1]));
  const M0=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
  const mat=k=>{const a=Math.hypot(k.rx,k.rz),q=a>1e-4?qa(k.rx,0,k.rz,a):I4,w=k.s/Math.sqrt(k.k);return trs(k.x,k.y,k.z,q,w,k.s*k.k,w)};
+ let shK='';/* what the shadow map shows now */
  function draw(now){if(g2)return flat(now);if(!gl||gl.isContextLost())return;const t=now/1000;cameraNow();
-  const L=[],T=Object.values(S.tok),occ=new Float32Array(36);T.forEach((k,i)=>{const can=S.can.includes(k.id),up=(S.sel&&S.sel.id===k.id?.34+.05*Math.sin(t*5):can&&now<S.t0+24000?Math.abs(Math.sin(t*4.4+k.i*.7))*.2:0)*(k.mv?0:1),o={...k,y:k.y+up};if(S.sel&&S.sel.eat&&S.sel.eat.includes(k.id))o.rz+=Math.sin(t*34)*.07;L.push([ms.pw,mat(o),hex(COL[k.w][0]),1]);if(i<8)occ.set([o.x,o.y,o.z,.66*k.s],i*4)});
+  const L=[],T=Object.values(S.tok),occ=new Float32Array(36);T.forEach((k,i)=>{const can=S.can.includes(k.id),up=(S.sel&&S.sel.id===k.id?.34+.05*Math.sin(t*5):can?Math.abs(Math.sin(t*4.4+k.i*.7))*.2*clamp((S.t0+HINT-now)/700,0,1):0)*(k.mv?0:1),o={...k,y:k.y+up};if(S.sel&&S.sel.eat&&S.sel.eat.includes(k.id))o.rz+=Math.sin(t*34)*.07;L.push([ms.pw,mat(o),hex(COL[k.w][0]),1]);if(i<8)occ.set([o.x,o.y,o.z,.66*k.s],i*4)});
   const d=S.die;occ.set([d.x,d.y-DS*.5*d.s,d.z,1.35*d.s],32);L.push([ms.di,trs(d.x,d.y,d.z,d.q,DS*d.s,DS*d.s,DS*d.s),[1,1,1],1]);
   /* shadows */
-  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,smF);gl.viewport(0,0,SM,SM);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(2.2,5);gl.useProgram(PS);gl.uniformMatrix4fv(PS.u.V,false,SHV);
-  const put=(p,m,M)=>{gl.uniformMatrix4fv(p.u.M,false,M);gl.bindVertexArray(m.a);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)};put(PS,ms.bd,M0);L.forEach(o=>put(PS,o[0],o[1]));gl.disable(gl.POLYGON_OFFSET_FILL);
+  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);const put=(p,m,M)=>{gl.uniformMatrix4fv(p.u.M,false,M);gl.bindVertexArray(m.a);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)};
+  let sk='';for(const o of L)for(let i=0;i<15;i++)sk+=o[1][i].toFixed(3)+',';if(sk!==shK){shK=sk;/* only when a piece or the die has moved */
+  gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,smF);gl.viewport(0,0,SM,SM);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(2.2,5);gl.useProgram(PS);gl.uniformMatrix4fv(PS.u.V,false,SHV);
+  put(PS,ms.bd,M0);L.forEach(o=>put(PS,o[0],o[1]));gl.disable(gl.POLYGON_OFFSET_FILL)}
   /* the scene */
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(P0);const u=P0.u;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,sm);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,at);gl.uniform1i(u.Z,0);gl.uniform1i(u.A,1);
   gl.uniformMatrix4fv(u.V,false,VP);gl.uniformMatrix4fv(u.S,false,SHV);gl.uniform3fv(u.E,EY);gl.uniform3fv(u.L,LT);gl.uniform1f(u.px,1/SM);gl.uniform1f(u.li,1);gl.uniform4fv(u.O,occ);
   const one=o=>{gl.uniform3fv(u.T,o[2]);gl.uniform1f(u.al,o[3]);put(P0,o[0],o[1])};gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);one([ms.bd,M0,[1,1,1],1]);L.forEach(one);
   /* light: whose turn, what can move, where the chosen piece goes */
   gl.useProgram(P1);gl.depthMask(false);gl.bindVertexArray(ms.qd);const x=P1.u;gl.uniformMatrix4fv(x.V,false,VP);gl.uniform3f(x.R,Math.cos(cam.yaw+cam.tilt),0,-Math.sin(cam.yaw+cam.tilt));
-  const fx=(k,X,Y,Z,a,b,c,al,r)=>{if(al<=.004)return;gl.uniform4f(x.P,X,Y,Z,a);gl.uniform4f(x.Q,b,k,r||0,0);gl.uniform4f(x.C,c[0],c[1],c[2],al);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)},wh=[1,1,1],liv=now<hot;
-  if(S.turn){const s=S.turn===me?1:-1,p=.72+.28*Math.sin(t*3.2);fx(2,-4.5*s,.40,4.5*s,3.35,3.35,[1,.93,.60],liv?p:.9)}
-  if(S.go){const p=liv?.6+.4*Math.sin(t*4.6):.9;fx(2,4.5,.40,4.5,3.35,3.35,[1,.80,.30],p);fx(5,4.5,TF+.02,4.5,2.45,2.45,[1,.78,.36],.75*p)}
+  const fx=(k,X,Y,Z,a,b,c,al,r)=>{if(al<=.004)return;gl.uniform4f(x.P,X,Y,Z,a);gl.uniform4f(x.Q,b,k,r||0,0);gl.uniform4f(x.C,c[0],c[1],c[2],al);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)},wh=[1,1,1],lf=clamp((hot-now)/700,0,1),lv=(a,b)=>b+(a-b)*lf;/* lv(alive, at rest) */
+  if(S.turn){const s=S.turn===me?1:-1,p=.72+.28*Math.sin(t*3.2);fx(2,-4.5*s,.40,4.5*s,3.35,3.35,[1,.93,.60],lv(p,.9))}
+  if(S.go){const p=lv(.6+.4*Math.sin(t*4.6),.9);fx(2,4.5,.40,4.5,3.35,3.35,[1,.80,.30],p);fx(5,4.5,TF+.02,4.5,2.45,2.45,[1,.78,.36],.75*p)}
   if(S.tr){const R=S.tr,c=hex(COL[R.w][0]);R.p.forEach((p,i)=>{const e=(now-R.t0)/R.d-i,a=e<0?.62*clamp((now-R.t0)/160-i*.18,0,1):.62*clamp(1-(e-.25)/1.1,0,1);if(i)fx(0,p.x,p.y+.012,p.z,.465,.465,c,a)})}
-  T.forEach(k=>{if(!S.can.includes(k.id)||k.mv||S.sel&&S.sel.id===k.id)return;const p=liv?.5+.5*Math.sin(t*5):.6;fx(1,k.x,k.y+.02,k.z,.58*k.s+.12*p,.58*k.s+.12*p,[.10,.40,1],S.sel?.5:1)});
+  T.forEach(k=>{if(!S.can.includes(k.id)||k.mv||S.sel&&S.sel.id===k.id)return;const p=lv(.5+.5*Math.sin(t*5),.6);fx(1,k.x,k.y+.02,k.z,.58*k.s+.12*p,.58*k.s+.12*p,[.10,.40,1],S.sel?.5:1)});
   const s=S.sel;let gh=null;if(s){const c=hex(COL[me][0]),dk=hex(COL[me][2]),q=s.p[s.p.length-1],n=s.p.length-1,e=(now-s.t0)/1000,k=S.tok[s.id];
    fx(1,k.x,s.p[0].y+.02,k.z,.74,.74,[.10,.40,1],1);
-   if(!s.out)for(let i=1;i<=n;i++){const p=s.p[i],o=s.p[i-1],a=clamp((e-i*.045)/.12,0,1),w=liv?.74+.26*Math.sin(t*7-i*1.05):.85;fx(0,p.x,p.y+.012,p.z,.465,.465,c,a*w*(i===n?.5:.95));if(i<n){const r=s.p[i+1];fx(3,p.x,p.y+.03,p.z,.4,.4,wh,a,Math.atan2(r.z-p.z,r.x-p.x))}}
-   const a=clamp((e-(s.out?.18:n*.045))/.18,0,1),w=liv?.5+.5*Math.sin(t*5):.5,cc=s.eat.length?[1,.16,.2]:c;fx(1,q.x,q.y+.03,q.z,.62+.12*w,.62+.12*w,cc,a);fx(4,q.x,q.y,q.z,.5,2.7,s.eat.length?[1,.35,.3]:hex(COL[me][1]),a*(.8+.2*w));
-   gl.useProgram(P0);const bob=.12+(liv?.07*Math.sin(t*3.4):0);
-   if(s.out)for(let i=1;i<8;i++){const h=i/8,b=clamp((e-i*.022)/.1,0,1)*.1*(liv?1+.35*Math.sin(t*7-i):1),A=s.p[0];gl.uniform3fv(u.T,c);gl.uniform1f(u.al,1);gl.depthMask(true);put(P0,ms.ba,trs(mix(A.x,q.x,h),mix(A.y+1,q.y+.7,h)+1.9*4*h*(1-h),mix(A.z,q.z,h),I4,b,b,b))}
+   if(!s.out)for(let i=1;i<=n;i++){const p=s.p[i],o=s.p[i-1],a=clamp((e-i*.045)/.12,0,1),w=lv(.74+.26*Math.sin(t*7-i*1.05),.85);fx(0,p.x,p.y+.012,p.z,.465,.465,c,a*w*(i===n?.5:.95));if(i<n){const r=s.p[i+1];fx(3,p.x,p.y+.03,p.z,.4,.4,wh,a,Math.atan2(r.z-p.z,r.x-p.x))}}
+   const a=clamp((e-(s.out?.18:n*.045))/.18,0,1),w=lv(.5+.5*Math.sin(t*5),.5),cc=s.eat.length?[1,.16,.2]:c;fx(1,q.x,q.y+.03,q.z,.62+.12*w,.62+.12*w,cc,a);fx(4,q.x,q.y,q.z,.5,2.7,s.eat.length?[1,.35,.3]:hex(COL[me][1]),a*(.8+.2*w));
+   gl.useProgram(P0);const bob=.12+lv(.07*Math.sin(t*3.4),0);
+   if(s.out)for(let i=1;i<8;i++){const h=i/8,b=clamp((e-i*.022)/.1,0,1)*.1*lv(1+.35*Math.sin(t*7-i),1),A=s.p[0];gl.uniform3fv(u.T,c);gl.uniform1f(u.al,1);gl.depthMask(true);put(P0,ms.ba,trs(mix(A.x,q.x,h),mix(A.y+1,q.y+.7,h)+1.9*4*h*(1-h),mix(A.z,q.z,h),I4,b,b,b))}
    /* a glass copy of the piece on its new place */
    if(!s.eat.length||1){const G=trs(q.x,q.y+(s.eat.length?1.45+bob*1.6:bob),q.z,I4,q.s*a,q.s*a,q.s*a);gl.uniform3fv(u.T,c);gl.uniform1f(u.al,.60);gl.colorMask(false,false,false,false);gl.depthMask(true);put(P0,ms.pw,G);gl.colorMask(true,true,true,true);gl.depthFunc(gl.LEQUAL);put(P0,ms.pw,G);gl.depthFunc(gl.LESS)}}
   gl.depthMask(true);gl.bindVertexArray(null)}
@@ -199,6 +202,7 @@ void main(){}`);[P0,P1,PS].forEach(uni);
   /* the finger turned the board: it swings back */
   let sw=false;if(!cam.held)for(const[p,v]of[['yaw','vy'],['pit','vp']]){if(Math.abs(cam[p])>.0008||Math.abs(cam[v])>.004){cam[v]+=(-cam[p]*70-cam[v]*11)*dt;cam[p]+=cam[v]*dt;sw=true}else cam[p]=cam[v]=0}else sw=true;
   draw(now);if((tws.length||now<hot||sw||S.shk)&&cv&&cv.isConnected)raf=requestAnimationFrame(tick)}
+ const HINT=9000;/* how long the board calls (glow, hopping pieces): every second of it draws 60 pictures, 24 s made the phone warm */
  function kick(msec){hot=Math.max(hot,performance.now()+(msec||0));if(!raf&&cv&&cv.isConnected){lastT=performance.now();raf=requestAnimationFrame(tick)}}
  /* f(eased, linear) over d ms. It also ends when the page draws no frames (hidden) */
  const tw=(d,f,e)=>new Promise(r=>{const a={t0:performance.now(),d:Math.max(1,d),f,e,r};tws.push(a);kick();setTimeout(()=>{if(!a.done){a.done=1;tws=tws.filter(x=>x!==a);f(1,1);r();kick()}},a.d+600)});
@@ -235,9 +239,9 @@ void main(){}`);[P0,P1,PS].forEach(uni);
  /* in the hand */
  let hd=0;function hold(on){const d=S.die;hd++;if(!on)return;const n=hd,q=d.q.slice(),x=d.x,z=d.z,y=TF+DS/2;d.mv=1;const go=()=>tw(240,(e,k)=>{if(n!==hd)return;const t=performance.now()/1000;d.y=y+1.5+.35*Math.sin(t*41);d.x=x+.4*Math.sin(t*33);d.z=z+.3*Math.cos(t*37);d.q=qm(qa(Math.sin(t*3),.4,Math.cos(t*2.3),t*15),q)}).then(()=>{if(n===hd)go()});go()}
  /* o: turn (role), go (the die may be thrown), can (ids that may move) */
- function marks(o){const c=(o.can||[]).join(),n=c!==S.can.join()||o.go!==S.go;S.turn=o.turn;S.go=!!o.go;S.can=o.can||[];if(n&&(S.can.length||S.go)){S.t0=performance.now();kick(24000)}else kick();}
+ function marks(o){const c=(o.can||[]).join(),n=c!==S.can.join()||o.go!==S.go;S.turn=o.turn;S.go=!!o.go;S.can=o.can||[];if(n&&(S.can.length||S.go)){S.t0=performance.now();kick(HINT)}else kick();}
  /* the chosen piece: pts = its way, eat = ids that go home */
- function sel(id,pts,eat,out){if(!id){if(S.sel){S.sel=null;kick()}return}S.sel={id,p:pts,eat:eat||[],out:!!out,t0:performance.now()};kick(24000)}
+ function sel(id,pts,eat,out){if(!id){if(S.sel){S.sel=null;kick()}return}S.sel={id,p:pts,eat:eat||[],out:!!out,t0:performance.now()};kick(HINT)}
  const trailOff=()=>{const t=S.tr;setTimeout(()=>{if(S.tr===t){S.tr=null;kick()}},900)};
  async function intro(){if(g2||calm())return;const z=cam.z;await tw(1250,e=>{cam.yaw=.75*(1-e);cam.pit=-.22*(1-e);cam.z=1+.45*(1-e)},eio);cam.vy=cam.vp=0;cam.z=1}
  /* the camera leans in to what happened */

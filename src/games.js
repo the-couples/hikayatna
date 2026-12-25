@@ -168,7 +168,7 @@ function build(){const host=q('#games');if(!host)return false;gmEl=document.crea
  gmEl.innerHTML='<div class="gmb"><div class="gml l1"></div><div class="gml l2"></div><div class="gmwr"></div><div class="gmbr"></div><div class="gmlv"><div class="lvt"><b></b><span></span></div><div class="gmbar"><i></i></div></div><div class="gmft"></div></div><div class="gmt"></div><div class="gmg">'+
   ORDER.map(k=>'<button type="button" class="gt gt-'+k+(['ludo','love','uno','wheel'].includes(k)?' w2':'')+'" data-gm="'+k+'"><span class="ar"></span><span class="aw"></span><span class="tt"><b>'+NAME[k]+'</b><em></em></span></button>').join('')+'</div>';
  host.innerHTML='';host.appendChild(gmEl);
- if('IntersectionObserver'in window){io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('go',e.isIntersecting)),{rootMargin:'40px'});qa('.gt,.gmb',gmEl).forEach(t=>io.observe(t))}else qa('.gt,.gmb',gmEl).forEach(t=>t.classList.add('go'));
+ if('IntersectionObserver'in window){io=new IntersectionObserver(es=>{es.forEach(e=>e.target.classList.toggle('go',e.isIntersecting));try{window.__hkRest.freeze(400)}catch(x){}},{rootMargin:'40px'});qa('.gt,.gmb',gmEl).forEach(t=>io.observe(t))}else qa('.gt,.gmb',gmEl).forEach(t=>t.classList.add('go'));
  return true}
 function lobby(){if(!me)return;if(!gmEl||!gmEl.isConnected){if(!build())return;sigA=sigT=''}
  const o=other(me),a=wins(me),b=wins(o),L=level(),tot=wyrLog.length,mt=wyrLog.filter(x=>x.match).length;
