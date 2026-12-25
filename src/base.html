@@ -287,7 +287,7 @@ textarea.in{min-height:84px;resize:vertical}
 .sky .sk-tw{border-radius:50%;animation:sktw 4.5s ease-in-out infinite}
 .sky .sk-halo{animation:skhalo 6s ease-in-out infinite}
 .sky .sk-cloud{animation:skcloud 38s ease-in-out infinite alternate}
-.sky .sk-cloud.c2{animation:skcloud2 52s ease-in-out infinite alternate-reverse}
+.sky .sk-cloud.c2{animation:skcloud2 52s ease-in-out infinite alternate}/* never "reverse": WebKit moves a reversed animation on the page thread */
 .sky .sk-float{animation:skfloat 6s ease-in-out infinite}
 .sky .sk-float.f2{animation-duration:8s;animation-delay:-3s}
 .sky .sk-bird{animation:skbird 26s linear infinite}
@@ -300,7 +300,7 @@ html.hkrest .sky *,html.hkrest .gml,html.hkrest .gm .cr,html.hkrest .gt .ar *,ht
 @keyframes sktw{0%,100%{opacity:1}50%{opacity:.12}}
 @keyframes skhalo{0%,100%{opacity:.7;transform:scale(.92)}50%{opacity:1;transform:scale(1.12)}}
 @keyframes skcloud{from{transform:translateX(-87.4%)}to{transform:translateX(87.4%)}}
-@keyframes skcloud2{from{transform:translateX(-126.3%)}to{transform:translateX(126.3%)}}
+@keyframes skcloud2{from{transform:translateX(126.3%)}to{transform:translateX(-126.3%)}}
 @keyframes skfloat{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-15px) rotate(6deg)}}
 @keyframes skbird{from{transform:translate(-120%,0)}to{transform:translate(940%,-154%)}}
 @keyframes skflap{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.45)}}
@@ -4985,7 +4985,7 @@ function syncNav(titleOnly){const h=$('#hero'),pt=$('#ptitle');
  document.querySelectorAll('#bnav .bn').forEach(b=>b.dataset.go===nv?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
 function openMore(){open('<h2 style="text-align:center;margin-bottom:6px">المزيد</h2><div class="mgrid">'+MORE.map(t=>'<button data-mg="'+t+'"'+(tab===t?' aria-current="page"':'')+'><span class="ti g-'+t+'">'+PG[t][1]+'</span>'+PG[t][0]+'</button>').join('')+'<button data-mg="set"><span class="ti g-stats">⚙️</span>الإعدادات</button></div>');
  sheet.querySelector('.mgrid').addEventListener('click',e=>{const b=e.target.closest('[data-mg]');if(!b)return;close();const g=b.dataset.mg;if(g==='set')setTimeout(openSettings,250);else goTab(g)})}
-try{const sk=$('#sky');if(sk&&window.IntersectionObserver)new IntersectionObserver(es=>es.forEach(e=>sk.classList.toggle('off',!e.isIntersecting))).observe(sk)}catch(x){}
+try{const sk=$('#sky');if(sk&&window.IntersectionObserver)new IntersectionObserver(es=>{es.forEach(e=>sk.classList.toggle('off',!e.isIntersecting));if(window.__hkRest)window.__hkRest.freeze(400)}).observe(sk)}catch(x){}
 function secByTitle(t){const hs=[...document.querySelectorAll('main h2')].filter(h=>h.textContent.includes(t));const h=hs.find(x=>x.offsetParent)||hs[0];return h?(h.closest('.sec,.card,section>div')||h):null}
 function flashTo(get,delay){setTimeout(()=>{const el=typeof get==='function'?get():get;if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('gflash');void el.offsetWidth;el.classList.add('gflash');setTimeout(()=>el.classList.remove('gflash'),1800)},delay||380)}
 function goTarget(t){t=String(t||'');const i=t.indexOf(':'),a=i<0?t:t.slice(0,i),id=i<0?'':t.slice(i+1);
@@ -5131,7 +5131,9 @@ window.__sky=p=>{window.__skyForce=p;paintSky(true)};
  const calm=()=>performance.now()-sc>250;
  const inf=a=>{try{return a.playState==='running'&&a.effect.getTiming().iterations===Infinity&&a.effect.target.matches(SEL)}catch(x){return false}};
  function freezeNow(){try{document.getAnimations().forEach(a=>{if(a.animationName&&a.playbackRate===1&&a.playState==='paused'){a.playbackRate=.05;F.add(a)}})}catch(x){}}
- function freeze(ms){clearTimeout(ft);ft=setTimeout(function g(){if(!calm()){ft=setTimeout(g,300);return}thaw();freezeNow()},ms||1500)}
+ /* what runs again gets its speed back at once, also in the middle of a scroll: a running animation at another speed is moved by the
+    page itself, frame by frame */
+ function freeze(ms){thaw();clearTimeout(ft);ft=setTimeout(function g(){if(!calm()){ft=setTimeout(g,300);return}thaw();freezeNow()},ms||1500)}
  function thaw(){F.forEach(a=>{try{const s=a.playState;if(s==='paused')return;F.delete(a);if(s==='running')a.playbackRate=1}catch(x){F.delete(a)}})}
  const arm=()=>{clearTimeout(tm);tm=setTimeout(sleep,12000)};
  function sleep(){if(off||document.hidden)return;let L=[];try{L=document.getAnimations().filter(inf)}catch(x){}

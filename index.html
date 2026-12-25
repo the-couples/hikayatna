@@ -288,7 +288,7 @@ textarea.in{min-height:84px;resize:vertical}
 .sky .sk-tw{border-radius:50%;animation:sktw 4.5s ease-in-out infinite}
 .sky .sk-halo{animation:skhalo 6s ease-in-out infinite}
 .sky .sk-cloud{animation:skcloud 38s ease-in-out infinite alternate}
-.sky .sk-cloud.c2{animation:skcloud2 52s ease-in-out infinite alternate-reverse}
+.sky .sk-cloud.c2{animation:skcloud2 52s ease-in-out infinite alternate}/* never "reverse": WebKit moves a reversed animation on the page thread */
 .sky .sk-float{animation:skfloat 6s ease-in-out infinite}
 .sky .sk-float.f2{animation-duration:8s;animation-delay:-3s}
 .sky .sk-bird{animation:skbird 26s linear infinite}
@@ -301,7 +301,7 @@ html.hkrest .sky *,html.hkrest .gml,html.hkrest .gm .cr,html.hkrest .gt .ar *,ht
 @keyframes sktw{0%,100%{opacity:1}50%{opacity:.12}}
 @keyframes skhalo{0%,100%{opacity:.7;transform:scale(.92)}50%{opacity:1;transform:scale(1.12)}}
 @keyframes skcloud{from{transform:translateX(-87.4%)}to{transform:translateX(87.4%)}}
-@keyframes skcloud2{from{transform:translateX(-126.3%)}to{transform:translateX(126.3%)}}
+@keyframes skcloud2{from{transform:translateX(126.3%)}to{transform:translateX(-126.3%)}}
 @keyframes skfloat{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-15px) rotate(6deg)}}
 @keyframes skbird{from{transform:translate(-120%,0)}to{transform:translate(940%,-154%)}}
 @keyframes skflap{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.45)}}
@@ -1797,9 +1797,10 @@ html[dir=rtl] .lusay{direction:rtl}
 .a-lb{position:absolute;top:0;bottom:0;width:264px;--c:15px}html[dir=rtl] .a-lb{left:0}html[dir=ltr] .a-lb{right:0;transform:scaleX(-1)}@media (max-width:380px){html[dir=rtl] .a-lb{left:-30px}html[dir=ltr] .a-lb{right:-30px}}.a-li{position:absolute;left:0;top:0;width:264px;height:165px;max-width:none}
 .a-lp{position:absolute;width:27px;height:38px;left:55.7px;top:73.4px;animation:aLp 4.200s infinite}.a-lp::before{content:"";position:absolute;left:11px;top:25px;width:25px;height:11px;background:radial-gradient(closest-side,rgba(12,6,34,.55),transparent)}.a-lp img{position:relative;display:block;width:100%;height:100%}
 @keyframes aLp{0%,30%{transform:translate(-29.1px,22.7px);animation-timing-function:cubic-bezier(.2,.7,.5,1)}34%{transform:translate(-24.2px,5.9px);animation-timing-function:cubic-bezier(.5,0,.8,.3)}38%{transform:translate(-19.3px,15px);animation-timing-function:cubic-bezier(.2,.7,.5,1)}42%{transform:translate(-14.4px,-1.8px);animation-timing-function:cubic-bezier(.5,0,.8,.3)}46%{transform:translate(-9.5px,7.4px);animation-timing-function:cubic-bezier(.2,.7,.5,1)}50%{transform:translate(-4.8px,-9.3px);animation-timing-function:cubic-bezier(.5,0,.8,.3)}54%,88%{transform:none;animation-timing-function:cubic-bezier(.4,0,.6,1)}100%{transform:translate(-29.1px,22.7px)}}
-.a-ld{position:absolute;left:77px;top:31px;width:40px;height:40px}.a-lj{position:relative;width:calc(var(--c)*2.35);height:calc(var(--c)*2.35);--z:calc(var(--c)*1.175);animation:aLj 4.200s infinite}.a-lj .luq{animation:aLq 4.200s infinite;transform:rotateX(0) rotateY(0)}
+.a-ld{position:absolute;left:77px;top:31px;width:40px;height:40px}.a-lj{position:relative;width:calc(var(--c)*2.35);height:calc(var(--c)*2.35);--z:calc(var(--c)*1.175);animation:aLj 4.200s infinite}.a-lj .luq{animation:aLq 4.200s linear infinite;transform:rotateX(0) rotateY(0)}
 @keyframes aLj{0%,100%{transform:none;animation-timing-function:cubic-bezier(.2,.65,.45,1)}10%{transform:translateY(-26px) scale(1.1);animation-timing-function:cubic-bezier(.55,0,.85,.5)}20%{transform:none;animation-timing-function:cubic-bezier(.2,.65,.45,1)}25%{transform:translateY(-7px);animation-timing-function:cubic-bezier(.55,0,.85,.5)}30%{transform:none}}
-@keyframes aLq{0%{transform:rotateX(0) rotateY(0);animation-timing-function:cubic-bezier(.16,.62,.28,1)}30%,100%{transform:rotateX(360deg) rotateY(360deg)}}
+/* in steps of 30 degrees: a 3D turn of 180 degrees or more between two keyframes is not given to the iPhone's compositor, the page then moves it itself 60 times a second (2026-12-25) */
+@keyframes aLq{0%{transform:rotateX(0deg) rotateY(0deg)}0.65%{transform:rotateX(30deg) rotateY(30deg)}1.32%{transform:rotateX(60deg) rotateY(60deg)}2.03%{transform:rotateX(90deg) rotateY(90deg)}2.8%{transform:rotateX(120deg) rotateY(120deg)}3.66%{transform:rotateX(150deg) rotateY(150deg)}4.65%{transform:rotateX(180deg) rotateY(180deg)}5.82%{transform:rotateX(210deg) rotateY(210deg)}7.27%{transform:rotateX(240deg) rotateY(240deg)}9.14%{transform:rotateX(270deg) rotateY(270deg)}11.74%{transform:rotateX(300deg) rotateY(300deg)}15.86%{transform:rotateX(330deg) rotateY(330deg)}30%,100%{transform:rotateX(360deg) rotateY(360deg)}}
 @media (max-height:700px){.lucta{min-height:78px}.lust{min-height:24px}.gmv-ludo .gstb{gap:5px}}
 
 
@@ -6602,7 +6603,7 @@ function syncNav(titleOnly){const h=$('#hero'),pt=$('#ptitle');
  document.querySelectorAll('#bnav .bn').forEach(b=>b.dataset.go===nv?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
 function openMore(){MORE=MORE_L();open('<h2 style="text-align:center;margin-bottom:6px">المزيد</h2><div class="mgrid">'+MORE.map(t=>'<button data-mg="'+t+'"'+(tab===t?' aria-current="page"':'')+'><span class="ti g-'+t+'">'+PG[t][1]+'</span>'+PG[t][0]+'</button>').join('')+'<button data-mg="set"><span class="ti g-stats">⚙️</span>الإعدادات</button></div>');
  sheet.querySelector('.mgrid').addEventListener('click',e=>{const b=e.target.closest('[data-mg]');if(!b)return;close();const g=b.dataset.mg;if(g==='set')setTimeout(openSettings,250);else goTab(g)})}
-try{const sk=$('#sky');if(sk&&window.IntersectionObserver)new IntersectionObserver(es=>es.forEach(e=>sk.classList.toggle('off',!e.isIntersecting))).observe(sk)}catch(x){}
+try{const sk=$('#sky');if(sk&&window.IntersectionObserver)new IntersectionObserver(es=>{es.forEach(e=>sk.classList.toggle('off',!e.isIntersecting));if(window.__hkRest)window.__hkRest.freeze(400)}).observe(sk)}catch(x){}
 function secByTitle(t){const hs=[...document.querySelectorAll('main h2')].filter(h=>h.textContent.includes(t));const h=hs.find(x=>x.offsetParent)||hs[0];return h?(h.closest('.sec,.card,section>div')||h):null}
 function flashTo(get,delay){setTimeout(()=>{const el=typeof get==='function'?get():get;if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('gflash');void el.offsetWidth;el.classList.add('gflash');setTimeout(()=>el.classList.remove('gflash'),1800)},delay||380)}
 function goTarget(t){t=String(t||'');const i=t.indexOf(':'),a=i<0?t:t.slice(0,i),id=i<0?'':t.slice(i+1);
@@ -6748,7 +6749,9 @@ window.__sky=p=>{window.__skyForce=p;paintSky(true)};
  const calm=()=>performance.now()-sc>250;
  const inf=a=>{try{return a.playState==='running'&&a.effect.getTiming().iterations===Infinity&&a.effect.target.matches(SEL)}catch(x){return false}};
  function freezeNow(){try{document.getAnimations().forEach(a=>{if(a.animationName&&a.playbackRate===1&&a.playState==='paused'){a.playbackRate=.05;F.add(a)}})}catch(x){}}
- function freeze(ms){clearTimeout(ft);ft=setTimeout(function g(){if(!calm()){ft=setTimeout(g,300);return}thaw();freezeNow()},ms||1500)}
+ /* what runs again gets its speed back at once, also in the middle of a scroll: a running animation at another speed is moved by the
+    page itself, frame by frame */
+ function freeze(ms){thaw();clearTimeout(ft);ft=setTimeout(function g(){if(!calm()){ft=setTimeout(g,300);return}thaw();freezeNow()},ms||1500)}
  function thaw(){F.forEach(a=>{try{const s=a.playState;if(s==='paused')return;F.delete(a);if(s==='running')a.playbackRate=1}catch(x){F.delete(a)}})}
  const arm=()=>{clearTimeout(tm);tm=setTimeout(sleep,12000)};
  function sleep(){if(off||document.hidden)return;let L=[];try{L=document.getAnimations().filter(inf)}catch(x){}
